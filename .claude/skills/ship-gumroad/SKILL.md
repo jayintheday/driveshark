@@ -21,7 +21,8 @@ does not perform it.
 | Product URL | `YOUR_GUMROAD_PRODUCT_URL` |
 | Artifact | `packages/app/release/DriveShark-$V-arm64.dmg` |
 | Version source | `packages/app/package.json` (single source of truth) |
-| Placeholder icon digest | `b9f6e60599e7c26463b99c1180638101b59302e425e987d33af0fd6595bf6c7a` |
+| Retired placeholder icon digest | `b9f6e60599e7c26463b99c1180638101b59302e425e987d33af0fd6595bf6c7a` |
+| Current icon digest (build/icon.icns) | `5a2f637526f0385a573256dfb6dd3b3d7c6e639a0b5e6bbb798eaf5452ceb09d` |
 
 ⚠️ **HARD RULE — REFUSE TO UPLOAD WHILE THE PLACEHOLDERS ARE PLACEHOLDERS.** The
 product does not exist on Gumroad yet. If `YOUR_GUMROAD_PRODUCT_ID` or
@@ -128,29 +129,43 @@ codesign -dvv "$SCAN" 2>&1 | grep -E "Authority|TeamIdentifier"
 
 "$SCAN" version 2>/dev/null | grep '"t":"version"'
 # want: one NDJSON line; it also proves the binary actually executes.
+```
+
+⚠️ **The mount stays up for gate f**, which reads the icon out of the same
+bundle. It is detached there — and always detach, including on failure.
+
+**f. The shipped icon is the mascot art, not the retired placeholder.** The real
+mascot icon landed 2026-08-21 (`docs/DISTRIBUTION.md`); before it, a generated
+charcoal-and-cyan sunburst placeholder shipped, and that art must never reach a
+customer. **Read the icon out of the MOUNTED DMG's app bundle, not out of the
+source tree** — a build that failed to pick up the committed
+`packages/app/build/icon.icns` is exactly what this gate exists to catch, and
+the source file is green in precisely that case.
+
+```bash
+ICNS="$MP/DriveShark.app/Contents/Resources/icon.icns"
+shasum -a 256 "$ICNS"
 
 hdiutil detach "$MP" -quiet
 ```
 
-Always detach the mount, including on failure.
+Three outcomes, and only the first is a stop:
 
-**f. The app icon is not the generated placeholder.**
-`docs/DISTRIBUTION.md` makes the real icon a **release precondition**, not a nice
-to have — it is the first thing a buyer sees, in the DMG window.
-`packages/app/build/make-icon.py` generates a deliberately placeholder-looking
-charcoal-and-cyan sunburst tile, and it is what ships today.
+- **FAIL — it equals the retired placeholder digest** (`b9f6e605…`, Constants
+  table). The build carries the retired geometric stand-in. Stop; do not upload.
+- **WARN — it differs from the current icon digest** (`5a2f6375…`, Constants
+  table). Either the build did not pick up the committed `build/icon.icns`, or
+  the art changed and the Constants table was never updated. Both are real and
+  they are not the same problem: say which one it is (compare against
+  `shasum -a 256 packages/app/build/icon.icns` in the source tree) before going
+  on. Do not upload on a guess.
+- **Match — necessary, never sufficient.** A digest proves which *bytes*
+  shipped and can prove nothing about whether the art is right.
 
-```bash
-shasum -a 256 packages/app/build/icon.icns
-# FAIL if it equals the placeholder digest in the Constants table above.
-grep -c "THIS ICON IS A PLACEHOLDER" packages/app/build/make-icon.py   # advisory
-```
-
-A digest match means nothing replaced the placeholder — stop. A digest *mismatch*
-is necessary but not sufficient (a re-run of `make-icon.py` can change bytes), so
-also **ask the user to look at the icon** in the DMG window and confirm it is the
-final artwork rather than the geometric placeholder. Do not treat "the hash
-changed" alone as a pass.
+**So the human visual confirm is mandatory, on every run, whatever the digest
+says.** Ask the user to look at the `.app` in the DMG window in Finder and
+confirm the DriveShark mascot is visible on the icon. "The hash matched" is not
+a pass on its own.
 
 **g. Build log fail-open check** — *advisory only*, `/tmp/driveshark-build.log`
 is ephemeral. If it exists and covers this version, the three greps must be at
@@ -279,5 +294,6 @@ the user can eyeball it.
 | sidecar signed ad-hoc, or no `Authority` line | `mac.binaries` did not name it; a loose Mach-O is not walked and re-signed like a nested bundle |
 | `lipo -archs` prints more than `arm64` | wrong slice vendored; v1 is arm64 only |
 | `otool -L` shows a non-system dylib | the scanner was built against something that is not on a customer's Mac |
-| icon digest matches the placeholder | the release precondition is unmet; the buyer's first impression is a geometric stand-in |
+| shipped icon digest matches the **retired** placeholder | the build carries the retired geometric stand-in rather than the mascot art — refuse; that icon is a buyer's first impression, in the DMG window |
+| shipped icon digest matches neither constant | the build did not pick up the committed `build/icon.icns`, or the art moved without the Constants table — a WARN to resolve, not to guess past |
 | Upload hangs near the end | expected on a large DMG; do not kill it blindly — a killed upload orphans a multipart session (`files abort`) |

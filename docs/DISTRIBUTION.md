@@ -89,11 +89,19 @@ obvious guess and it returns `401 Invalid credentials`, because an app-specific
 password only ever authenticates against the account that generated it.
 BooksyBear lost time to this exact wrong guess.
 
-**Replace the placeholder icon.** `packages/app/build/icon.icns` is a
-generated geometric placeholder (`python3 build/make-icon.py`), deliberately
-non-final: a charcoal tile with a cyan sunburst. Shipping to a paying customer
-replaces it with the mascot icon. It is a release precondition, not a nice to
-have — it is the first thing a buyer sees, in the DMG window.
+**The real app icon — DONE, 2026-08-21.** This was a release precondition and
+it is met. `packages/app/build/icon.icns` is the DriveShark mascot composited
+onto the brand-gradient rounded-square tile (violet `#8B6FF0` to teal
+`#4FD1C5`, the accent gradient), exported at all ten sizes from 16px to 1024px.
+It is a committed artefact: no script regenerates it, and new art replaces the
+file wholesale.
+
+⚠️ **The retired geometric placeholder must never ship** — the charcoal tile
+with the cyan sunburst, sha256
+`b9f6e60599e7c26463b99c1180638101b59302e425e987d33af0fd6595bf6c7a`. The
+`ship-gumroad` skill gates on that digest against the icon inside the shipped
+bundle and refuses the upload on a match. The icon is the first thing a buyer
+sees, in the DMG window.
 
 ## Ship checklist (maintainer)
 
@@ -303,7 +311,7 @@ release/mac-arm64/DriveShark.app/Contents/
 ├── Frameworks/                      Electron 43.4.0
 └── Resources/
     ├── app.asar                     dist/{main,preload,renderer} + @driveshark/engine
-    ├── icon.icns                    the placeholder, all ten sizes
+    ├── icon.icns                    the app icon (mascot art), all ten sizes
     └── scanner/driveshark-scan      arm64 Mach-O, mode 755, byte-identical to vendor/
 ```
 

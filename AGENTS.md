@@ -372,10 +372,14 @@ Still open, none blocking the artifact:
    added checks inside steps 5, 6 and 10 — the band's own SENTENCE and its
    independence from the root, the `hidden space` row's cause and the ⌘,
    pairing, and the permanently-present empty bin).
-3. Recorded known-opens: the About app-menu item; mascot art + real icon
-   (placeholder ships); the assertive-announcement politeness flip (mitigated
-   by the focusable outcome target); port the AMFI-test fix back to
-   BooksyBear. One closed on `redesign/treemap`: the focusArc chart highlight
+3. Recorded known-opens: the About app-menu item; the assertive-announcement
+   politeness flip (mitigated by the focusable outcome target); port the
+   AMFI-test fix back to BooksyBear. **Mascot art + the real app icon CLOSED
+   2026-08-21** — `packages/app/build/icon.icns` is the mascot on the
+   brand-gradient tile (violet `#8B6FF0` to teal `#4FD1C5`), all ten sizes, a
+   committed artefact with no generator script; the geometric placeholder is
+   retired and `ship-gumroad` gate f refuses its digest in a shipped bundle.
+   One closed on `redesign/treemap`: the focusArc chart highlight
    (the map honours `highlightId` via a per-layout nodeId→cell index).
    ⚠️ **A second closure was REVERSED: the expandSmaller gesture.** It was
    ruled closed by geometry — clicking a fold re-rooted to its parent, where
@@ -396,9 +400,12 @@ strategy completed: the sunburst is gone from engine, wire, renderer, styles,
 tests and metadata. The first launch QA ran against the real startup volume
 and its six findings are fixed or exonerated (docs/tasks.md item 4 has the
 list; the shape of each mechanism is in the fix commits' messages).
-One product-art item joins the known-opens: **the app icon's motif is a
-sunburst** (`packages/app/build/make-icon.py` — "The motif is the product") —
-a design decision, not a refactor, alongside the existing mascot/icon item.
+One product-art item joined the known-opens at the time: **the placeholder
+icon's motif was a sunburst**, drawn on the reasoning that the motif is the
+product — so replacing the sunburst with the treemap was a design decision, not
+a refactor, and it sat alongside the mascot/icon item. ⚠️ **Both are closed as
+of 2026-08-21**: the real mascot icon landed on the brand-gradient tile, and
+the placeholder and its generator script are gone from the tree.
 Still open before this branch could ship: in-window numeric measures
 (tasks.md "Still unmeasured"), the M7 VoiceOver human pass against the
 fourteen-step script, and the packaged-app TCC/FDA verification inherited

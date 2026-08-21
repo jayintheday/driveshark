@@ -95,13 +95,17 @@ mac:
   category: public.app-category.utilities
   # Stated explicitly rather than left to `buildResources` auto-discovery, so a
   # missing or misnamed file is a BUILD ERROR instead of a silently generic
-  # Electron icon on somebody's Dock. Regenerate with
-  # `python3 build/make-icon.py`; the .icns carries all ten sizes from 16px to
-  # 1024px, which is what stops Finder and the Dock falling back to a blurry
+  # Electron icon on somebody's Dock. The .icns carries all ten sizes from 16px
+  # to 1024px, which is what stops Finder and the Dock falling back to a blurry
   # upscale at any one of them.
   #
-  # ⚠️ THE CURRENT ICON IS A PLACEHOLDER. No mascot art exists yet. Replacing it
-  # is a release precondition (docs/DISTRIBUTION.md).
+  # The art is the real DriveShark mascot, composited onto the brand-gradient
+  # rounded-square tile (violet #8B6FF0 to teal #4FD1C5 — the accent gradient),
+  # exported at all ten sizes with sips + iconutil. It landed 2026-08-21 and
+  # retired the generated geometric placeholder that shipped before it.
+  #
+  # ⚠️ IT IS A COMMITTED ARTEFACT, NOT A BUILD PRODUCT. Nothing in this tree
+  # regenerates it and no script should: new art replaces this file wholesale.
   icon: build/icon.icns
   # ⚠️ NO `identity:` KEY HERE, DELIBERATELY. The signing identity is not a
   # property of this source tree — it is a property of whoever is building.

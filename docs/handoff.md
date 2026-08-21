@@ -71,10 +71,14 @@ headings.
    **It is fourteen steps now**: the treemap added a toolbar and a keyboard
    that reaches the map as well as the tree, and the fidelity wave added the
    rail's two verbs as their own step.
-3. Mascot art and the real app icon (a geometric placeholder ships), then the
-   landing page (clone `castgorilla-landing`, recolor `theme.ts`, first
-   gradient stop = the in-app accent — ⚠️ **now violet `#8B6FF0`, not the cyan
-   `#3da8c9` v0.1.0 shipped**), then the Gumroad product.
+3. ✅ **The mascot art and the real app icon LANDED 2026-08-21.**
+   `packages/app/build/icon.icns` is the DriveShark mascot on the
+   brand-gradient tile (violet `#8B6FF0` to teal `#4FD1C5`), all ten sizes;
+   the geometric placeholder is retired and the ship gate refuses its digest.
+   **Still open in this item**: the landing page (clone `castgorilla-landing`,
+   recolor `theme.ts`, first gradient stop = the in-app accent — ⚠️ **now
+   violet `#8B6FF0`, not the cyan `#3da8c9` v0.1.0 shipped**), then the
+   Gumroad product.
 4. Smaller recorded known-opens: the About app-menu item (main process menu +
    one EVT push; the version chip is the interim trigger) and the assertive
    deletion announcement (a politeness flip on a shared region, mitigated by a
