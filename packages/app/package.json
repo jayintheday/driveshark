@@ -1,0 +1,29 @@
+{
+  "name": "@driveshark/app",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "DriveShark — the Electron shell: volume picker, treemap chart, hover inspector. This package carries the product version.",
+  "//version": "The app's version IS the product version — it is what electron-builder stamps into the DMG and what About shows, and what build/app-version.ts substitutes into __APP_VERSION__ for BOTH processes. The root and the other packages stay at 0.0.0.",
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:main": "vite build -c electron.main.config.ts",
+    "build:preload": "vite build -c electron.preload.config.ts",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:preload && npm run build:renderer",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "//dist": "⚠️ `dist` BUILDS NO DMG. It is `electron-builder --dir`: the unpacked DriveShark.app in release/mac-arm64/ and nothing else. `dist:dmg` is the one that produces the disk image. BooksyBear's packaging brief had this wrong in its verify step, and a checklist that says `npm run dist` where it means the DMG produces a release nobody can find. Neither script publishes: electron-builder.yml sets `publish: null`, so an accidental --publish or a stray GH_TOKEN cannot target GitHub (docs/DISTRIBUTION.md rule 1). Both rebuild first, so the .app can never contain a stale renderer. Run scripts/vendor-scanner.sh BEFORE either: a missing scanner is a WARN, not an error, and packages an app that fails on the customer's first scan.",
+    "dist": "npm run build && electron-builder --dir",
+    "dist:dmg": "npm run build && electron-builder"
+  },
+  "dependencies": {
+    "@driveshark/engine": "*"
+  },
+  "devDependencies": {
+    "electron": "43.4.0",
+    "electron-builder": "^26.15.3",
+    "vite": "^7.3.6"
+  }
+}

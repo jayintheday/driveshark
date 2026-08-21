@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!--
+      ┌─────────────────────────────────────────────────────────────────────────┐
+      │  THE CONTENT SECURITY POLICY, AND WHAT EACH DIRECTIVE IS DOING HERE.   │
+      │                                                                        │
+      │  This is the SECOND line of defence, behind the paths rule in          │
+      │  shared/ipc.ts. That rule keeps the user's filesystem out of the page; │
+      │  this keeps anything that does get into the page from leaving it.      │
+      │  DriveShark has no network dependency of any kind — no telemetry, no   │
+      │  webfont CDN (docs/design.md: three faces, all self-hosted), no update │
+      │  check — so every outbound directive can be closed rather than         │
+      │  narrowed, which is a much stronger position than most apps can take.  │
+      │                                                                        │
+      │    default-src 'self'   the floor: nothing loads from anywhere else.   │
+      │    script-src  'self'   no inline script, no eval. The renderer is a   │
+      │                         bundle; anything inline is something that got  │
+      │                         in.                                            │
+      │    style-src   'self' 'unsafe-inline'                                  │
+      │                         ⚠️ THE ONE RELAXATION, AND IT IS EARNED. The   │
+      │                         chart sets custom properties on elements       │
+      │                         (--progress, per-arc hues), which is an inline │
+      │                         style attribute, and Chromium has no CSP       │
+      │                         spelling that permits style attributes without │
+      │                         'unsafe-inline'. The exposure it buys back is  │
+      │                         styling only: script-src is untouched, so this │
+      │                         cannot execute anything.                       │
+      │    img-src 'self' data: driveshark-icon:                               │
+      │                         `driveshark-icon:` is the file-icon protocol   │
+      │                         (shared/icons.ts). ⚠️ IT IS GRANTED HERE       │
+      │                         RATHER THAN BY THE SCHEME BYPASSING CSP —      │
+      │                         main/icon-protocol.ts sets bypassCSP: false    │
+      │                         emphatically, because a scheme that punched    │
+      │                         through the policy would be a hole in the      │
+      │                         thing being defended.                          │
+      │    connect-src 'self'   ⚠️ NO fetch, NO XHR, NO WebSocket TO ANYWHERE. │
+      │                         This is the directive that makes a leaked      │
+      │                         path unexploitable: even a script that somehow │
+      │                         ran in this page has nowhere to send what it   │
+      │                         found.                                         │
+      │    font-src 'self'      self-hosted only. See docs/design.md.          │
+      │    object-src 'none'    no plugins, ever.                              │
+      │    base-uri 'none'      a <base> tag cannot be injected to re-point    │
+      │                         every relative URL in the document.            │
+      │    form-action 'none'   there are no forms, and nothing may submit to  │
+      │                         anywhere.                                      │
+      └─────────────────────────────────────────────────────────────────────────┘
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: driveshark-icon:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DriveShark</title>
+
+    <!--
+      The design agent's tree (packages/app/src/renderer/styles/**), which this
+      agent does not create or edit. index.css is the single entry point and
+      imports the token, base and component layers behind it — so this stays one
+      link even as that cascade grows.
+    -->
+    <link rel="stylesheet" href="./styles/index.css" />
+  </head>
+
+  <body>
+    <!--
+      ⚠️ EVERY id BELOW IS IN element-ids.ts, AND EVERY id IN element-ids.ts IS
+      BELOW. renderer-element-contract.test.ts asserts both directions. An id
+      here that is not in that file is an element nothing can ever look up,
+      which fails silently and forever.
+    -->
+
+    <!--
+      ┌───────────────────────────────────────────────────────────────────────┐
+      │  THE ONE 44px BAR. Traffic lights, the volume name, a draggable gap,  │
+      │  the map's controls. Nothing else.                                    │
+      │                                                                       │
+      │  ⚠️ IT USED TO BE TWO STACKED 44px STRIPS and that is the change      │
+      │  worth reading: this bar held nothing but a version number, and       │
+      │  `.toolbar` sat in a row of its own inside `.result` directly under   │
+      │  it. Two bands of chrome over a map whose whole argument is that      │
+      │  every pixel is a file was 88px of window spent saying nothing, and   │
+      │  the titlebar was already the right height for controls (44 is what   │
+      │  docs/design.md picks for a strip that holds them). So the toolbar    │
+      │  moved UP rather than the titlebar growing content of its own.        │
+      │                                                                       │
+      │  ⚠️⚠️ AND THE VERSION NUMBER HAS NOW GONE THE OTHER WAY: OUT OF THE    │
+      │  WINDOW ENTIRELY. `<span id="app-version">` was a build number        │
+      │  parked in the user's chrome on every screen — the design review's    │
+      │  finding, and it is a fair one: a version is a thing somebody needs   │
+      │  once, when they are reporting a problem, and never otherwise. It     │
+      │  was also About's ONLY trigger, which nobody could be expected to     │
+      │  guess. Both jobs moved rather than being dropped: the NUMBER is in   │
+      │  `views/about.ts` (from the same `__APP_VERSION__` electron-builder   │
+      │  stamps into the bundle, via `api.about()`), and the ROUTE is an      │
+      │  "About DriveShark…" row in the settings sheet, reachable by ⌘,.      │
+      │  `IDS.appVersion` went with it, and `main.ts` no longer writes to or  │
+      │  listens on an element that does not exist.                           │
+      │                                                                       │
+      │  Still not a <header role="banner">: it is chrome, and a landmark     │
+      │  role would put "banner" in the VoiceOver rotor for a strip whose     │
+      │  other job is to be the window's drag handle.                         │
+      │                                                                       │
+      │  ⚠️ SOURCE ORDER IS READING ORDER AND IS ALSO VISUAL ORDER, AND THAT  │
+      │  RULE OUTLIVED THE ELEMENT IT WAS WRITTEN ABOUT. It read: "the        │
+      │  version is last in the bar both ways round, so nothing in `styles/`  │
+      │  needs a CSS `order` to place it." The bar is now the volume's name   │
+      │  then the map's controls, and the rule is unchanged and still binds — │
+      │  an `order` that disagreed with source order hands a screen-reader    │
+      │  user a different bar from the one on screen. The gap between the     │
+      │  name and the controls is the draggable part, and it is a margin      │
+      │  rather than a spacer element.                                        │
+      │                                                                       │
+      │  ⚠️ A CONTROL INSIDE A DRAG REGION IS UNCLICKABLE UNLESS IT IS        │
+      │  `no-drag` — the press moves the window instead, which looks like a   │
+      │  dead button. base.css states that rule against this id; it now has   │
+      │  the two mode buttons, a <select>, a <label> and a text field to      │
+      │  cover, where it used to have only the version chip. The <label> is   │
+      │  the one that needs saying out loud, because base.css exempts         │
+      │  controls BY ELEMENT and a <label> is not one — see the box at it.    │
+      └───────────────────────────────────────────────────────────────────────┘
+    -->
+    <div id="titlebar">
+      <!--
+        ┌─────────────────────────────────────────────────────────────────────┐
+        │  THE TOOLBAR. `views/toolbar.ts` FILLS IT; THE MARKUP PLACES ONLY   │
+        │  WHAT THE ELEMENT CONTRACT HAS TO SEE.                             │
+        │                                                                    │
+        │  The three ids here are the three controls of                      │
+        │  docs/briefs/treemap-context.md's chrome contract, and each is a   │
+        │  NATIVE element on purpose: a <select> and a text <input> arrive   │
+        │  with keyboard behaviour, VoiceOver behaviour and Voice Control    │
+        │  matching that a div-with-a-role has to re-implement and gets      │
+        │  wrong. `#colour-mode` is the exception because it is a PAIR of    │
+        │  buttons whose pressed state is the whole control — the view       │
+        │  builds those, so their labels and `aria-pressed` come from one    │
+        │  place rather than from markup that has to be kept in step.        │
+        │                                                                    │
+        │  ⚠️ THE VOLUME NAME IS BUILT BY THE VIEW TOO, for the same reason  │
+        │  and one more: it is a READ-OUT of `state.crumbs[0]`, so markup    │
+        │  holding it would be markup holding a stale volume name for the    │
+        │  whole of the first paint.                                         │
+        │                                                                    │
+        │  ⚠️ IT KEEPS `hidden` AND THE STATUS BAR DOES NOT, BUT THE REASON  │
+        │  IS NO LONGER "UNTIL THE VIEW IS REGISTERED" — `main.ts` registers │
+        │  `views/toolbar.ts`, and that view sets `hidden` on every render.  │
+        │  What this attribute decides is the ONE FRAME BEFORE THE FIRST     │
+        │  RENDER: without it the app boots on the picker showing an empty   │
+        │  control strip inside the titlebar. The status bar below is a host │
+        │  for views that are live on the result screen only and is hidden   │
+        │  by its own view the same way; it has no equivalent flash because  │
+        │  it is not sharing a strip with something that is always visible.  │
+        └─────────────────────────────────────────────────────────────────────┘
+      -->
+      <div id="toolbar" class="toolbar" role="toolbar" aria-label="Chart controls" hidden>
+        <div id="colour-mode" class="toolbar__modes" role="group" aria-label="Colour by"></div>
+        <!--
+          THE DETAIL STEPPER. A `-`, a glyph and a `+` in a trough, ported from
+          BooksyBear's cover-size zoom (`components.css` `.zoom`,
+          `Titlebar.tsx`) by user decision 2026-08-18. It replaces a
+          `<label for>` + `<select>` pair, and three of that pair's arguments
+          are spent rather than overruled — see views/toolbar.ts, which holds
+          the full reversal.
+
+          ⚠️ THE MIDDLE IS A READ-OUT, NOT A BUTTON, AND ITS `aria-label` IS THE
+          ONLY STATEMENT OF THE CURRENT DEPTH ANYWHERE IN THE PRODUCT. The glyph
+          is identical at all five stops, so it says "this is a detail control"
+          and nothing about where you are in it; on screen the two ends greying
+          out is the entire feedback. That is the accepted cost of the faithful
+          port (user decision, having been shown the alternative) and it makes
+          this attribute load-bearing: it is not decoration, and dropping it
+          leaves the control's value unobservable to everyone.
+
+          ⚠️ NESTED SQUARES RATHER THAN BOOKSYBEAR'S MAGNIFIER, DELIBERATELY.
+          A magnifier would promise magnification, and this app HAS a zoom — the
+          click that re-roots the map — which this control is not. Nested
+          rectangles are what the number actually buys.
+
+          ⚠️ `role="img"` PLUS A LABEL, because a bare <span> computes to
+          `role="generic"`, which is NAME-PROHIBITED: the label would be
+          present, testable and silently ignored. That is gotcha 15(b), and this
+          repo has hit that family three times.
+
+          ⚠️ THE SVGs ARE `aria-hidden` AND `focusable="false"`. The second is
+          not redundant on a `<svg>` — IE/Edge legacy behaviour aside, it is what
+          keeps the graphic out of the tab order in engines that still honour it,
+          and it costs one attribute.
+
+          ⚠️ NO `.no-drag` NEEDED HERE. base.css drags `#titlebar` and exempts
+          every button — the old <label> needed the exemption precisely because a
+          <label> is not one of those. The read-out is not interactive, so a drag
+          starting on the glyph is correct.
+        -->
+        <div id="depth-control" class="toolbar__depth" role="group" aria-label="Detail">
+          <button
+            id="depth-less"
+            type="button"
+            class="icon-btn toolbar__depth-btn"
+            aria-label="Less detail"
+            title="Less detail"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M3.5 8h9" />
+            </svg>
+          </button>
+          <span id="depth-level" class="toolbar__depth-level" role="img" aria-label="2 levels">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="1.7" y="1.7" width="12.6" height="12.6" rx="2" />
+              <rect x="5.6" y="5.6" width="8.7" height="8.7" rx="1.5" />
+            </svg>
+          </span>
+          <button
+            id="depth-more"
+            type="button"
+            class="icon-btn toolbar__depth-btn"
+            aria-label="More detail"
+            title="More detail"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M8 3.5v9M3.5 8h9" />
+            </svg>
+          </button>
+        </div>
+        <div class="toolbar__filter">
+          <!--
+            ⚠️ THE ⌘ IS A KEYBOARD SYMBOL (U+2318), NOT AN EMOJI, and the
+            suite's zero-emoji rule is untouched by it. `aria-label` rather
+            than a <label> element: the label is the same four words the
+            placeholder starts with, and a visible one would cost width the
+            44px bar does not have.
+          -->
+          <input
+            id="filter-field"
+            class="toolbar__input"
+            type="text"
+            aria-label="Filter by name"
+            placeholder="Filter ⌘F"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <!-- The picker. Phase 1 renders this provisionally; see views/boot-placeholder.ts. -->
+      <section id="screen-picker" class="picker" aria-labelledby="picker-heading">
+        <h1 id="picker-heading">Disks</h1>
+        <!--
+          A real list, so VoiceOver announces "list, N items" and a user knows
+          how many disks there are before stepping through them. The rows are
+          <li> for the same reason.
+        -->
+        <ul id="volume-list" class="picker__list"></ul>
+        <p id="picker-status" role="status"></p>
+        <button id="choose-folder" class="btn" type="button">Scan a folder…</button>
+      </section>
+
+      <!-- The result screen. Phase 1 lands here with the accounting summary only. -->
+      <section id="screen-result" class="result" aria-labelledby="result-heading" hidden>
+        <h1 id="result-heading" class="sr-only">Scan result</h1>
+
+        <!--
+          ⚠️ THE TOOLBAR IS NOT HERE ANY MORE. It moved into `#titlebar`, which
+          is the chrome merge: one 44px bar for the whole window instead of two
+          stacked ones. It stays result-screen furniture — `views/toolbar.ts`
+          hides it off the result screen — so nothing about WHEN it is on
+          screen changed, only where it sits. See the box on `#titlebar`.
+        -->
+
+        <!--
+          ┌───────────────────────────────────────────────────────────────────┐
+          │  THE 34px BREADCRUMB ROW, ACROSS THE TOP OF THE MAP.              │
+          │                                                                  │
+          │  ⚠️ THE TRAIL HAD A ROW OF ITS OWN, THEN LIVED IN THE STATUS BAR, │
+          │  AND HAS A ROW AGAIN — THE REVERSAL IS RECORDED RATHER THAN       │
+          │  ERASED. The first deletion's argument held and was not the whole │
+          │  sentence: a bar nested in a bar does draw two hairlines, but     │
+          │  what the move actually did was put a variable-width TRAIL and a  │
+          │  variable-width BIN in one 40px line. `--bin-chip-max` and        │
+          │  `--bin-reason-max` in styles/ are the receipt — two caps that    │
+          │  exist only because a staged file name could walk the breadcrumb  │
+          │  out of the window. A row of its own gives the trail the space,   │
+          │  takes the competition away, and puts the path ABOVE the map it   │
+          │  describes rather than under it.                                  │
+          │                                                                  │
+          │  ⚠️ `views/breadcrumb.ts` OWNS THE ROW'S CONTENTS, NOT JUST THE   │
+          │  <nav>: the ↑ control at the left end and the right-aligned       │
+          │  context read-out are both built there. The markup places only    │
+          │  the box and the one element the element contract has to see.     │
+          │                                                                  │
+          │  ⚠️ IT CARRIES AN id AND A CLASS, AND THEY HAVE DIFFERENT JOBS —  │
+          │  the `#status-banner` rule one element down, restated because    │
+          │  this row arrived by the same route. The id is                   │
+          │  `IDS.breadcrumbRow`, so `views/breadcrumb.ts` finds it through  │
+          │  `el()` like every other contract element — fatal on a rename,   │
+          │  rather than a lookup that returns null and silently leaves the  │
+          │  ↑ control and the context read-out unbuilt. The class is what   │
+          │  `styles/` targets. Neither is redundant.                        │
+          │                                                                  │
+          │  ⚠️ `#back-to-picker` DID NOT COME WITH IT. It goes to the        │
+          │  PICKER rather than to a level of this volume, which is a         │
+          │  different kind of destination from every crumb in the trail —    │
+          │  the one place the "just one more level up" claim was doing work  │
+          │  it could not support. It stays in the status bar.                │
+          └───────────────────────────────────────────────────────────────────┘
+        -->
+        <div id="breadcrumb-row" class="crumb-row">
+          <!--
+            The breadcrumb is <nav> because that is what it is: the trail back
+            to the volume, and P1.1 makes it navigable. It kept its id through
+            both moves, which is the whole reason `views/breadcrumb.ts` goes on
+            finding it — `el()` finds an element by id and does not care where
+            it sits.
+          -->
+          <nav id="breadcrumb" aria-label="Trail"></nav>
+        </div>
+
+        <!--
+          The chart well. views/chart.ts builds its own two canvases in here at
+          mount (base + hover overlay) and gives the pair one role="img" with a
+          live label — a static canvas cannot carry the two-layer design, which
+          is why Phase 2 removed the one that used to sit here.
+
+          ⚠️ THE ARCS PUBLISH NOTHING. docs/accessibility.md records this as a
+          deliberate divergence from the research, not an oversight: there is no
+          supported path to publishing thousands of positioned AX elements over
+          a canvas in Chromium. THE INSPECTOR IS THE ACCESSIBILITY SURFACE
+          INSTEAD, which is why it has to be genuinely complete rather than a
+          convenience list.
+        -->
+        <div id="chart" class="chart-well"></div>
+
+        <!--
+          ┌───────────────────────────────────────────────────────────────────┐
+          │  THE DOCKED BAND, AND TODAY IT CARRIES EXACTLY ONE NOTICE: the    │
+          │  Full Disk Access one.                                           │
+          │                                                                  │
+          │  ⚠️ IT USED TO FLOAT. `#feedback` is `position: fixed` at the     │
+          │  window's bottom-left, over the map — which is fine for a toast   │
+          │  that expires and wrong for the FDA notice, because that one is a │
+          │  CONDITION that persists for the whole session and it was sitting │
+          │  on top of the tiles it is trying to explain — the 2026-08-17     │
+          │  launch pass saw it `[verified: launching]`. A product whose      │
+          │  argument is "every pixel of the canvas is a file" cannot cover a │
+          │  corner of the canvas with a card about why some files are        │
+          │  missing.                                                        │
+          │                                                                  │
+          │  ⚠️ IT CARRIES BOTH AN id AND A CLASS, AND THEY HAVE DIFFERENT   │
+          │  JOBS. The id is `IDS.statusBanner`, so `views/feedback.ts` finds │
+          │  it through `el()` like every other contract element — fatal on a │
+          │  rename, rather than a `querySelector` that returns null and      │
+          │  leaves the notice floating over the map again. The class is what │
+          │  `styles/` targets. Neither is redundant: dropping the id would   │
+          │  put the lookup back outside the contract, and dropping the class │
+          │  would push the band's styling onto an id selector no class rule  │
+          │  can outrank — the trap `.status-bar__bin` documents below.       │
+          │                                                                  │
+          │  The other three banner keys (`scan`, `mock`, `collector`), the   │
+          │  refusal and every toast keep the floating `#feedback` stack.     │
+          │  None of them is about the picture on screen — this one explains  │
+          │  the hidden-space tile the map is currently drawing — and docking │
+          │  all of them would put transient messages in a permanent band.    │
+          └───────────────────────────────────────────────────────────────────┘
+        -->
+        <div id="status-banner" class="status-banner" hidden></div>
+
+        <!--
+          ┌───────────────────────────────────────────────────────────────────┐
+          │  THE 40px STATUS BAR, AND IT IS A HOST RATHER THAN A VIEW'S OWN  │
+          │  PATCH OF DOM.                                                   │
+          │                                                                  │
+          │  Three slots, and only the middle one belongs to                 │
+          │  `views/status-bar.ts`. The bin is rendered by                   │
+          │  `views/collector.ts` — its element MOVED here and kept its id,  │
+          │  which is why that view needed no change to go on working. A     │
+          │  status bar that re-rendered somebody else's region would be a   │
+          │  second opinion about it, and the one that is wrong is always    │
+          │  the one on screen.                                              │
+          │                                                                  │
+          │  ⚠️ THE CRUMBS SLOT HOLDS ONE THING AGAIN, AND IT IS THE ONE     │
+          │  THAT WAS NEVER PART OF THE TRAIL. `nav#breadcrumb` moved up     │
+          │  into `.crumb-row` above the map (see the box there); what is    │
+          │  left is "All disks", which leaves the volume entirely. The slot │
+          │  keeps its class hook and its name because the bar's grid still  │
+          │  has three children — and because a renamed hook is a rule in    │
+          │  `styles/` that matches nothing.                                 │
+          │                                                                  │
+          │  ⚠️ THE SLOTS ARE WRAPPERS RATHER THAN CLASSES ON THE REAL       │
+          │  ELEMENTS, AND THAT IS LOAD-BEARING FOR ONE OF THEM.             │
+          │  `#collector-tray` hides ITSELF (the `hidden` property, never a  │
+          │  class) and components.css still carries a `#collector-tray`     │
+          │  id rule; a slot that WAS the tray would inherit both, so the    │
+          │  bar's own layout would be at the mercy of an id selector no     │
+          │  class rule can outrank. Three stable wrappers also mean the     │
+          │  bar's grid has three children whether or not the tray is up.    │
+          │                                                                  │
+          │  ⚠️ NO `hidden` HERE, UNLIKE THE TOOLBAR, AND THE ASYMMETRY IS   │
+          │  ABOUT WHERE EACH BAR SITS RATHER THAN ABOUT WHAT IS IN IT.      │
+          │  This bar lives inside `#screen-result`, which main.ts hides     │
+          │  wholesale on the picker — so it cannot flash. The toolbar now   │
+          │  shares `#titlebar` with the version, a strip that is visible on │
+          │  every screen, so the one frame before the first render would    │
+          │  show an empty control strip if it had no attribute of its own.  │
+          │  `views/status-bar.ts` sets `hidden` on every render regardless; │
+          │  that is the mechanism, and this is only the boot state.         │
+          └───────────────────────────────────────────────────────────────────┘
+        -->
+        <div id="status-bar" class="status-bar">
+          <div class="status-bar__crumbs">
+            <!--
+              "All disks" — the first crumb, and now it looks like one.
+
+              ⚠️ IT HAD A GRID ROW OF ITS OWN, WHICH IS WHY IT MOVED. A button
+              on its own line under the map is a second navigation control
+              saying the same thing the trail beside it says, and it cost the
+              map a row of height to say it. Inside the crumbs slot it reads as
+              what it always was: the step before the volume.
+
+              ⚠️ `main.ts` FINDS IT BY id AND NOTHING ELSE, so the move costs
+              the wiring nothing — the same property that let the breadcrumb
+              and the collector tray move into this bar. It is still a
+              <button> rather than a crumb <a>: it performs an action
+              (`actions.toPicker()`), and a link that is not a link is the
+              accessibility mistake this app is being built against.
+            -->
+            <button id="back-to-picker" type="button">All disks</button>
+            <!--
+              ⚠️ THE TRAIL HAS LEFT THIS SLOT AND "All disks" HAS NOT. The
+              <nav> moved up into `.crumb-row` above the map; this control
+              stayed, because it goes to the PICKER rather than to a level of
+              the current volume — a different kind of destination from every
+              crumb in the trail, and the one place the "one more level up"
+              reading was doing work it could not support.
+            -->
+          </div>
+          <div class="status-bar__summary">
+            <!--
+              The one line `views/status-bar.ts` writes: what the scan is
+              doing while it walks, what is in view once it has landed, and
+              what is selected when something is. One slot, because two would
+              compete for the same glance.
+            -->
+            <p id="scan-summary"></p>
+          </div>
+          <div class="status-bar__bin">
+            <!--
+              The collector tray. <footer> because it is persistent chrome
+              that accumulates what the user has staged, and P1.2 makes
+              emptying it the only route to a deletion.
+
+              ⚠️ IT WAS A DIRECT CHILD OF <body>, WHICH MADE IT AN IMPLICIT
+              `contentinfo` LANDMARK; inside the bar it is not. Nothing is
+              lost: `views/collector.ts` has always set `role="region"` with
+              its own name at mount, which overrode the implicit role
+              wherever the element sat.
+            -->
+            <footer id="collector-tray">
+              <span id="collector-count"></span>
+              <span id="collector-total"></span>
+            </footer>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!--
+      The inspector. <aside> — a complementary landmark — because it is
+      genuinely supporting content beside the main thing, and because a
+      screen-reader user needs to be able to jump to it directly: it is where
+      every number the chart is showing actually lives.
+
+      ⚠️ TAB ORDER IS toolbar → TRAIL → chart well → STATUS BAR → inspector,
+      WHICH IS NOT THE VISUAL ORDER (the inspector is the right-hand column and
+      the status bar is the strip under everything). The chrome merge did not
+      change it: the toolbar moved into `#titlebar`, which is body's FIRST
+      child, so it is still the first stop — and "All disks" moved from
+      between the map and the bar into the bar's own crumbs slot, which makes
+      it the first stop inside the bar rather than the last stop before it.
+      The trail's own row lands where its VISUAL position already is, above
+      the map, so for that one region the reading order and the picture agree
+      — the ↑ control and every crumb are reached before the tiles they
+      re-root, which is the order somebody navigating by keyboard wants.
+      The treemap brief asks for
+      inspector-then-status-bar, and getting it would mean moving this <aside>
+      inside <main>'s result section — which would put the supporting column
+      ahead of the chart in the reading order for everybody who does not use
+      Tab, to fix the order for those who do. A positive `tabindex` is the
+      other way to do it and is worse: it reorders the WHOLE document, not
+      this pair. Recorded rather than silently traded, and it is an
+      orchestrator call at integration.
+    -->
+    <aside id="inspector" aria-labelledby="inspector-name">
+      <h2 id="inspector-name"></h2>
+      <p id="inspector-size"></p>
+      <!--
+        ⚠️ ONE OF EXACTLY TWO PLACES A DISPLAY PATH APPEARS ON SCREEN (the other
+        is a collector row). See the paths rule in shared/ipc.ts.
+      -->
+      <p id="inspector-path"></p>
+    </aside>
+
+    <!-- Persistent, keyed banners. Not toasts: a refusal must not expire while it is being read. -->
+    <div id="feedback"></div>
+
+    <!--
+      ⚠️ ONE ANNOUNCER, POLITE AND DEBOUNCED (docs/accessibility.md). The hover
+      model changes the inspector on every mouse-move, and a live region wired
+      straight to that produces continuous speech that makes the app unusable
+      rather than accessible — debouncing is not a refinement, it is what makes
+      the region viable at all. It is switched to assertive for exactly one
+      event: the outcome of a deletion.
+    -->
+    <div id="announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

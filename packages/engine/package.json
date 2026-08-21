@@ -1,0 +1,24 @@
+{
+  "name": "@driveshark/engine",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "DriveShark engine: snapshot reader, treemap layout, fold, hit test, scanner process control. Zero Electron, zero DOM, zero runtime dependencies.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "//exports": "The exports map is the barrel rule made structural. Exactly two entries: '.' is the pure barrel (no Node built-ins — the renderer imports it for the local hit test), './node' is the fd-and-child-process half (main and the CLI only; src/node.ts records the renderer boot failure that forced the split). Any other subpath fails to resolve rather than working-but-forbidden. `default` (not `import`) matches every condition, because the Electron main process is bundled to CommonJS and reaches this package through require().",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

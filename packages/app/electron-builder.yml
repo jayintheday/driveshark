@@ -1,0 +1,243 @@
+# electron-builder — macOS packaging for DriveShark.
+#
+# Build the app bundle first, then package:
+#   npm run dist       # → release/mac-arm64/DriveShark.app   (NO dmg)
+#   npm run dist:dmg   # → the same .app, plus the disk image
+#
+# Both run `npm run build` first; neither publishes anything (see `publish`).
+# The full release sequence — including the manual sign, notarize and staple
+# pass that this file does NOT do for the DMG — is docs/DISTRIBUTION.md.
+#
+# THREE NAMES, THREE OWNERS, and conflating them is the expensive mistake:
+#
+#   appId        co.driveshark.app     the macOS BUNDLE IDENTITY
+#   productName  DriveShark            display only, free to change
+#   name         @driveshark/app       package.json; Electron derives userData
+#
+# ⚠️ appId IS THE TCC IDENTITY. Full Disk Access is granted by macOS to a bundle
+# identifier, so changing this ORPHANS THE GRANT: the user's permission stays
+# attached to an app that no longer exists, and the new one appears unpermitted
+# with no explanation and no way to notice except by opening System Settings.
+# It also resets the Electron user-data directory. Cast Gorilla paid that cost
+# once on a rename. AGENTS.md lists it under "identity constants, never to
+# move"; this is not a string to tidy, prefix, namespace or align.
+appId: co.driveshark.app
+productName: DriveShark
+# Suite-wide distribution policy (AGENTS.md, docs/DISTRIBUTION.md): official
+# builds are sold through Gumroad and NEVER attached to a GitHub Release or
+# published by public CI. `null` blocks an accidental `electron-builder
+# --publish` even if a GH_TOKEN happens to be in the environment.
+publish: null
+directories:
+  output: release
+  # ⚠️ `build/` here is ALSO a TypeScript source directory — it holds
+  # `app-version.ts`, which both Vite configs import to substitute
+  # __APP_VERSION__, and `tsconfig.json` typechecks it via `build/**/*.ts`.
+  # That is safe only because `files` below is explicit: buildResources is not
+  # packaged, and neither is anything else outside `dist/`. Do not "fix" this
+  # by pointing buildResources somewhere else without moving icon.icns and the
+  # entitlements with it — both are named relative to this directory.
+  buildResources: build
+# Ship the built output plus package.json. Production dependencies
+# (@driveshark/engine and its runtime deps) are collected automatically by
+# electron-builder from the dependency tree and packed into the asar; source
+# and dev dependencies stay out. `main` in package.json points at
+# dist/main/index.cjs, which is what makes this list sufficient.
+files:
+  - dist/**
+  - package.json
+# The Swift scanner → Contents/Resources/scanner/driveshark-scan.
+#
+# `src/main/scanner-paths.ts` builds exactly that path from BUNDLED_DIR
+# ('scanner') and BINARY_NAME ('driveshark-scan'), and the engine's
+# `scanner/binary.ts` hardcodes the same pair as PACKAGED_RELATIVE_PATH. The
+# `to:` below and those constants must agree — `test/app-paths.test.ts` asserts
+# it, because they are three files in two languages and nothing else would
+# notice. docs/scanner-contract.md freezes the path.
+#
+# There is NO PATH FALLBACK in the resolution order, deliberately: an app that
+# shipped without its scanner would otherwise find a stale development build on
+# the machine of everybody who could have caught it, and fail only for users.
+# That refusal is what makes the warning below matter.
+#
+# ⚠️ CAUTION: `vendor/scanner/arm64/` is a tracked directory with gitignored
+# CONTENTS — the binary is built locally by `scripts/build-scanner.sh`, never
+# committed. If it is absent, electron-builder does NOT fail: it logs
+# `file source doesn't exist` at WARN and packages an app with no scanner at
+# all, which is a DMG that fails on the customer's first scan. Build it first,
+# and grep the packaging log:
+#     grep -c "file source doesn't exist" /tmp/driveshark-build.log   # want 0
+#
+# ⚠️ THE WHOLE DIRECTORY IS COPIED, not just the one file. Anything sitting in
+# vendor/scanner/arm64/ ships inside the app — and a stray Mach-O there would
+# be an UNSIGNED nested binary, which fails notarization outright (see
+# `binaries` below). `scripts/vendor-scanner.sh` refuses to proceed if that
+# directory holds anything but the scanner and its .gitkeep.
+extraResources:
+  - from: ../../vendor/scanner/arm64
+    to: scanner
+asar: true
+mac:
+  # `dir` produces the raw .app; `dmg` the disk image. `--dir` builds only the
+  # former. arm64 is pinned explicitly and is not a default worth inheriting:
+  # the scanner is an arm64-only Swift binary by construction
+  # (`build-scanner.sh` gate (b) asserts exactly one arm64 slice), so a
+  # universal or x64 artifact would ship a sidecar that cannot run. DriveShark
+  # does not run on an Intel Mac; that is a product commitment recorded in
+  # AGENTS.md, not an oversight.
+  target:
+    - target: dir
+      arch:
+        - arm64
+    - target: dmg
+      arch:
+        - arm64
+  category: public.app-category.utilities
+  # Stated explicitly rather than left to `buildResources` auto-discovery, so a
+  # missing or misnamed file is a BUILD ERROR instead of a silently generic
+  # Electron icon on somebody's Dock. Regenerate with
+  # `python3 build/make-icon.py`; the .icns carries all ten sizes from 16px to
+  # 1024px, which is what stops Finder and the Dock falling back to a blurry
+  # upscale at any one of them.
+  #
+  # ⚠️ THE CURRENT ICON IS A PLACEHOLDER. No mascot art exists yet. Replacing it
+  # is a release precondition (docs/DISTRIBUTION.md).
+  icon: build/icon.icns
+  # ⚠️ NO `identity:` KEY HERE, DELIBERATELY. The signing identity is not a
+  # property of this source tree — it is a property of whoever is building.
+  #
+  #   · Official builds pass it in the environment:
+  #       CSC_NAME="Intheday Ltd (29UYFH4USR)" npm run dist:dmg
+  #   · Contributors let electron-builder AUTO-DISCOVER their own Developer ID
+  #     from the login keychain (the default: no env var, no config).
+  #   · Contributors with no certificate at all set
+  #       CSC_IDENTITY_AUTO_DISCOVERY=false
+  #     which produces an UNSIGNED local build. That is the default contributor
+  #     path, and it is fine — an unsigned build runs here and is not
+  #     distributable. `notarize: true` below fails open in exactly the same way
+  #     (see the WARN grep), so an unsigned local build is quiet, not broken.
+  #
+  # ⚠️ DO NOT PREFIX `CSC_NAME` WITH "Developer ID Application:". `checkPrefix()`
+  # in app-builder-lib/out/codeSign/macCodeSign.js throws
+  # InvalidConfigurationError if the value starts with any known certificate
+  # prefix, because it derives the certificate TYPE itself from what the target
+  # needs:
+  #     ⨯ Please remove prefix "Developer ID Application:" from the specified name
+  # Raw `codesign` requires the OPPOSITE — the full string, prefix included, as
+  # used when signing the DMG by hand after the build (docs/DISTRIBUTION.md
+  # step 4). Two tools, two spellings, each failing unhelpfully on the other's
+  # form. AGENTS.md calls this out under the identity constants.
+  #
+  # What that string is: a SUBSTRING QUALIFIER. `_findIdentity()` lists
+  # `security find-identity -v -p codesigning`, keeps the lines containing the
+  # value, and returns the first that ALSO contains "Developer ID Application:".
+  # Keep the team ID in it — a bare "Intheday Ltd" resolves correctly today but
+  # would silently select another team's certificate if one were ever added to
+  # the keychain.
+  # Already the electron-builder 26 default, but stated explicitly because it is
+  # a hard precondition for notarization, and because the entitlements below
+  # only make sense as exceptions TO it.
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # Sign the bundled scanner with the same Developer ID. LOAD-BEARING, not
+  # belt-and-braces: an unsigned nested Mach-O fails notarization outright.
+  #
+  # DriveShark's case is Cast Gorilla's (a bare executable in Resources), not
+  # BooksyBear's. BooksyBear needs no `binaries` list because its payload is an
+  # app BUNDLE, which electron-builder walks and re-signs recursively on its
+  # own. A loose Mach-O dropped in by `extraResources` is not walked, and the
+  # build will happily produce an unsigned one and say nothing.
+  #
+  # Relative paths here resolve against the .app bundle ROOT, so they must start
+  # with `Contents/` (app-builder-lib MacTargetHelper.buildSignOptions).
+  binaries:
+    - Contents/Resources/scanner/driveshark-scan
+  # Notarize the .app at build time via @electron/notarize (notarytool).
+  #
+  # This is NOT redundant with notarizing the DMG afterwards: this step is what
+  # STAPLES A TICKET TO THE APP ITSELF, so it still launches on a machine that
+  # is offline, or for someone who dragged the app out of the DMG.
+  #
+  # Credentials come from the ENVIRONMENT, never from this file. Set ONE of, in
+  # the order electron-builder checks them:
+  #   1. APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID
+  #   2. APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER  (App Store Connect)
+  #   3. APPLE_KEYCHAIN_PROFILE (+ optional APPLE_KEYCHAIN) — a profile stored by
+  #      `xcrun notarytool store-credentials`; the tidiest local option, and the
+  #      one this repo uses. Profile name: driveshark. Create it with:
+  #        xcrun notarytool store-credentials driveshark \
+  #          --apple-id <appleid> --team-id 29UYFH4USR
+  #      then build with:
+  #        CSC_NAME="Intheday Ltd (29UYFH4USR)" \
+  #          APPLE_KEYCHAIN_PROFILE=driveshark npm run dist:dmg
+  #
+  # ⚠️ THE APPLE ID THAT WORKS IS NOT THE REPO'S GIT COMMITTER ADDRESS. That is
+  # the obvious guess and it returns `401 Invalid credentials`: an app-specific
+  # password only authenticates against the account that generated it.
+  # A sibling project lost time to this. Never commit either address.
+  #
+  # ⚠️ THIS FAILS OPEN. With none of them set, electron-builder does NOT fail: it
+  # logs `skipped macOS notarization` at WARN and produces an un-notarized bundle
+  # that installs fine here and is refused by Gatekeeper on a clean Mac. The exit
+  # code will not tell you. Grep the packaging log:
+  #     grep -c "skipped macOS notarization" /tmp/driveshark-build.log   # want 0
+  #
+  # ⚠️ If notarization fails with `HTTP 403 - A required agreement is missing or
+  # has expired` while the signing certificate is still valid: certificate
+  # validity says nothing about ACCOUNT validity, and agreements are PER-TEAM.
+  # Accept the updated agreement in the developer portal with the team switcher
+  # set to Intheday Ltd (29UYFH4USR). Cast Gorilla hit this exact wall.
+  notarize: true
+  extendInfo:
+    # arm64-only and macOS 14 as the floor (AGENTS.md). The research this
+    # product came from targeted 13, for a general-purpose open-source tool;
+    # this one is arm64-only and can take the newer floor.
+    LSMinimumSystemVersion: 14.0.0
+    # ⚠️ PER-FOLDER TCC, AND IT FIRES INDEPENDENTLY OF FULL DISK ACCESS. macOS
+    # prompts separately for Desktop, Documents, Downloads and removable
+    # volumes, and a MISSING USAGE STRING IS NOT A MISSING PROMPT — it is a
+    # silent EPERM on that folder.
+    #
+    # Which, in this app specifically, is worse than a crash: DriveShark's
+    # honest accounting turns bytes it could not attribute into `hidden space`.
+    # An unreadable Documents folder would therefore render as a large,
+    # plausible, entirely wrong hidden-space arc — a number that looks measured
+    # and was not. AGENTS.md's rule about inferred claims reading as verified
+    # ones has a build-configuration form, and this is it.
+    #
+    # House voice: one calm sentence each, no emoji anywhere near a user-facing
+    # string (AGENTS.md rules that absolutely), no persuasion, no exclamation.
+    # `test/app-paths.test.ts` asserts all four are present and emoji-free.
+    NSDesktopFolderUsageDescription: "DriveShark measures what is using space on your Desktop."
+    NSDocumentsFolderUsageDescription: "DriveShark measures what is using space in your Documents."
+    NSDownloadsFolderUsageDescription: "DriveShark measures what is using space in your Downloads."
+    NSRemovableVolumesUsageDescription: "DriveShark measures what is using space on a drive you connect."
+    # ⚠️ SUPPRESSING electron-builder's OWN DEFAULTS, and each null deletes a key.
+    #
+    # Its default Info.plist ships boilerplate for capabilities every Electron
+    # app MIGHT want: "This app needs access to the camera", to the microphone,
+    # to Bluetooth, to audio capture. A dir build confirms they land in
+    # DriveShark.app/Contents/Info.plist unless removed. [verified: run]
+    #
+    # DriveShark has no media code of any kind. It reads a disk and draws it.
+    # Leaving these in means the OS is holding, on our behalf, four sentences
+    # claiming we want the camera and the microphone — and if anything ever did
+    # trigger one, the user would read "This app needs access to the camera"
+    # from a disk visualizer, in the same dialog where they are deciding whether
+    # to trust it with every file they own. The product's entire pitch is honest
+    # accounting; an Info.plist that overstates what it wants is the same defect
+    # one layer down, and it is not in the house voice either.
+    #
+    # The mechanism, read out of app-builder-lib/out/macPackager.js: extendInfo
+    # is deepAssign'd over the plist, then every key whose value is null or
+    # undefined is deleted. So `null` here means REMOVE, not "set to empty".
+    # [verified: source + run against the library's own deepAssign]
+    #
+    # If a future feature genuinely needs one of these, add it back with a
+    # concrete sentence in this file's voice. Do not restore the boilerplate.
+    NSCameraUsageDescription: null
+    NSMicrophoneUsageDescription: null
+    NSAudioCaptureUsageDescription: null
+    NSBluetoothAlwaysUsageDescription: null
+    NSBluetoothPeripheralUsageDescription: null

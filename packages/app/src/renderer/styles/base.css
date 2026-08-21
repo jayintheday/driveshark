@@ -1,0 +1,745 @@
+/**
+ * base.css — element defaults, the page skeleton, and the primitives everything
+ * else is built out of.
+ *
+ * This file owns the OUTERMOST layer: the reset, the type and control defaults,
+ * the focus ring, the `hiddenInset` drag rules, the scrollbars, and the
+ * wholesale `prefers-reduced-motion` off-switch. Everything that lives INSIDE
+ * the window — the picker, the chart well, the inspector, the breadcrumb, the
+ * collector — is components.css.
+ *
+ * Every colour, length, duration, radius, shadow and font resolves to a token
+ * from tokens.css. A raw literal here is a bug.
+ *
+ * TWO ACKNOWLEDGED BOUNDARIES on that rule, stated rather than left to be
+ * discovered. They are the same two tokens.css names in its header:
+ *   1. The inline `<select>` chevron data URI cannot reference a custom
+ *      property, so its stroke colour is hardcoded. Commented at its rule.
+ *   2. HAIRLINE-SCALE GEOMETRY stays as literals: 1px borders, the 2px focus
+ *      outline and its 2px offset, a checkmark's 2px arms, a 3px selection bar.
+ *      Cast Gorilla and BooksyBear both do the same. These are structural
+ *      constants rather than design decisions — nobody will ever want to "retune
+ *      the hairline" the way they will want to retune a colour or a duration —
+ *      and tokenising them would add a dozen names that only ever hold 1, 2
+ *      or 3. Everything that IS a decision is a token.
+ *
+ * (One more literal is forced by CSS itself and is noted at its rule: a `@media`
+ * query is evaluated before custom properties resolve, so `(max-width: var(--x))`
+ * simply never matches and every breakpoint has to be written out.)
+ */
+
+/* ---------------------------------------------------------------- reset ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* ⚠️⚠️ THE DOCUMENT DEFAULT IS THE PROSE STEP AND NOT THE ONE CALLED "BASE",
+   WHICH IS THE SINGLE MOST MISREADABLE LINE IN THIS FILE. It was `--fs-base`
+   (13px) over `--lh-base` (1.6, so 20.8px); it is now `--fs-body` (13.5px) over
+   `--leading-body` (21px).
+
+   THE REASON IS A ROLE AND NOT A ROUNDING. The style reference's scale card puts
+   13px at `--text-tile-sm` — "tile name depth 3+, also list-row names", a
+   SINGLE-LINE step with a 16px line — and prose at `--text-body` 13.5/21. This
+   element is the fallback for everything that does not choose, and what does not
+   choose in this app is prose: the refusal, the banner bodies, settings copy,
+   About. Defaulting to the row step would have set every paragraph in the
+   product at a 1.23 line, which is a regression nobody would trace to a token.
+   `--fs-base` keeps its name (token names stay, user decision 1) and is now the
+   step a ROW takes, explicitly, at its own rule.
+
+   TWO CONSEQUENCES, BOTH STATED HERE BECAUSE THEY ARE WHAT SOMEBODY MEETS FIRST:
+
+   1. AN INHERITED ABSOLUTE LEADING DOES NOT SCALE. A child set to `--fs-lg`
+      (18px) with no `line-height` of its own inherits 21px rather than 28.8px
+      and reads visibly tight. THAT IS THE POINT — the pairing rule is `--fs-X`
+      with `--leading-X`, and an element that takes a step without its leading
+      should look wrong rather than look fine forever.
+   2. EVERYTHING THAT INHERITS IS HALF A PIXEL LARGER. 45 of components.css's 168
+      rules set a font-size `[verified: run 2026-08-18]`; the rest inherit this.
+      The controls and rows among them are flex-centred inside fixed heights
+      (`--control-h`, `--inspector-row-h`), so a half-pixel taller label moves no
+      box — at worst a truncation lands one character earlier.
+
+   ⚠️ AND THE TWO RULES THAT RESERVE A HEIGHT IN LINES ARE IMMUNE TO ALL OF IT,
+   WHICH WAS CHECKED RATHER THAN ASSUMED. `.inspector__path` sets its own
+   `font-size: var(--fs-xs)` and its own `line-height`, so its
+   `min-height: calc(2em * var(--lh-snug))` resolves against 11px and not against
+   this rule; `.inspector__percents` floors itself at
+   `calc(var(--leading-xs) * 2)` — one token, no inheritance, no arithmetic
+   across two families `[verified: source — components.css]`. Both are B's rules
+   and D's mechanism, and neither moves because this line did.
+
+   ⚠️ THE SECOND ONE READ `calc(var(--fs-xs) * var(--lh-base) * 2)` UNTIL THIS
+   PASS, AND THAT FORM WAS A CASUALTY OF THE ABSOLUTE LEADINGS RATHER THAN A BUG
+   OF ITS OWN. It multiplied a SIZE by a MULTIPLIER to predict a line box — which
+   was exactly right while the element's leading came from `--lh-base`, and
+   stopped being right the moment the 11px step got `--leading-xs` (15px) instead
+   of 1.6. It then reserved 17.59px per line where the element draws 15, over-
+   reserving 2.59px a line and 5.19px in total. Harmless in the direction it
+   failed and wrong about the thing it claimed to measure. The general form: a
+   floor computed from the INPUTS to a leading breaks when the leading stops
+   being computed from them, and a floor that names the leading itself cannot. */
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: var(--leading-body);
+  background: var(--surface-0);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+
+  /* This is an app window, not a document: a stray text selection while
+     sweeping the pointer across a chart looks broken, and sweeping is the
+     primary gesture of the entire product. Selection is re-enabled below on the
+     few runs of text a user has a real reason to copy. */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+
+  /* The window itself never scrolls — the picker list, the inspector rail and
+     the collector each manage their own overflow. A body scrollbar here would
+     mean a layout leak, so clamp it and make leaks visible in testing rather
+     than silently scrollable. */
+  overflow: hidden;
+
+  /* ⚠️ `display` IS SET IN components.css §2, NOT HERE, AND THE SPLIT IS
+     DELIBERATE. `body` is the app's SHELL GRID — titlebar across the top, the
+     screens beside the inspector rail, the collector along the foot — which is a
+     statement about the product's frame rather than an element default, so it
+     lives with the rest of the shell. Setting a `display` here as well would be
+     two files deciding one thing, and the loser would be whichever one somebody
+     read first. */
+}
+
+/* ⚠️⚠️ THE `hidden` ATTRIBUTE HAS TO WIN, AND WITHOUT THIS RULE IT DOES NOT.
+   THIS IS THE MOST LOAD-BEARING FOUR LINES IN THE FILE.
+
+   Every view in this renderer hides itself by setting the `hidden` PROPERTY:
+   `#screen-picker` and `#screen-result` (main.ts `screens`), `#inspector`
+   (inspector.ts), the refusal root, the picker's foot progress line, the mock
+   chip, the inspector's summary block, `details.tech`, and all 27 pooled
+   inspector rows. That is the app's entire visibility mechanism.
+
+   The UA stylesheet implements it as `[hidden] { display: none }` — an AUTHOR
+   rule beats a UA rule at ANY specificity, so the moment this sheet says
+   `.picker { display: flex }` the picker can no longer be hidden. It is not a
+   subtle failure: both screens paint at once, stacked, and the app looks like
+   unstyled HTML with a stylesheet attached. THIS SHEET SHIPPED THAT BUG for one
+   commit — `.picker`, `.result`, `.inspector` and `.chip` all set `display`
+   before this rule existed.
+
+   `!important` is the only spelling that works, because `#inspector` is an id
+   selector and beats any attribute selector on specificity alone. It is
+   therefore THE SECOND OF EXACTLY TWO PLACES `!important` APPEARS IN THIS SHEET
+   (the other is the reduced-motion switch at the foot), and like that one it
+   exists to beat rules that do not exist yet — including any a later phase adds.
+
+   The corollary, for whoever adds a component: NEVER hide something by giving it
+   a class that sets `display: none`. Set `hidden`, so the element leaves the
+   accessibility tree too. A screen reader does not care what `display` says. */
+[hidden] {
+  display: none !important;
+}
+
+/* Runs of text worth copying. Kept to a short, explicit list rather than
+   flipping the default, so dragging anywhere else still feels like chrome.
+
+   A PATH IS THE ONE STRING IN THIS APP EVERYBODY COPIES, which is why the
+   inspector's path is on the list: the answer to "what is eating my disk" is
+   usually pasted into a terminal or a Finder go-to-folder box within seconds of
+   being found. Refusing to let somebody copy it would make the app's own output
+   unusable. The refusal's own sentences are here for the same reason one step
+   over — they are what a support conversation quotes.
+
+   ⚠️ `.inspector__name` AND `.crumbs__item` WERE ON THIS LIST AND HAVE BEEN
+   TAKEN OFF, because the views that shipped made both of them controls. An
+   inspector row is double-clicked to re-root (`views/inspector.ts`) and a crumb
+   IS a button — and on a double-click, selectable text hands the user a
+   highlighted word along with the navigation they asked for. `#inspector-name`,
+   the panel's heading, stays: it is the one node name on screen that is text
+   rather than a target. */
+.is-selectable,
+.inspector__path,
+#inspector-name,
+.refusal__message,
+.refusal__body,
+.banner__text {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: auto;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+pre {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------------ app region ---
+   `titleBarStyle: 'hiddenInset'` means the window has no system title bar and we
+   supply the drag handle ourselves. Two consequences, both of which look like
+   bugs if you meet them without warning:
+
+   1. Anything inside a `drag` region is NOT clickable — the OS eats the press to
+      move the window. Every interactive descendant therefore needs an explicit
+      `no-drag`.
+   2. The traffic lights are drawn by the system on top of our content, so the
+      titlebar's left padding (`--traffic-light-inset`) is not decoration; remove
+      it and the first control renders underneath the close button. We draw NO
+      fake traffic-light dots — the real ones sit in that inset.               */
+
+/* ⚠️ AN ID, NOT A CLASS, AND THE CLASS VERSION WAS DEAD. This sheet used to say
+   `.titlebar`, and nothing in the app has ever carried that class: `index.html`
+   places `<div id="titlebar">` and — unlike the picker, the chart well and the
+   inspector, which their views class at mount — no view adds one here, because
+   no view owns the titlebar. So the drag region silently did not exist and the
+   window could not be moved by its own chrome. Found by reading the shipped
+   markup; the id is the contract (`element-ids.ts`, asserted in both directions
+   by `renderer-element-contract.test.ts`), so it is the more stable hook of the
+   two anyway. */
+#titlebar {
+  -webkit-app-region: drag;
+}
+
+button,
+select,
+input,
+a,
+summary,
+[role='button'],
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* ⚠️ THE CHART WELL IS A DRAG EXEMPTION IN ITS OWN RIGHT, AND IT IS NOT
+   OPTIONAL. The sunburst is driven by pointer position over its whole surface,
+   so if any ancestor ever declares a drag region over it, every sweep becomes a
+   window move and the product stops working. Stated here as a floor rather than
+   left to the shell's markup to get right by accident. */
+.chart-well {
+  -webkit-app-region: no-drag;
+}
+
+/* ------------------------------------------------------------- controls ---- */
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: default;
+}
+
+/* Disabled must not rely on colour alone. Reduced opacity plus the cursor change
+   gives two independent signals; components add a third where it matters.
+
+   IT IS CENTRALISED HERE ON PURPOSE and the button tiers in components.css §3
+   deliberately declare no `:disabled` rule of their own — dimming the fill, the
+   ink and the border together is exactly what doing it with `opacity` buys, and
+   a per-tier rule would have to restate all three and would drift. */
+:disabled {
+  opacity: 0.38;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+
+  /* ⚠️ THE RIGHT PADDING IS CHEVRON CLEARANCE AND NOT A SPACING DECISION, WHICH
+     IS WHY IT IS THE ONE SIDE THAT DOES NOT TRACK ITS NEIGHBOURS. The glyph is
+     15px wide (its own geometry, exempt with the data URI below) and sits
+     `--space-2` in from the right edge, so the text has to stop at 23px or it
+     runs under the arrow. It was `--space-6` (24px) — one pixel of air — and the
+     style-reference pass retired 24 from the scale, so it takes `--space-7`
+     rather than `--space-5`: 22 would have CLIPPED by a pixel, which is the kind
+     of "nearly right" a spacing remap ships silently. 32 leaves nine pixels. */
+  padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
+  color: var(--text);
+  min-width: 0; /* lets a select shrink inside a flex row instead of overflowing */
+  text-overflow: ellipsis;
+
+  /* The chevron. An inline SVG data URI rather than a sprite `<use>` because a
+     `<select>` cannot contain markup. CSP-safe (`img-src 'self' data:`).
+
+     ⚠️ THE ONLY RAW COLOUR LITERAL IN THIS FILE, and it is the first of the two
+     exemptions the header names. The stroke is `--text-faint` (#5D606A)
+     hardcoded because a data URI cannot read a custom property — keep it in step
+     with that token by hand. `background-size` is the glyph's own geometry and
+     belongs to the same exception.
+
+     ⚠️ IT HAS ALREADY DRIFTED ONCE AND BEEN CAUGHT, WHICH IS THE ARGUMENT FOR
+     THE "BY HAND" WARNING BEING WORTH MORE THAN IT LOOKS. The treemap revision
+     revalued the text ramp from warm cream to near-neutral, `--text-faint` went
+     `#6E675C` -> `#5D606A`, and this URI was still drawing a warm brown chevron
+     in a window with no warm colour left in it — a mismatch nothing in the build
+     can see, on the one value in the sheet that no test can compare to its
+     token. Whoever revalues `--text-faint` next edits this line in the same
+     commit. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D606A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-2) center;
+  background-size: 15px 15px;
+
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background-color: var(--surface-3);
+}
+
+/* The popup list is rendered by the OS and inherits almost nothing; setting the
+   option colours explicitly stops a white-on-white menu. */
+select option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+input[type='search'],
+input[type='text'] {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  min-width: 0;
+
+  /* A field is one of the few places in this app where a caret belongs and where
+     typing is expected, so it opts back into text selection. */
+  -webkit-user-select: text;
+  user-select: text;
+
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+input::placeholder {
+  color: var(--text-faint);
+}
+
+/* Chromium draws its own clear button in a `type=search`; it is a grey X that
+   belongs to no design system. */
+input[type='search']::-webkit-search-decoration,
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* ⚠️ THE BOX IS `--checkbox-size` AND NOT A SPACING STEP, since the
+   style-reference pass. It used to take `--space-5`, which was 20 and is now 22
+   — so a decision about how far apart two controls sit would have resized every
+   checkbox in the app. A control box is the size of ONE thing; the spacing scale
+   measures the distance between two. Same rule as `--icon-*` below. */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  display: grid;
+  place-content: center;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+input[type='checkbox']::after {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-1);
+  border-left: 2px solid var(--text-on-accent);
+  border-bottom: 2px solid var(--text-on-accent);
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type='checkbox']:checked::after {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- focus ---- */
+
+/* A chart is navigated with the keyboard as much as the mouse — arrow keys
+   across siblings, Enter to re-root, Escape to go back. `:focus-visible` (not
+   `:focus`) so a mouse click on an arc does not leave a ring sitting on the
+   chart.
+
+   ⚠️ THE OFFSET IS LOAD-BEARING AND IS NOT A TASTE DECISION, and the number is
+   in tokens.css at `--focus`: the ring sits OUTSIDE the control against the page
+   ground, where cream measures 15.5:1. Drawn ON an accent fill it would measure
+   2.4:1 [verified: run]. Remove the offset and the ring silently stops working
+   on exactly the primary buttons a keyboard user needs it on most.
+
+   The 2px width and the 2px offset are the hairline-scale literals the header
+   exempts. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ----------------------------------------------------------- primitives ---- */
+
+/* Icons take `currentColor`, so an icon inherits the colour of whatever it sits
+   in and a disabled control's icon dims with the control for free.
+
+   ⚠️ THE THREE SIZES COME FROM `--icon-*` SINCE THE STYLE-REFERENCE PASS AND NOT
+   FROM THE SPACING SCALE. They resolve to the same 16 / 20 / 24 they always did;
+   what changed is that they no longer MOVE when the spacing scale is retuned.
+   `.icon` took `--space-5`, which went 20 -> 22, and `.icon--lg` took
+   `--space-6`, which was retired outright — so a decision about gaps would have
+   resized every glyph in the app, and one of them would have stopped resolving.
+   A DIAMETER IS NOT A GAP; the full argument is at the token group. */
+.icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: 0 0 auto;
+  display: block;
+  fill: currentColor;
+  pointer-events: none; /* clicks land on the button, never the glyph */
+}
+
+.icon--sm {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.icon--lg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+/* House rule §3.11: icons never sit naked. A soft circle at a 12–14% accent
+   tint sits behind every standalone glyph — `--accent-badge` is that tint, at
+   13%. The circle's own box is `--icon-badge-size`: 32 survives the new spacing
+   scale unchanged, so this rule is a rename rather than a revaluation — but
+   leaving one of four glyph boxes on the spacing scale would teach the next
+   reader exactly the lesson the other three exist to unteach. */
+.icon-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--icon-badge-size);
+  height: var(--icon-badge-size);
+  border-radius: var(--radius-pill);
+  background: var(--accent-badge);
+  color: var(--accent-text);
+}
+
+.icon-badge--square {
+  border-radius: var(--radius-control);
+}
+
+/* ---- numbers ----
+   ⚠️ THE MOST IMPORTANT PRIMITIVE IN THIS FILE, AND THE ONE MOST LIKELY TO BE
+   LEFT OFF A NEW ELEMENT. Every byte count, percentage, item count and date in
+   the app wears this class.
+
+   `tabular-nums` IS A CORRECTNESS REQUIREMENT HERE, NOT A REFINEMENT. The
+   inspector re-renders on every mouse-move: with proportional digits a value
+   going from 1.1 GB to 9.8 GB changes width, so the number appears to twitch
+   sideways while the user is reading it, and a column of them never lines up.
+   The glyphs must be the same width or a value that is only changing its
+   MEANING also changes its POSITION.
+
+   Space Mono is already monospaced, so this is belt and braces for the face —
+   and it is the belt that matters if `--font-num` ever falls back to a system
+   stack on a corrupt install. */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* The same voice one step quieter — a secondary count beside a primary one. */
+.num--dim {
+  color: var(--text-muted);
+}
+
+/* ---- labels ----
+   Uppercase micro-labels ("VOLUMES", "HIDDEN SPACE"). They need real tracking to
+   read at this size; body text does not.
+
+   ⚠️ 11px SINCE THE TREEMAP REVISION, UP FROM 10. The spec's type scale has one
+   meta row and it reads "11 caps +0.10em" — a single decision about a single
+   role, so the size and the tracking move together or neither should have. At 10
+   with the system face's caps the 0.10em tracking this label now carries is not
+   enough to open the letterforms; 0.13em was tuned for Geist and Geist is gone.
+
+   ⚠️ IT IS `--fs-caps` RATHER THAN `--fs-xs` SINCE THE STYLE-REFERENCE PASS, AND
+   THE TWO HOLD THE SAME 11px. That is not a duplicate: the reference's ramp has
+   TWO 11px rows and they want different LEADINGS (14 and 15), which is the pair
+   that made the leadings absolute rather than multipliers. This is the caps row,
+   so it takes the tighter one — capitals have no descenders, and the tracking
+   already opens the line horizontally.
+   (`--fs-2xs` (10px) is gone with the same pass. Its last stated job was the
+   version string, and the version chip was deleted at the design review.) */
+.section-label {
+  font-size: var(--fs-caps);
+  line-height: var(--leading-caps);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* The display voice, applied deliberately and rarely. See the type group in
+   tokens.css: this face dresses refusals, settings, about and empty states, and
+   NOTHING on the chart.
+
+   ⚠️ IT CARRIES NO SIZE, WHICH IS WHY ITS LEADING IS A MULTIPLIER AND NOT A
+   `--leading-*`. Its five consumers set their own step and they are not all on
+   one: `.sheet__headline` is `--fs-xl`, `.refusal__headline` is `--fs-lg`. An
+   absolute here would hand a 19px headline a 38px line. `--lh-tight` is the
+   fallback and it is deliberately the LOOSE side — 1.2 x 34 is 40.8 against
+   `--leading-3xl`'s 38 — so an unpaired display element gets more air than the
+   step asks for and never overlaps. A consumer that pairs its step properly
+   overrides this line, and should.
+
+   ⚠️ AND THE TRACKING IS THE DISPLAY STEP'S, NOT EVERY CONSUMER'S. The
+   reference's scale card gives −.02em to the 34px step and −.01em to the 19px
+   one (`--tracking-title`), so a `.display` element set at `--fs-xl` is
+   currently one hundredth of an em tighter than the table asks. That is a call
+   site's business, not this rule's — the class states the display step's value
+   and a rule that wants the title step's states it. */
+.display {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--lh-tight);
+}
+
+/* Accessible-but-invisible.
+   ⚠️ `#announcer` IS IN THIS RULE AND MUST STAY IN IT. It is the app's ONE live
+   region (`aria-live`, `docs/accessibility.md`), and it is written to on every
+   scan, every re-root and every collector change — so with no rule it renders
+   as a line of prose that appears and disappears at the bottom of the window,
+   describing the app to somebody who can already see it. `index.html` gives it
+   no class, and adding one is not this agent's edit to make, so the id joins the
+   recipe here. It is the same treatment `#result-heading` already gets through
+   the class it does carry. */
+.sr-only,
+#announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Indeterminate progress. A scan that is still enumerating has no honest
+   percentage to show — see `--progress` in tokens.css and the note at
+   `.volume-row__bar` — so this is what stands in until one exists. */
+.spinner {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: spin var(--dur-spin) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* -------------------------------------------------------------- scroll ----
+   The picker list, the inspector rail and the collector are the only scrollers
+   in the app, and all three are narrow columns of dense text. macOS overlay
+   scrollbars are invisible until they move, which on a list somebody is reading
+   rather than dragging means the affordance arrives after it was needed — so
+   these are styled thin and always present, in the cream family, at a strength
+   that reads as furniture rather than as content.                            */
+
+::-webkit-scrollbar {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  /* The inset border is what keeps the thumb off the wall of its track without
+     a second element. The 3px is hairline-scale geometry, exempt per the header;
+     `transparent` is not a colour decision. */
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ------------------------------------------------------ reduced motion -----
+   ONE BLANKET SWITCH, not per-component opt-outs. Everything animated in this
+   app is feedback about a state change, never information in its own right —
+   with ONE exception that is handled outside CSS and is named below — so
+   removing the animation entirely (rather than shortening it) loses the user
+   nothing: the end state is identical.
+
+   `!important` is deliberate and is one of exactly TWO places it is used — the
+   other is the `[hidden]` rule near the top, for the same class of reason: this has to beat
+   any component rule regardless of specificity, including ones added later.
+
+   ⚠️ THIS BLOCK CANNOT REACH THE ZOOM, AND THAT IS THE ONE THING A READER MUST
+   NOT ASSUME IT COVERS. The zoom is the product's signature transition and the
+   one animation that carries INFORMATION — which tile became which — so it is
+   drawn frame by frame from `requestAnimationFrame` against `--dur-zoom`, not by
+   a CSS transition. NOTHING IN THIS FILE CAN SWITCH IT OFF. The rAF path has to
+   read the media query itself, in `lib/motion.ts`, and jump straight to the end
+   state; `docs/design.md` makes removing it under reduced motion a requirement,
+   and this comment is the pointer to where that requirement actually has to be
+   met. (It said the same thing about the sunburst's re-root morph and
+   `--dur-reroot` before the cut; the trap transferred with the gesture.)
+
+   The hover highlight deliberately SURVIVES reduced motion, because it is not
+   an animation at all: the outline is a repaint with no duration, which is why
+   the rule in `docs/design.md` says the highlight stays. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* The spinner is the exception that proves the rule: it is not decoration, it
+     is the only evidence that a scan enumerating a slow volume is still
+     running. Slow it right down instead of freezing it. */
+  .spinner {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* ----------------------------------------------------- increased contrast ---
+   `prefers-contrast: more`, AND IT IS AIMED ALMOST ENTIRELY AT THE MAP. The text
+   ramp already clears AA everywhere it is used at body size, so the remedies
+   here are about the two things in this app that deliberately sit below any text
+   threshold: the cream hairlines, and the two quiet objects on the canvas.
+
+   ⚠️ WHAT IT RAISES AND WHAT IT REFUSES TO TOUCH IS THE WHOLE DESIGN OF THIS
+   BLOCK, and the refusal survived the cut unchanged even though the reason was
+   restated. The sunburst's version would not move `--dv-hue-start` or
+   `--dv-hue-sweep`, because an arc's colour WAS its angular position and
+   retuning hue for contrast would have made the chart lie about where things
+   were. The treemap's version will not move the branch ramps, because a fill's
+   lightness IS its depth. Both are the same rule: a channel that carries data is
+   not available to an accessibility remedy, and the remedy has to come from
+   somewhere else.
+
+   The residual honesty, kept from that era because it has not stopped being
+   true: no amount of tuning gets a dense categorical palette to AA while colour
+   carries structure. The map is not the only route to its own data — that is
+   what the keyboard tree and the inspector in `docs/accessibility.md` are for,
+   and it is the real answer here. This block narrows the gap; it does not close
+   it, and it must not be read as though it does.
+
+   ⚠️ NOT ONE VALUE IN THIS BLOCK IS WRITTEN HERE. Every raised colour is a
+   `--*-contrast` token defined in tokens.css, and this block does nothing but
+   re-point the names at them. That is the governing rule taken literally rather
+   than waived for the accessibility case: an accessibility palette is a second
+   set of colour decisions, it needs its own light pair, and somebody measuring
+   contrast has to find every value in one file. The full argument is at the
+   increased-contrast group in tokens.css.                                    */
+@media (prefers-contrast: more) {
+  :root {
+    --line-faint: var(--line-faint-contrast);
+    --line: var(--line-contrast);
+    --line-strong: var(--line-strong-contrast);
+
+    /* THE MAP'S THREE: the fold tile, the hatch edge and the unclassified
+       bucket. The first two are the objects on the canvas whose whole job is to
+       be findable, and both are deliberately quiet at rest. The BRANCH RAMPS ARE
+       NOT RAISED, for the reason above — a fill's lightness IS its depth, so
+       lifting it for contrast would make a tile lie about how deep it is. Depth
+       is data.
+
+       ⚠️ THE THIRD ONE IS RAISED TO KEEP A PAIR APART, NOT TO MAKE ONE OBJECT
+       FINDABLE, AND IT IS THE ONE THAT WOULD BE DELETED AS REDUNDANT. Kind
+       mode's unclassified grey moved to `#4A4E59` on the calm pass, which put it
+       ΔE 3.12 from the RAISED fold grey — so switching this mode on would have
+       rendered "there is more here" and "I do not know what this is" as one
+       colour, in the mode whose entire job is telling things apart. It is not
+       the class HUES being retuned for contrast: "other" is the absence of a
+       class and its colour carries no data, while the alpha that does carry data
+       (the byte share) is untouched. Full argument at
+       `--tm-kind-other-contrast` in tokens.css. */
+    --tm-smaller: var(--tm-smaller-contrast);
+    --tm-hatch-edge: var(--tm-hatch-edge-contrast);
+    --tm-kind-other: var(--tm-kind-other-contrast);
+  }
+}

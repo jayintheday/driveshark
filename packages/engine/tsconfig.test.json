@@ -1,0 +1,17 @@
+{
+  "//": "Typecheck-only project for packages/engine/test. The src project's `include` is `src/**/*.ts`, so before this file existed `tsc -b` NEVER LOOKED AT A TEST — vitest transpiles without typechecking, so a test with a genuine type error ran anyway and could pass. Same shape as the trap AGENTS.md documents for packages/app: a green-looking gate that has not looked at everything.",
+
+  "//why-a-separate-project": "The src project cannot simply add test/ to its include: `rootDir: src` with `outDir: dist` means test files would land in dist/ and shift every emitted path, breaking the package's `main`. A second project is the only arrangement that typechecks the tests without touching what the package ships.",
+
+  "//emitDeclarationOnly": "A project referenced from the root solution must be `composite`, and composite requires `declaration` — so it cannot be `noEmit`. `emitDeclarationOnly` is the closest honest thing: no JavaScript is produced, only the .d.ts files tsc needs for its own bookkeeping, and they go under dist/ which is already gitignored. Nothing consumes them.",
+
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/typecheck",
+    "tsBuildInfoFile": "dist/typecheck/.tsbuildinfo",
+    "emitDeclarationOnly": true
+  },
+  "include": ["test/**/*.ts"],
+  "references": [{ "path": "./tsconfig.json" }]
+}

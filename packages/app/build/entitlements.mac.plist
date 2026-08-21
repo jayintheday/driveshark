@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  entitlements.mac.plist — hardened-runtime exceptions for DriveShark.
+
+  Used as BOTH `mac.entitlements` (the outer .app) and `mac.entitlementsInherit`
+  (every nested helper, and the Swift scanner). Hardened Runtime is mandatory
+  for notarization, and it switches off several things a Chromium app needs.
+
+  THE RULE FOR THIS FILE: every key here is a security exception, so it must
+  name a concrete thing in THIS app that needs it. "@electron/osx-sign puts it
+  in the default set" is not a justification — that set is written for the union
+  of all Electron apps. FOUR entitlements are deliberately absent, one of them a
+  member of that default set; the evidence for each is at the bottom of this
+  file, below the plist. Please read it before re-adding one from a template.
+
+  There are exactly two keys, and both are Electron's, not DriveShark's. That is
+  the whole point: a disk visualizer needs no capability the OS does not already
+  hand every process. It reads paths the user has granted through TCC, spawns
+  one binary that we signed ourselves, and writes into a Trash folder. Nothing
+  in that list is an entitlement.
+
+  ⚠️ NEVER WRITE A DOUBLE HYPHEN INSIDE ANY COMMENT ABOVE `</plist>` — not even
+  inside backticks, and not even when quoting a command line flag. XML forbids
+  it in a comment, and Apple's AMFI parser is the one tool in the chain that
+  enforces it. The full account, and a one second test for this file, are at the
+  BOTTOM of it, below `</plist>`, which is the only region AMFI does not read.
+  Anything quoting a flag belongs down there. Inherited from BooksyBear, where
+  it blocked every signed build for a day.
+-->
+<plist version="1.0">
+<dict>
+	<!-- V8 compiles JavaScript to native code at runtime and needs MAP_JIT pages
+	     to do it. Without this, Hardened Runtime denies the mapping and Electron
+	     does not start at all. Concrete need: this is a Chromium app. -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+
+	<!-- Parts of Chromium create executable memory outside the MAP_JIT mechanism
+	     that allow-jit covers, which Hardened Runtime's W^X policy forbids on
+	     its own. Taken on Electron's documented say-so rather than derived from
+	     first principles, but the need is concrete: it is what Chromium requires
+	     in order to run under Hardened Runtime. Symptom if wrongly removed:
+	     crash at launch. -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>
+<!--
+  ==========================================================================
+  THE DOUBLE HYPHEN TRAP — read before editing any comment above </plist>
+  ==========================================================================
+
+  Symptom, and it blocks the entire signed build:
+
+      codesign: Failed to parse entitlements:
+                AMFIUnserializeXML: syntax error near line 62
+
+  Cause: a literal `--` inside an XML comment. XML forbids it, and AMFI's
+  parser is the only tool in the chain that enforces it — quoting a command
+  line flag in backticks is enough to do it. The line number in the error is
+  accurate; go straight there.
+
+  ⚠️ plutil -lint CANNOT CATCH THIS. It passes the broken file, because it
+  discards comments before validating. Only a real codesign sees it.
+
+  TWO THINGS THAT ARE PLAUSIBLE AND WRONG, both bisected by probe in BooksyBear
+  on 2026-08-15 (docs/phase-5-findings.md §1 there, five probes):
+
+    - It is NOT "AMFI cannot handle comments inside the <plist> element".
+      Per-key comments in <dict> parse fine. The two above allow-jit and
+      allow-unsigned-executable-memory are the same shape Cast Gorilla and
+      BooksyBear both ship today.
+
+    - Moving comments ABOVE <plist version="1.0"> does NOT fix it. AMFI parses
+      that region too. ONLY content after </plist> is ignored -- which is why
+      this block can quote flags like --force and --dir freely, and the header
+      cannot.
+
+    - Non-ASCII is a red herring: box rules, em dashes and the warning sign all
+      parse fine inside <dict>.
+
+  TEST THIS FILE IN ONE SECOND, instead of a full packaging round trip. AMFI
+  parses the entitlements blob whatever is being signed, so sign a throwaway
+  copy of any binary with it:
+
+      cp /bin/echo /tmp/probe && codesign --force --options runtime \
+        --entitlements packages/app/build/entitlements.mac.plist \
+        --sign "Developer ID Application: Intheday Ltd (29UYFH4USR)" /tmp/probe
+
+  Silence and exit 0 means this file is good. Add `-d --entitlements -` on the
+  probe afterwards to see exactly which keys got embedded.
+
+  ⚠️ NOT RUN FOR DRIVESHARK YET. Signing is the orchestrator's step, with the
+  user's keychain; this file has never been handed to a real codesign. The
+  static guard in `test/app-paths.test.ts` ("has no double hyphen in any
+  comment above </plist>") is what stands in for it until then, and it is a
+  string assertion doing a parser's job on purpose.
+
+  ==========================================================================
+  DELIBERATELY ABSENT — recorded with evidence so nobody re-adds them blindly
+  ==========================================================================
+
+  com.apple.security.cs.disable-library-validation — ABSENT, and this is the
+    one that differs from BooksyBear, which needs it.
+
+    Library validation requires that any code loaded into a process be signed
+    by the same Team ID as the process, or by Apple. BooksyBear bundles
+    calibre: several hundred Mach-O extension modules signed by a DIFFERENT
+    team, dlopened at import time, which is exactly what library validation
+    exists to refuse.
+
+    DriveShark's sidecar is not that. `driveshark-scan` is a single Swift
+    executable that WE build and electron-builder signs under OUR identity, and
+    `scripts/build-scanner.sh` gate (c) asserts it links nothing outside
+    /usr/lib and /System — so every library it loads is Apple's. Same team, or
+    Apple: both branches of the rule are satisfied without an exception. It is
+    also SPAWNED, not loaded: a child process carries its own signature and
+    library validation on the parent has no opinion about it.
+
+    ⚠️ RECORD THE SYMPTOM, because it is the least diagnosable failure in this
+    class and the temptation is to pre-emptively widen. If library validation
+    ever does reject something here, the packaged app dies by INSTANT SIGKILL
+    with no error, no dialog and nothing in any log. An empty log is the
+    signature of this failure.
+
+    Do not add this key to make that go away without first establishing WHAT
+    got rejected — with it set, ANY dylib can be loaded into DriveShark's
+    process, which is a real widening of the attack surface for a program whose
+    whole job is to read the user's entire disk. The likelier cause of a
+    SIGKILL here is a stale or unsigned vendored binary, which
+    `scripts/vendor-scanner.sh` refuses before the build rather than after.
+
+  com.apple.security.app-sandbox — ABSENT, and it never gets added.
+
+    DriveShark reads arbitrary paths: that is the product. A sandbox is a
+    promise not to, and no combination of temporary-exception entitlements
+    reconstructs "measure every byte on this volume" — the honest accounting
+    the app exists for would become an app that quietly reports less than the
+    truth, which is the exact failure mode AGENTS.md names as unacceptable.
+
+    ⚠️ THIS FORECLOSES THE MAC APP STORE, permanently and knowingly. The App
+    Store requires the sandbox. That is fine: DriveShark is sold once through
+    Gumroad (docs/DISTRIBUTION.md), takes no commission, and needs no review
+    queue between a fix and the person who reported it. The incumbent this
+    product is measured against is not in the App Store either, for the same
+    structural reason.
+
+  com.apple.security.cs.allow-dyld-environment-variables — ABSENT.
+
+    Cast Gorilla's first draft justified this as "the main process sets env
+    vars before spawning a child, and Hardened Runtime strips those unless this
+    is set". THAT IS FACTUALLY WRONG, and the same wrong reasoning would apply
+    here, because `src/main/scanner-paths.ts` sets DRIVESHARK_SCANNER as an
+    import-time side effect and the engine reads it when it spawns.
+
+    The entitlement governs `DYLD_*` variables ONLY (DYLD_INSERT_LIBRARIES,
+    DYLD_LIBRARY_PATH and the rest) — the dynamic-loader ones dyld ignores
+    under Hardened Runtime precisely because they are a code injection vector.
+    DRIVESHARK_SCANNER is an ordinary environment variable. Ordinary variables
+    are untouched and propagate to child processes normally.
+
+    Checked: `grep -rn "DYLD_"` over packages/*/src and scripts/ returns
+    nothing. [verified: run]
+
+  com.apple.security.automation.apple-events — ABSENT.
+
+    "Open in Terminal" in the collector's context menu shells out to
+    `open -a Terminal <path>`, which is LaunchServices asking the OS to open a
+    path in an application. It sends no Apple event, so it needs no automation
+    entitlement and raises no TCC prompt.
+
+    The tradeoff that buys: DriveShark cannot open the user's PREFERRED
+    terminal. Somebody who lives in iTerm gets Terminal. Doing better means
+    scripting the other app through an Apple event, which needs this
+    entitlement AND an NSAppleEventsUsageDescription AND a TCC prompt reading
+    "DriveShark wants to control iTerm" — a sentence that costs more trust than
+    the convenience returns, for a menu item most users will never click. If
+    this is ever revisited, revisit it as a preference, not as a default.
+
+  ==========================================================================
+  NOT NEEDED, AND WORTH KNOWING WHY, SINCE EACH LOOKS PLAUSIBLE FOR THIS APP
+  ==========================================================================
+
+  com.apple.security.files.user-selected.read-write — a SANDBOX entitlement.
+    It grants nothing to an unsandboxed process, so the volume picker and the
+    folder chooser need it only if the sandbox above is ever adopted, which it
+    is not.
+
+  com.apple.security.network.client — DriveShark makes no network requests at
+    all. Nothing to phone home about: it reads a disk and draws it. If a key
+    ever appears here, something has changed about the product, not the build.
+
+  Full Disk Access is NOT an entitlement, and this is the confusion most worth
+    heading off. FDA is a TCC grant the user makes to a BUNDLE IDENTIFIER in
+    System Settings; no plist key requests it and no build step can. The
+    identity it attaches to is `co.driveshark.app`, which is why AGENTS.md
+    calls that string the TCC identity and refuses to let it be tidied — change
+    it and every user's grant is orphaned onto an app that no longer exists.
+
+    The four NS*UsageDescription strings in `electron-builder.yml` are a
+    DIFFERENT mechanism again: per-folder TCC prompts (Desktop, Documents,
+    Downloads, removable volumes) that fire independently of FDA. A missing
+    string there is a silent EPERM, which this app would render as hidden
+    space — an honest number arrived at dishonestly.
+-->

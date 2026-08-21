@@ -1,0 +1,52 @@
+/**
+ * fonts.css — DELIBERATELY EMPTY. There are no webfonts any more.
+ *
+ * ⚠️ THIS FILE IS A TOMBSTONE AND IT IS KEPT ON PURPOSE. It used to declare four
+ * `@font-face` rules for three self-hosted families — Fredoka (display), Geist
+ * (UI) and Space Mono (numerics), copied byte-for-byte from Cast Gorilla, all
+ * OFL, all vendored under `../assets/fonts/` and served same-origin because the
+ * CSP (`default-src 'self'`) forbids remote fonts.
+ *
+ * The treemap revision (branch `redesign/treemap`,
+ * `docs/briefs/treemap-context.md` §Tokens) sets the whole product in TWO SYSTEM
+ * FACES: `-apple-system` for UI, `ui-monospace` for every number. So there is
+ * nothing left to declare, and the token group in tokens.css now names the
+ * stacks directly.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THE FILE STILL EXISTS RATHER THAN BEING DELETED
+ * ---------------------------------------------------------------------------
+ *   1. `index.css` imports it FIRST, and that import order is a cascade decision
+ *      the styles test pins. Removing a link from the chain to save four lines
+ *      is a bigger edit than keeping them.
+ *   2. THE ARGUMENT IS WORTH MORE THAN THE RULES WERE. The original file's case
+ *      was that a font must never be the one thing in a product that can fail
+ *      because somebody's wifi is down — in a utility people open precisely when
+ *      something is already wrong. That case did not lose; it won harder. Zero
+ *      files beats four same-origin files on exactly that measure: nothing to
+ *      hash, nothing to rebase under Vite's `base: './'`, no swap on a `file://`
+ *      first paint, and no corrupt-install fallback state to design around.
+ *      A future phase that wants a brand face back has to answer this paragraph.
+ *
+ * ⚠️ `../assets/fonts/` NO LONGER EXISTS. The cut deleted the four `.woff2`
+ * files — Vite only emits assets something imports, so they never cost anything
+ * in the bundle, but they were dead weight in the repository — and then the
+ * three `OFL-*.txt` licence texts beside them, which took the directory with
+ * them.
+ *
+ * ⚠️ THE LICENCE FILES WENT WITH A COPY CHANGE RATHER THAN INSTEAD OF ONE, and
+ * that ordering is the whole compliance argument. `views/about.ts` credited
+ * Fredoka, Geist and Space Mono under the SIL Open Font License; that licence
+ * requires itself to travel with the files it covers, so deleting the texts
+ * while still naming the faces would have moved the app from "credits three
+ * faces it does not use" to "claims a licence it does not carry". The credit
+ * was rewritten to say the product uses the system's own faces — orchestrator
+ * ruling, recorded in the commit — and only then did the texts go.
+ *
+ * What is NOT lost, because it never lived here: `font-variant-numeric:
+ * tabular-nums` on every numeric class. `ui-monospace` is monospaced, so the
+ * glyph widths agree either way, but the `.num` primitive in base.css states it
+ * anyway for the reason it always did — the inspector re-renders under a moving
+ * cursor, and a number that is only changing its VALUE must not also change its
+ * POSITION.
+ */

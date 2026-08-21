@@ -1,0 +1,13 @@
+{
+  "//": "Root project-references graph. It covers engine + cli ONLY. `packages/app` is deliberately outside it: the app's tsconfig targets DOM plus a bundler resolution mode, and a NodeNext graph cannot express both, so the two cannot join one build. This is the trap inherited from Cast Gorilla and BooksyBear — `tsc -b` alone reports success while the app is entirely unchecked, which reads as a green gate. The gate is therefore TWO commands (four with the app and the scanner), and AGENTS.md states them all.",
+
+  "//test-projects": "The `tsconfig.test.json` entries are a SECOND instance of that same trap, closed at the start of Phase 2. Each package's src project includes only `src/**/*.ts`, so `tsc -b` never looked at a test — and vitest transpiles without typechecking, so a test carrying a genuine type error ran anyway and could pass. It had: wiring this up caught a real TS2352 in engine-snapshot.test.ts that had been green for two commits [verified: run]. packages/app needs no entry, because its own standalone tsconfig already includes `test/**/*.ts` and is covered by the `npm run typecheck -w packages/app` leg.",
+
+  "files": [],
+  "references": [
+    { "path": "./packages/engine" },
+    { "path": "./packages/engine/tsconfig.test.json" },
+    { "path": "./packages/cli" },
+    { "path": "./packages/cli/tsconfig.test.json" }
+  ]
+}

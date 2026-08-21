@@ -1,0 +1,19 @@
+{
+  "name": "@driveshark/cli",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "DriveShark command-line interface — scan a volume and inspect a snapshot from a terminal, without launching the UI.",
+  "bin": {
+    "driveshark": "./bin/driveshark.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@driveshark/engine": "*"
+  }
+}

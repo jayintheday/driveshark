@@ -1,0 +1,33 @@
+{
+  "//": "Standalone app typecheck. Intentionally NOT part of the root `tsc -b` project-references graph — the root references engine + cli only. This is the trap Cast Gorilla and BooksyBear both document and AGENTS.md restates: a DOM + Bundler project cannot join a NodeNext project-references graph, so `tsc -b` alone REPORTS SUCCESS WHILE THIS PACKAGE IS ENTIRELY UNCHECKED. That is a green-looking gate that has not looked at most of the product, which is why the gate is permanently two commands and `npm run typecheck -w packages/app` is the second. The reason is also commented in the root tsconfig.json, where somebody would otherwise tidy it away.",
+
+  "//not-extending-base": "tsconfig.base.json is NodeNext + composite, which is precisely what this project cannot be. Extending it and then overriding four options would read as though the two were related; they are not, and the divergence is the point.",
+
+  "//lib": "DOM for the renderer, ES2023 for everything. Main and preload are typechecked against DOM as well, which is a deliberate looseness: splitting into three projects to keep `document` out of main would cost three tsconfigs and three gate legs to catch a mistake that Electron's own types and a bundle that throws on load already catch loudly.",
+
+  "//exactOptionalPropertyTypes": "Stricter than the reference apps, and earned here: this contract's optional fields carry MEANING in their absence — `RescanParams.nodeId` absent means the whole scan, `Failure.detail` absent means there is no raw text to disclose. Without this flag `{nodeId: undefined}` and `{}` are the same type, so the distinction the payload readers enforce at runtime would be unenforceable at compile time.",
+
+  "//comment-placement": "The `//`-prefixed keys live at the TOP level, not inside compilerOptions. tsc validates every key inside compilerOptions against the known option list and errors on an unrecognised one (TS5025) — it does not treat them as comments. At the top level they are ignored.",
+
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "build/**/*.ts", "*.config.ts"]
+}

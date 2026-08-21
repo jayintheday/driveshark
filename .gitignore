@@ -1,0 +1,47 @@
+node_modules/
+dist/
+release/
+*.log
+*.tsbuildinfo
+.DS_Store
+.vite/
+
+# Swift build products (packages/scanner)
+.build/
+
+# Snapshot files. A .dsks is a cache keyed to one machine's volume layout, and
+# its name blob carries real paths — it is never a document and never committed.
+*.dsks
+
+packages/app/release/
+
+# Never commit built binaries (Gumroad-only distribution policy)
+*.dmg
+*.app/
+
+# Gumroad CLI scratch. `gumroad products content set` defaults to ./content.json
+/content.json
+/page.json
+
+# Private notes — real volume names, absolute paths, capacities tied to a
+# person's disk. Never commit those (see AGENTS.md, Distribution policy).
+NOTES.local.md
+
+# The vendored scanner binary is a build product of packages/scanner, produced
+# by scripts/build-scanner.sh. The DIRECTORY is tracked (the app's binary
+# resolution order names that exact path, so it must exist in a fresh clone);
+# the binary inside it is not. Git cannot re-include a file whose parent
+# directory is excluded, so the exclusion is stepwise.
+vendor/*
+!vendor/scanner/
+vendor/scanner/*
+!vendor/scanner/arm64/
+vendor/scanner/arm64/*
+!vendor/scanner/arm64/.gitkeep
+
+# Agent worktrees and scratch state. A worktree is a checkout, not source —
+# committing one nests a repo inside the repo. Skills ARE source: they are the
+# repo's own release procedure, so they are re-included stepwise.
+.claude/*
+!.claude/skills/
+.gstack/

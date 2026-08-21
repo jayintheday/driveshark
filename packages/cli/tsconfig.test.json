@@ -1,0 +1,15 @@
+{
+  "//": "Typecheck-only project for packages/cli/test, matching packages/engine/tsconfig.test.json. See that file's comments for why a separate project rather than adding test/ to the src project's include, and why `emitDeclarationOnly` rather than `noEmit`.",
+
+  "//empty-today": "packages/cli/test currently holds only .gitkeep, and `tsc -b` is content with a project whose include matches nothing [verified: run] — so this is wired up now rather than being the thing somebody has to remember when the first CLI test lands. That is the whole point: the gap it closes is one nobody notices until a broken test has been passing for weeks.",
+
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/typecheck",
+    "tsBuildInfoFile": "dist/typecheck/.tsbuildinfo",
+    "emitDeclarationOnly": true
+  },
+  "include": ["test/**/*.ts"],
+  "references": [{ "path": "./tsconfig.json" }]
+}
