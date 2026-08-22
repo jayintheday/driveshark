@@ -195,6 +195,7 @@ import {
   matchesFilter,
   middleElide,
   paintLabel,
+  holdsLastFrame,
   provisionalSource,
   readTreemapPalette,
   rotatedLineSaysEnough,
@@ -6676,7 +6677,98 @@ describe('provisionalSource', () => {
   });
 
   it('draws nothing at all before a scan and after the picker', () => {
+    // ⚠️ AND IT IS ALSO WHAT THE END OF EVERY SCAN LOOKS LIKE, which is the
+    // reading this answer used to be given. `'none'` is a claim about the
+    // STATE — no map, no counters — and the state says exactly that for the
+    // length of a `tree:treemap` round trip after the last scan finished.
+    // `holdsLastFrame` below is what stops that being a blank window.
     expect(provisionalSource(false, null, true)).toBe('none');
+  });
+});
+
+describe('holdsLastFrame', () => {
+  const HELD = 'scan-7';
+  const OTHER = 'scan-8';
+
+  it('keeps the picture through the handoff at the end of a scan', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  THE DEFECT, STATED AS ITS OWN ARGUMENTS. `scan-service.ts` finishes   │
+    // │  the JOB before it emits `scan:ready`, so `applyJob` has already       │
+    // │  nulled `progress` AND `activeScanJobId`; `applyScanReady` then nulls  │
+    // │  `treemap`, and `main.ts` only asks for a layout after that. Every     │
+    // │  scan therefore passes through "a picture on the canvas, nothing in    │
+    // │  the state backing it, no job running" — and the answer there is that  │
+    // │  the picture stands.                                                   │
+    // └───────────────────────────────────────────────────────────────────────┘
+    expect(holdsLastFrame(true, HELD, null)).toBe(true);
+  });
+
+  it('keeps it while the scan that painted it is still the one being watched', () => {
+    // The other half of the same window: a tick that arrives with no `tops` in
+    // it (`provisionalSource` answers `'hatch'`) must not drop a map that is
+    // already drawn back to an empty hatch mid-scan.
+    expect(holdsLastFrame(true, HELD, HELD)).toBe(true);
+  });
+
+  it('discards it the moment a DIFFERENT scan is being watched', () => {
+    // ⚠️ THE REQUIREMENT THE HOLD IS PAID FOR WITH. Cancelling a scan and
+    // starting another leaves the first one's picture on the canvas, and
+    // `watchScan` announces the second one before its first tick can arrive —
+    // so this is the only moment the old volume's tiles could be drawn into
+    // the new volume's map. `store.applyProgress` refuses a foreign tick for
+    // the same reason, one field further out.
+    expect(holdsLastFrame(true, HELD, OTHER)).toBe(false);
+  });
+
+  it('gives a picture no scan owns to any live scan, and keeps it otherwise', () => {
+    // A settled map arrives AFTER its own job has ended, so the view never
+    // learns which scan it belongs to and holds `null`. Kept through a handoff
+    // (which is the rescan case: the old map stands while the new layout is in
+    // flight), discarded for any scan that is actually running.
+    expect(holdsLastFrame(true, null, null)).toBe(true);
+    expect(holdsLastFrame(true, null, OTHER)).toBe(false);
+  });
+
+  it('never claims a frame that was never painted', () => {
+    // Before a scan, and at the first tick of one — where the honest picture is
+    // the bare hatch and there is nothing to hold. Every other argument is
+    // irrelevant once this one is false, which is why it is asked first.
+    expect(holdsLastFrame(false, null, null)).toBe(false);
+    expect(holdsLastFrame(false, HELD, HELD)).toBe(false);
+    expect(holdsLastFrame(false, HELD, null)).toBe(false);
+  });
+});
+
+describe('the held frame’s three sites', () => {
+  // ⚠️ TEXT RATHER THAN BEHAVIOUR, FOR THIS FILE'S STANDING REASON: there is no
+  // jsdom here, so `refreshProvisional`, `onMapChanged` and `paintBase` cannot
+  // be called. The decision above is a pure function that a caller is under no
+  // obligation to ask — these are the assertions that all three DO ask it, and
+  // they are gotcha 17's "an exemption in a test is a claim that the excluded
+  // region is covered by something else": a fourth site that blanks the canvas
+  // without consulting the hold is exactly the shape of the bug being fixed.
+  const source = strip(TREEMAP_SRC);
+
+  it('asks the decision at both places the picture can be dropped', () => {
+    // `refreshProvisional`'s fall-through (a scan's counters going away) and
+    // `onMapChanged`'s null branch (a rescan's map going away) — two roads into
+    // the same window, which is why fixing one of them was never enough.
+    expect(count(source, 'holdsLastFrame(heldFrame, heldProgress?.jobId ?? null,')).toBe(2);
+  });
+
+  it('refuses the clear at the one paint that has nothing left to paint from', () => {
+    // The settled frame's cell table is gone by then, so this is the guard that
+    // survives every repaint arriving on the same notification — the selection
+    // reset that rides `applyScanReady` above all.
+    expect(count(source, 'if (heldFrame && provisionalCells.length === 0) return;')).toBe(1);
+  });
+
+  it('gives the start of a scan its own way into the decision', () => {
+    // `watchScan` moves no other field this view reads: no map, no counters, no
+    // tick. Without the job id in the change detection the discard above has no
+    // notification to happen on.
+    expect(count(source, 'scanChanged')).toBe(2);
+    expect(count(source, 'activeScanJobId !== lastScanJobId')).toBe(1);
   });
 });
 

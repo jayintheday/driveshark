@@ -3839,8 +3839,19 @@ export type ProvisionalSource = 'settled' | 'map' | 'hatch' | 'none';
  * │  be a layout, and the plain hatch says the same thing without the claim.  │
  * └───────────────────────────────────────────────────────────────────────────┘
  *
- * `'none'` is before a scan and after the picker — the canvas is cleared and
- * nothing replaces it.
+ * ⚠️ `'none'` IS "NOTHING IN THE STATE BACKS A PICTURE", WHICH IS NOT THE SAME
+ * CLAIM AS "THE CANVAS SHOULD BE EMPTY", AND THE COMMENT HERE SAID THE SECOND
+ * ONE FOR THE WHOLE BRANCH. Before a scan and after the picker it is both. But
+ * `'none'` is ALSO what every scan ends with, for as long as a `tree:treemap`
+ * round trip takes: `scan-service.ts` finishes the JOB before it emits
+ * `scan:ready`, so `store.applyJob` has already nulled `progress`, and
+ * `applyScanReady` then nulls `treemap` — no map, no counters, and a settled
+ * layout still in flight. `[verified: source — scan-service.ts:1171,1233,
+ * store.ts:339-340, store.ts:414]` Reading `'none'` as "clear the canvas" is
+ * what blanked the window at the end of every scan.
+ *
+ * So this function answers what the STATE holds, and `holdsLastFrame` below
+ * decides whether the frame already on the canvas outlives the answer.
  */
 export function provisionalSource(
   hasTreemap: boolean,
@@ -3852,6 +3863,42 @@ export function provisionalSource(
   const tops = progress.tops;
   if (!hasLayoutDeps || tops === undefined || tops.length === 0) return 'hatch';
   return 'map';
+}
+
+/**
+ * Whether the canvas keeps the frame it has already painted, now that nothing
+ * in the state backs it.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️ THE DISCRIMINATOR IS JOB IDENTITY, BECAUSE THE TWO CASES ARE          │
+ * │  OTHERWISE THE SAME STATE. "This scan has just handed over" and "a        │
+ * │  different scan is starting" both read as `treemap === null` with         │
+ * │  `progress === null`, and one of them must keep the picture while the     │
+ * │  other must not — a map of the volume the user has just left, drawn into  │
+ * │  the first frames of the volume they are now scanning, is a lie the       │
+ * │  product cannot afford on the one surface whose whole claim is that area  │
+ * │  IS the bytes.                                                           │
+ * │                                                                          │
+ * │  `activeScanJobId === null` is the handoff: `applyJob` nulls it the       │
+ * │  moment the watched scan stops running, and `watchScan` is the only       │
+ * │  thing that writes a new one. A non-null id that is not the held          │
+ * │  picture's owner is therefore a scan somebody started SINCE, and the      │
+ * │  picture is discarded on the spot rather than at its first tick.          │
+ * │                                                                          │
+ * │  `heldForJobId === null` means a picture no scan owns — a settled map,    │
+ * │  which arrives after its own job has already ended. It is kept across a   │
+ * │  handoff and dropped for any live scan, which is the conservative half    │
+ * │  of each choice.                                                         │
+ * └───────────────────────────────────────────────────────────────────────────┘
+ */
+export function holdsLastFrame(
+  hasFrame: boolean,
+  heldForJobId: string | null,
+  activeScanJobId: string | null,
+): boolean {
+  if (!hasFrame) return false;
+  if (activeScanJobId === null) return true;
+  return activeScanJobId === heldForJobId;
 }
 
 /**
@@ -4216,6 +4263,39 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   let lastFilter = '';
   let lastSelection: ReadonlyArray<number> | null = null;
   let lastProgress: Progress | null = null;
+  /** What `state.activeScanJobId` was when this view last looked. */
+  let lastScanJobId: string | null = null;
+
+  // ---- the held frame ------------------------------------------------------
+  //
+  // ⚠️ THE CANVAS OUTLIVES THE STATE THAT PRODUCED IT, AND THE WINDOW WHERE IT
+  // HAS TO IS NOT A CORNER CASE — IT IS EVERY SCAN. See `holdsLastFrame` and
+  // the box on `provisionalSource` for the ordering; the short form is that a
+  // scan ends in three steps (job done, `scan:ready`, layout) and the middle
+  // one leaves the state saying "no map, no scan" while the user is looking at
+  // a finished picture. What was already painted is the honest thing to draw.
+
+  /**
+   * The last tick that produced a provisional picture. Outlives `state.progress`.
+   *
+   * ⚠️ IT IS WHAT A RESIZE RE-LAYS FROM, which is the whole reason it is the
+   * TICK and not a boolean: the provisional map is laid out AT the well's size
+   * (`paintProvisional`: "no scale factor anywhere in here"), so a window
+   * dragged during the handoff has to lay the same tops out again rather than
+   * stretch pixels. In lockstep with `provisionalCells` — `stopTick` clears
+   * both, and nothing else writes either.
+   */
+  let heldProgress: Progress | null = null;
+  /**
+   * The base canvas is showing a real picture — a provisional map or a settled
+   * one — rather than a bare hatch or nothing.
+   *
+   * ⚠️ IT CANNOT BE DERIVED FROM THE TABLES, which is the whole reason it is a
+   * field. `onMapChanged` empties `cells` the moment the map goes away, so by
+   * the time anything asks, the pixels are the only evidence left that there is
+   * something worth keeping — and pixels are not a thing this file can query.
+   */
+  let heldFrame = false;
 
   // ---- the provisional map -------------------------------------------------
   //
@@ -4643,8 +4723,19 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
         // fifty rectangles of arithmetic — so stretching it would be a worse
         // picture bought with more code. And a resize is not a step in the
         // scan, so it cuts.
-        refreshProvisional(lastProgress, true);
+        //
+        // ⚠️ `heldProgress` RATHER THAN `lastProgress`, AND THE DIFFERENCE IS
+        // ONLY VISIBLE INSIDE THE HANDOFF. They are the same object for the
+        // whole of a scan; when the scan ends `lastProgress` goes null with the
+        // store's counters while the picture stays, and re-laying a held frame
+        // needs the tops it was laid from. Passing `lastProgress` here would
+        // send a held frame down the branch below and blank it on a resize.
+        refreshProvisional(heldProgress, true, lastScanJobId);
       } else {
+        // Nothing to hold: either the settled map is about to be repainted, or
+        // the well is empty and this clears it. Either way the flag is the
+        // truth about the pixels rather than a memory of older ones.
+        heldFrame = treemap !== null;
         paintBase(true);
       }
     }
@@ -5122,6 +5213,8 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
       tickFrameId = 0;
     }
     provisionalCells = EMPTY_PROVISIONAL_CELLS;
+    // In lockstep with the cells: the tick is kept only to re-lay them.
+    heldProgress = null;
     tickSlots.reset();
     tickFills.length = 0;
     tickInks.length = 0;
@@ -5140,14 +5233,28 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
    * a transition and it would assert a relationship that does not exist.
    * `onMapChanged` stops the tick and paints the settled map in the same breath.
    */
-  function refreshProvisional(progress: Progress | null, cut: boolean): void {
+  function refreshProvisional(
+    progress: Progress | null,
+    cut: boolean,
+    activeScanJobId: string | null,
+  ): void {
     if (
       provisionalSource(false, progress, deps.provisional !== undefined) === 'map' &&
       progress !== null
     ) {
+      heldProgress = progress;
+      heldFrame = true;
       retargetProvisional(progress.tops ?? EMPTY_TOPS, progress.bytesExpected ?? 0, cut);
       return;
     }
+    // ⚠️ AND THIS IS WHERE EVERY SCAN USED TO GO BLANK. The state stops backing
+    // the picture one IPC event before the replacement is even asked for, so
+    // "nothing to draw" and "nothing to draw YET" arrive here as the same
+    // arguments. `holdsLastFrame` separates them by job identity; the frame is
+    // left exactly as it was painted, ease landed, and the settled map cuts in
+    // over it when it lands.
+    if (holdsLastFrame(heldFrame, heldProgress?.jobId ?? null, activeScanJobId)) return;
+    heldFrame = false;
     stopTick();
     paintBase(true);
   }
@@ -5320,12 +5427,29 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   function paintBase(withLabels: boolean): void {
     const ctx = baseCtx;
     if (ctx === null) return;
-    ctx.clearRect(0, 0, cssWidth, cssHeight);
 
     if (treemap === null) {
-      if (lastProgress !== null) paintProvisional();
+      // ┌─────────────────────────────────────────────────────────────────────┐
+      // │  ⚠️ THE HELD SETTLED FRAME IS NEITHER REPAINTED NOR CLEARED, AND    │
+      // │  THE GUARD IS HERE RATHER THAN AT THE CALLERS BECAUSE THE CALLERS   │
+      // │  ARE NOT THE ONES THAT KNOW.                                       │
+      // │                                                                    │
+      // │  A rescan nulls `treemap` at `applyScanReady` and `onMapChanged`   │
+      // │  empties the cell table with it, so from here there is nothing left │
+      // │  to paint the old map FROM — the pixels are the last copy. Every    │
+      // │  ordinary repaint would therefore clear and draw nothing: the       │
+      // │  selection reset that rides `applyScanReady` (a fresh arena         │
+      // │  renumbers ids, so `selectedIds` goes to `NO_SELECTION`) reaches    │
+      // │  `paintBase` on the same notification, and one `clearRect` is the   │
+      // │  whole blank. A held PROVISIONAL frame falls through instead: its   │
+      // │  cells are still here, so it is repainted from them.                │
+      // └─────────────────────────────────────────────────────────────────────┘
+      if (heldFrame && provisionalCells.length === 0) return;
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+      if (lastProgress !== null || provisionalCells.length > 0) paintProvisional();
       return;
     }
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
     if (!(cssWidth > 0) || !(cssHeight > 0)) return;
 
     // ⚠️ THE FONT STRINGS ARE BUILT ONCE PER PASS, NOT PER TILE. Assigning
@@ -5510,6 +5634,26 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   }
 
   function onMapChanged(): void {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ ASKED BEFORE `stopTick`, WHICH CLEARS ONE OF ITS OWN INPUTS.      │
+    // │                                                                      │
+    // │  "The map went away" is TWO events and this doc comment used to name  │
+    // │  one of them. A rescan lands `scan:ready` while the previous scan's   │
+    // │  map is still on screen, so `treemap` goes null HERE, and the layout  │
+    // │  for the scan that just finished is an IPC round trip behind it —     │
+    // │  the same handoff `refreshProvisional` holds through, arriving by the │
+    // │  other road. Held, this repaints nothing and the finished picture     │
+    // │  stands until the new one cuts in over it.                            │
+    // │                                                                      │
+    // │  The TABLES still go, and that is the point rather than a compromise: │
+    // │  `cells` is emptied, the overlay is cleared and the AX name drops to  │
+    // │  the generic one, so nothing on the held frame can be hovered,        │
+    // │  focused, staged or spoken. It is a picture of what was there, and    │
+    // │  for the length of the round trip that is all it claims to be.        │
+    // └───────────────────────────────────────────────────────────────────────┘
+    const keep =
+      treemap === null && holdsLastFrame(heldFrame, heldProgress?.jobId ?? null, lastScanJobId);
+
     // Either a settled map has arrived — which the provisional one has nothing
     // to say to, and cuts — or the map went away, in which case the next tick
     // rebuilds the provisional picture from scratch against a fresh scan.
@@ -5523,6 +5667,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     provisionalDirty = true;
 
     if (treemap === null) {
+      heldFrame = keep;
       cells = [];
       fills.length = 0;
       inks.length = 0;
@@ -5542,6 +5687,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
       cellOfNode = new Map<number, number>();
       base.setAttribute('aria-label', 'Disk usage treemap');
     } else {
+      heldFrame = true;
       cells = treemap.cells;
       // Before anything can hover: the buffer the ancestor walk writes into has
       // to hold THIS map's deepest chain, whatever the depth token says.
@@ -5556,7 +5702,10 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     }
 
     recomputeScale();
-    paintBase(true);
+    // Held, the pixels ARE the picture and there is nothing left to paint them
+    // from — see the box at the top. `paintBase` would refuse anyway; not
+    // calling it is what says so.
+    if (!keep) paintBase(true);
     if (overlayCtx !== null) overlayLayer.clear(overlayCtx, cssWidth, cssHeight);
     paintedCell = NO_CELL;
     focusCell = NO_CELL;
@@ -6096,6 +6245,16 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
 
   return {
     render(state: Readonly<AppState>): void {
+      // ⚠️ READ AND RECORDED BEFORE THE MAP BLOCK, BECAUSE `onMapChanged` IS
+      // ONE OF ITS READERS. A rescan's `scan:ready` arrives one notification
+      // after the job's own "done" — which is what nulls this — and the map
+      // block below is where that `scan:ready` lands. Recorded after it, the
+      // hold would be decided against the id of a scan that had already
+      // finished, and a rescan would blank exactly where a first scan does not.
+      const activeScanJobId = state.activeScanJobId;
+      const scanChanged = activeScanJobId !== lastScanJobId;
+      lastScanJobId = activeScanJobId;
+
       // Identity, not equality. `store.setTreemap` replaces the object wholesale
       // on every re-root, resize and depth change, and every other notification
       // — a progress tick at 10 Hz — leaves it alone.
@@ -6143,11 +6302,20 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
       // every tick, so identity is the whole change detection — and `tops` rides
       // that same object (`shared/ipc.ts`: it "piggybacks on the existing
       // cadence rather than arriving as its own event").
+      //
+      // ⚠️ AND THE WATCHED JOB IS PART OF THE CHANGE DETECTION NOW, WHICH IS
+      // THE ONLY SIGNAL THE START OF A SCAN GIVES THIS VIEW. `watchScan` sets
+      // an id and nulls the counters in one notification: no map, no progress,
+      // no tick yet — identical, field for field, to the handoff a held frame
+      // is being kept through. Without this the previous scan's picture would
+      // stand into the new scan's first frames and only be replaced when its
+      // first tick arrived; with it, `holdsLastFrame` is asked on that exact
+      // notification and discards a picture the new job does not own.
       const progress = state.treemap === null ? state.progress : null;
-      if (progress !== lastProgress || provisionalDirty) {
+      if (progress !== lastProgress || scanChanged || provisionalDirty) {
         lastProgress = progress;
         provisionalDirty = false;
-        if (treemap === null && !zooming) refreshProvisional(progress, false);
+        if (treemap === null && !zooming) refreshProvisional(progress, false, activeScanJobId);
       }
 
       const mode = state.prefs.colourMode ?? 'size';
