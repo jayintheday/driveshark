@@ -2137,6 +2137,31 @@ button.crumb:hover {
    exception is closed rather than defended. `--inspector-name-fs` is gone from
    tokens.css entirely; nothing here may re-declare it. */
 #inspector-name {
+  /* ⚠️⚠️ `flex-shrink: 0` IS LOAD-BEARING AND IT IS THE `overflow: hidden` BELOW
+     THAT MAKES IT SO. `.inspector` is a flex column with `overflow: hidden`, and
+     a flex item's AUTOMATIC minimum main size — the content-based floor that
+     normally stops `flex-shrink` crushing an item below its own line box —
+     collapses to zero the moment the item's own `overflow` is not `visible`.
+     Every other fixed-content child of this panel says so out loud
+     (`.inspector__path`, `.inspector__eyebrow`, `.inspector__badges`,
+     `.inspector__percents`, `.inspector__actions` are `flex: 0 0 auto`;
+     `.inspector__row` states `flex-shrink: 0` with its own paragraph). This
+     element declared neither, so it was the ONE child of the column with no
+     floor at all.
+
+     The failure is intermittent and it does not look like a layout bug. When the
+     column's content overruns the panel by even a few pixels — a path wrapped to
+     its third line, a badge row that appeared, a shorter window — the name is
+     shrunk below its line-height, the line inside it is still laid out at FULL
+     leading, and `overflow: hidden` clips what no longer fits. What survives is
+     the part nearest the baseline, so the TOPS of the glyphs are cut away and
+     "Applications" reads as "Annlications": legible, wrong, and blamed on the
+     font. See gotcha 20 — the same family, from the other direction.
+
+     ⚠️ IT IS NOT `flex: 0 0 auto`, and the difference matters here: the basis
+     must stay `auto` so the heading keeps measuring its own line box. Only the
+     shrink is being refused. */
+  flex-shrink: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2198,6 +2223,22 @@ button.crumb:hover {
    The tracking is the spec's −0.02em, on the size line only — see
    `--inspector-size-tracking`. */
 #inspector-size {
+  /* ⚠️ THE SAME REFUSAL AS THE NAME ABOVE, AND IT IS NOT WHAT FIXES THE CLIPPED
+     HEADING — stated here so nobody re-derives it as one. This element declares
+     NO `overflow`, so it keeps its automatic minimum main size and the flex
+     algorithm already clamps it at its own line box; the declaration below is a
+     no-op against today's cascade, verified by reading this rule rather than
+     assumed from its neighbour.
+
+     It is stated anyway because the name's defect was caused by the ABSENCE of
+     a stance, not by a wrong one: this is the panel's other display-tier line,
+     it is the largest object in the window that is not the map, and the day
+     somebody adds `overflow: hidden` here to stop 34px of digits wrapping — a
+     one-line edit with an obvious reason — the floor would collapse to zero and
+     the heading below would start losing the tops of its figures with nothing
+     in this rule to say why. Every other fixed-content child of the column
+     declares its shrink stance; this makes the set complete. */
+  flex-shrink: 0;
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-3xl);

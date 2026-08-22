@@ -3049,6 +3049,42 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     expect(Number(dark.get('--fw-medium'))).toBeLessThan(Number(dark.get('--fw-semibold')));
   });
 
+  it('the two display-tier lines refuse to be shrunk, so the heading cannot be clipped', () => {
+    // ⚠️⚠️ `#inspector-name` SHIPPED WITH `overflow: hidden` AND NO SHRINK FLOOR,
+    // AND THAT PAIR IS THE BUG. `.inspector` is a flex column, and a flex item's
+    // AUTOMATIC minimum main size collapses to zero whenever the item's own
+    // `overflow` is not `visible` — so the heading was the one fixed-content
+    // child of this column with nothing stopping `flex-shrink` from taking it
+    // below its own line box. The line inside still lays out at full leading and
+    // `overflow: hidden` clips it, from the top, leaving the part nearest the
+    // baseline: "Applications" rendered as "Annlications". Intermittent, because
+    // it needs the column to overrun the panel first.
+    //
+    // ⚠️ THE ASSERTION IS THE SHRINK FACTOR AND NOT THE `overflow`, deliberately.
+    // Truncating with an ellipsis is what the heading is FOR (its rule says so),
+    // so pinning `overflow: hidden` here would pin the wrong half — the half
+    // that is allowed to stay. The floor is the half that must not go missing.
+    const name = ruleFor('#inspector-name');
+    expect(name, '#inspector-name is missing').toBeDefined();
+    const nameShrink = declaration(name!, 'flex-shrink') ?? declaration(name!, 'flex');
+    const nameWhy = '#inspector-name clips the tops of its own glyphs without a shrink floor';
+    expect(nameShrink, nameWhy).toBeDefined();
+    expect(nameShrink!, nameWhy).toMatch(/(^|\s)0($|\s)/);
+
+    // ⚠️ AND THE SIZE LINE IS PINNED ON DIFFERENT GROUNDS, WHICH IS WORTH SAYING
+    // rather than letting the pair read as one finding. It declares no
+    // `overflow`, so it keeps its automatic minimum size and was never clipping;
+    // this pins the panel's invariant — every fixed-content child of the column
+    // states its shrink stance — so that adding `overflow` here later cannot
+    // silently reopen the defect above. It is a no-op today, on purpose.
+    const size = ruleFor('#inspector-size');
+    expect(size, '#inspector-size is missing').toBeDefined();
+    const sizeShrink = declaration(size!, 'flex-shrink') ?? declaration(size!, 'flex');
+    const sizeWhy = '#inspector-size must state a shrink stance like every sibling';
+    expect(sizeShrink, sizeWhy).toBeDefined();
+    expect(sizeShrink!, sizeWhy).toMatch(/(^|\s)0($|\s)/);
+  });
+
   it('draws the actions" divider as the panel"s existing hairline, spaced once', () => {
     // ⚠️ THE THIRD OF THE THREE THE STOPGAP HELD. A MODIFIER ON
     // `.inspector__rule`, not a second recipe for one line: the base rule
