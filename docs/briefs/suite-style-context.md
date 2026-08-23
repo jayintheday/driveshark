@@ -374,17 +374,15 @@ until Wave 2.
 
 ## §Open items carried by the pass
 
-1. **The `--tm-bar-alpha` measurement block is NOT re-measured** (A1, C2,
-   refusal — the right kind). Its recorded cool figures (6.34–14.04 /
-   11.28–21.79 / worst ink 4.29:1) do not reproduce under a straight
-   reconstruction (which gives 4.39–13.65 / 8.40–21.52 / 4.99:1 on the same
-   cool palette), so the original instrument did something the
-   reconstruction does not — warm numbers from the model would be a
-   different measurement under the same sentence, worse than a stale figure
-   because it would look checked. Recorded in place; `--text-dim`'s
-   10.08:1 "likely discharges the sub-AA worry" is marked *likely*, not
-   measured. Needs the original instrument re-built or the rail measured
-   live during launch QA.
+1. ~~The `--tm-bar-alpha` measurement block is NOT re-measured~~ **CLOSED
+   2026-08-23 by launch QA measuring the running panel**: all 15 visible
+   bars, per-row opacity 0.14–0.22 over the rail's actual `rgb(26 23 20)`
+   ground — bar-vs-ground 1.09–1.21:1, `--text-dim` ink on the painted bar
+   **8.31–9.21:1, worst 8.31** `[verified: launching 2026-08-23]`. The
+   sub-AA worry is discharged by measurement. A1's refusal to publish
+   modelled warm numbers stands as the right call — the cool instrument's
+   figures still do not reproduce and its construction stays unrecovered;
+   the live panel is the claim that matters now.
 2. **Four rules rescued by coincidence, now named at their sites** (A1):
    the chevron URI, the status trio's figures, the `--focus` figures, and
    `--text-muted`'s AA all became true again when the warm ramp returned —

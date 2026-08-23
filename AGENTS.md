@@ -925,7 +925,7 @@ unreachable at the exact rectangle it was built for. Also corrected: gotcha 18's
 recorded open hole at `.inspector__percents` **does not exist** — `hidden` is never
 written to that container, so its `min-height` always applies.
 
-### The suite-style pass — 2026-08-23, `redesign/suite-style`, CODE-COMPLETE AWAITING LAUNCH QA
+### The suite-style pass — 2026-08-23, `redesign/suite-style`, LAUNCH-QA'D
 
 **DriveShark is restyled to the suite's design language.** The user's finding:
 the app "feels too different stylistically" from BooksyBear, Cast Gorilla and
@@ -977,14 +977,31 @@ across 39 files, 85 swift, both typecheck legs clean]`. **Three sentinels
 byte-identical** (`packages/engine`, `packages/scanner`, `packages/cli`,
 zero-diff vs `3626b52`).
 
-⚠️⚠️ **NOTHING IN THIS PASS HAS BEEN SEEN ON A DISPLAY.** Every appearance
-claim is `[verified: run]`, `[verified: source]` or arithmetic — including
-that Fredoka renders anywhere at all (though `document.fonts` in the running
-app reports all four faces loaded, which is closer than any prior pass got
-before QA). **Launch QA has never once come back empty on a styling pass in
-this repository.** Open before merge: launch QA; the pass's §Open items
-(the bar-alpha instrument; P11's two re-openable rules); and the standing
-pre-pass opens (packaged TCC/FDA, the M7 VoiceOver pass) unchanged.
+**Launch QA ran against the real startup volume at defaults** `[verified:
+launching 2026-08-23 — order 10⁷ nodes, FDA denied, window 1512x949, driven
+over CDP with screenshots]` **and came back with ZERO styling findings — the
+first styling pass in this repository to do so.** Verified live: warm ground
+at boot with no wrong-colour flash and all four faces reporting `loaded`;
+the picker (Fredoka heading, Space Mono numerics, violet primary); the
+provisional scan paint's warm hatch; the settled map (five branch hues,
+branch-tinted and branchless-warm folds, the hidden-space tile carrying
+name + size + unreadable-count + Grant access, the one-line FDA band); hover
+edge on the tile under the cursor with the rail following (an apparent
+offset turned out to be the provisional→final relayout between two
+screenshots — checked before it was filed, unlike gotcha 11's precedent);
+the rail's two-line stats floor (30px measured) and named-denominator
+percent clauses; Kind mode's warm grounds with the segment state confirmed
+by `aria-pressed` + computed fill rather than by eye (the screenshot caught
+the 180ms transition); zoom with hoisted-run crumbs and hue inheritance.
+**Two surfaces were NOT exercised live, recorded rather than hidden**: the
+settings/confirm sheet + scrim (native-menu accelerator unreachable over
+CDP; the deletion path deliberately not staged against the user's real
+volume — covered by the token aliases' arithmetic), and `prefers-contrast:
+more` (emulation does not take in this Electron; covered by the styles
+test's re-point + pinned-raised-values assertions — no pass has ever
+exercised it live). Open before merge: the pass's §Open items (the
+bar-alpha instrument; P11's two re-openable rules); the standing pre-pass
+opens (packaged TCC/FDA, the M7 VoiceOver pass) unchanged.
 
 ---
 

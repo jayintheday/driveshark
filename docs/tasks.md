@@ -618,23 +618,28 @@ swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
 
 **What is OPEN. Item 24 is the one that blocks calling the pass finished.**
 
-24. ⚠️⚠️ **LAUNCH QA HAS NOT RUN AGAINST THE SUITE-STYLE BUILD, AND ON THIS
-    BRANCH IT HAS NEVER ONCE COME BACK EMPTY.** Nothing in the pass has been seen
-    on a display; every appearance claim in it is `[verified: run]`,
-    `[verified: source]` or arithmetic. **Six passes are recorded at item 4 and
-    every one of them returned something** — the mock-gap pass shipped believing
-    it was done and QA returned seven defects against a green suite; the design
-    review needed two rounds; the visual-target pass found a defect it had
-    introduced that morning. This is a phase, not an option (ruling P6 of the
-    brief). ⚠️ **Three things to point it at first, each flagged by an agent who
-    could not check it:**
-    - **the raised `prefers-contrast: more` tokens**, which no pass has ever run
-      with and which this pass revalued all three of (item 14);
-    - **the inspector rail's bars**, which is where the one refused measurement
-      lives (item 25) and which can be settled by measuring the running panel
-      rather than by rebuilding an instrument;
-    - **the two rules held in place by ruling P11** (item 26), whose whole reason
-      for not moving is that nobody has seen the pass yet.
+24. ~~**LAUNCH QA HAS NOT RUN AGAINST THE SUITE-STYLE BUILD**~~ **LAUNCH QA
+    RAN 2026-08-23 AND CAME BACK WITH ZERO STYLING FINDINGS — the seventh
+    driver-driven pass and the first empty one** `[verified: launching
+    2026-08-23 — the real startup volume at defaults, order 10⁷ nodes, FDA
+    denied, window 1512x949, CDP-driven with screenshots]`. Verified live:
+    warm ground at boot, all four faces `loaded`; the picker's three voices;
+    the provisional warm hatch; the settled map's five hues, both fold
+    tints, the hidden-space tile's full story, the one-line FDA band; hover
+    edge under the cursor with the rail following (an apparent offset was
+    the provisional→final relayout between screenshots — checked before
+    filing); the rail's two-line stats floor (30px measured) and
+    named-denominator percents; Kind mode's warm grounds with segment state
+    read from `aria-pressed` + computed fill; zoom, crumbs, hue
+    inheritance. **Of the three named targets:** the rail bars were
+    measured live (item 25, now closed); `prefers-contrast: more` was NOT
+    reached (emulation does not take in this Electron and toggling the
+    system setting was out of bounds — still never run live, by any pass);
+    P11's two rules were seen and raised no urgency (item 27 stays open as
+    a deliberate eye-call for the user). **Not exercised, recorded:** the
+    settings/confirm sheet + scrim (native-menu accelerator unreachable
+    over CDP; the deletion path deliberately not staged against a real
+    volume) — covered by token-alias arithmetic only.
 25. ⚠️ **The `--tm-bar-alpha` measurement block was NOT re-measured, and the
     refusal is the useful half of the entry.** Its recorded cool figures
     (6.34–14.04 / 11.28–21.79, worst ink 4.29:1) **do not reproduce under a
@@ -646,12 +651,21 @@ swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
     which is worse than a stale figure because it would look checked.** The block
     is recorded in place as cool-palette figures that say so, and `--text-dim`'s
     **10.08:1** on the new ramp is marked as *likely* discharging the sub-AA worry
-    rather than as measuring it. **Closing this needs the original instrument
-    rebuilt, or the rail measured live during launch QA** — the second is
-    cheaper and is on item 24's list. **The style-reference pass's `--text-dim`
+    rather than as measuring it. **The style-reference pass's `--text-dim`
     entry (its item 13) is the same defect from the other end** — cited by
     subject rather than by number alone, because this file has two items numbered
     13.
+    ⚠️ **CLOSED 2026-08-23, by the cheaper of the two named routes: the rail was
+    measured LIVE during launch QA.** All 15 visible bars in the running panel,
+    read from the panel's own computed styles (per-row `opacity` 0.14–0.22 on
+    the inline branch fill, composited over the rail's actual
+    `rgb(26 23 20)` ground): bar-vs-ground **1.09–1.21:1** (the subtle tint it
+    was designed to be — width carries the data), and `--text-dim` ink on the
+    painted bar **8.31–9.21:1, worst case 8.31** `[verified: launching
+    2026-08-23]`. The sub-AA worry (cool worst 4.29:1) is discharged by
+    measurement, not likelihood. The cool-era instrument's exact construction
+    remains unrecovered — its figures still do not reproduce — but the shipped
+    build's panel is now measured directly, which is the claim that matters.
 26. **Four rules were rescued by COINCIDENCE and each now says so at its site.**
     The chevron URI (`%236E675C`, byte-identical to Cast Gorilla's), the status
     trio's figures (7.77 / 9.19 / 5.34 — pre-treemap warm figures that are right
