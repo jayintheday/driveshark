@@ -619,22 +619,38 @@ describe('About', () => {
     expect(ABOUT_COPY.nonAffiliation).toMatch(/not affiliated/i);
   });
 
-  it('credits no typeface, because the app ships none', () => {
-    // ⚠️ THIS ASSERTION WAS INVERTED AT THE CUT, AND THE INVERSION IS THE
-    // POINT RATHER THAN A RELAXATION. It used to require the credit to name
-    // Fredoka, Geist and Space Mono and the SIL Open Font License — a real
-    // obligation, because that licence requires itself to travel with the files
-    // it covers. The treemap revision set the product in the system's own faces
-    // and the cut deleted the four woff2 files, so naming any of the three
-    // became a claim about software that is not in the bundle. What is pinned
-    // now is the other half of the same rule: credit what ships, and nothing
-    // else.
+  it('credits all three vendored typefaces and the licence they ship under', () => {
+    // ⚠️ THIS ASSERTION HAS NOW BEEN INVERTED TWICE AND IT IS STILL THE SAME
+    // RULE: CREDIT WHAT SHIPS, AND NOTHING ELSE. It began by requiring the
+    // credit to name Fredoka, Geist and Space Mono under the SIL Open Font
+    // License — an obligation rather than a courtesy, because that licence
+    // requires itself to travel with the files it covers. The treemap revision
+    // retired the faces and deleted the four woff2, so naming any of the three
+    // became a claim about software that was not in the bundle and this clause
+    // flipped to forbid them. User decision D1 (suite-style pass, 2026-08-23,
+    // `docs/briefs/suite-style-context.md`) vendors all three again, with the
+    // three OFL texts beside them in `renderer/assets/fonts/`, so the clause
+    // returns to its original shape.
+    //
+    // ⚠️ THE ORDERING IS THE COMPLIANCE ARGUMENT AND IT IS WHAT THIS TEST
+    // ACTUALLY DEFENDS. Deleting the licence texts while still naming the faces
+    // would move the app from "credits three faces it does not use" to "claims
+    // a licence it does not carry" — the worse of the two. So the credit and
+    // the texts move in ONE commit: this assertion going red is the signal that
+    // somebody changed one without the other.
     for (const face of ['Fredoka', 'Geist', 'Space Mono']) {
-      expect(ABOUT_COPY.fonts, face).not.toContain(face);
+      expect(ABOUT_COPY.fonts, `the credit must name ${face}`).toContain(face);
     }
-    expect(ABOUT_COPY.fonts).not.toContain('Open Font License');
-    // Non-vacuity: the line still SAYS something about type, so a future
-    // deletion of the sentence altogether fails here rather than passing.
+    expect(ABOUT_COPY.fonts).toContain('Open Font License');
+
+    // Non-vacuity, carried over from the inverted form rather than dropped with
+    // it. The old clause required the sentence to say something about the
+    // SYSTEM faces, and that requirement survives the inversion for a reason
+    // the credit itself explains: every stack in tokens.css keeps a system tail
+    // and `font-display: swap` means the tail is what actually renders if a
+    // woff2 never arrives. A credit naming only the three vendored faces would
+    // overstate what the app ships, so the sentence must still say what happens
+    // when one does not load.
     expect(ABOUT_COPY.fonts).toMatch(/system/i);
     expect(ABOUT_COPY.fonts.length).toBeGreaterThan(20);
   });

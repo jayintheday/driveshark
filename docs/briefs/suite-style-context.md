@@ -256,7 +256,39 @@ until Wave 2.
 
 ## §Per-agent contracts
 
-*(Issued with each wave; recorded here as briefs go out.)*
+- **A1 (Wave 1)**: tokens.css (all blocks), base.css, components.css (two
+  prose lines), views/treemap.ts (neutral fallbacks), lib/rects.ts (prose),
+  src/main/index.ts (backgroundColor comment), test/renderer-treemap.test.ts.
+  Two-stage: values (C1, jointly committed with the orchestrator's
+  renderer-styles.test.ts + spec edits), then prose (C2). Delivered both,
+  plus the Stage-1 audit that produced P11/P12 and the C2 refusal in
+  open-item 1.
+- **A2 (Wave 2, C3)**: assets/fonts/ (4 woff2 sha256-verified against
+  castgorilla + 3 OFL texts fetched verbatim from the google/fonts upstream,
+  provenance URLs and hashes in its report), fonts.css rewrite carrying the
+  recorded answer to the tombstone, tokens.css type group + `--tracking-caps`
+  0.13em (P9, verified unpinned first), base.css/.num + .section-label prose,
+  index.css comment (the four @import lines byte-identical), views/treemap.ts
+  font fallbacks + metric comment (census marked "taken at SF Mono 6.6226",
+  A3 closes it), views/about.ts credit, renderer-fda-copy.test.ts inversion.
+  Four asserted-mutation negative controls; gotcha 19's guard fired twice for
+  real (2x and 0x search strings caught before a silent non-mutation).
+
+## §Rulings, wave 2
+
+- **P13: the Geist OFL notice is the Google Fonts distribution's**
+  ("Copyright 2024 The Geist Project Authors (github.com/vercel/geist-font)"),
+  not vercel/geist-font's own LICENSE.txt spelling — the notice must travel
+  with the binaries actually vendored, and ours are the Google Fonts build
+  (castgorilla's recorded provenance, Geist v5). Both texts are authentic;
+  A2 reproduced the applicable one verbatim, unaltered.
+- Recorded, no edit needed (the right-again-by-coincidence class):
+  `index.html:14` and `renderer-element-contract.test.ts:217` both say the
+  three faces are self-hosted — false through the tombstone era, true again
+  as of C3. For Wave 3: `docs/design.md:2027`'s `--tracking-caps: 0.13em`
+  joins the same class (wrong the whole treemap branch, right again as of
+  C3) and must be named at its site; design.md:1879/1896/2030's retired-face
+  prose reconciles in A4's scope.
 
 ## §Rulings made during the pass
 

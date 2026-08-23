@@ -35,6 +35,17 @@
  * treemap and the visual language is replaced with it, wholesale: new surfaces,
  * a new text ramp, two system faces instead of three webfonts, a violet accent,
  * a new selection role, and a five-hue branch palette in a new `--tm-*` family.
+ *
+ * ⚠️ THE FONTS HALF OF THAT SENTENCE IS REVERSED — the suite-style pass
+ * (2026-08-23, user decision D1) brought the three faces back, VENDORED: Fredoka
+ * for display, Geist for UI, Space Mono for numerics, each with its OFL text,
+ * and the system faces demoted to the swap fallback inside each stack. So "two
+ * system faces instead of three webfonts" describes the treemap branch and not
+ * the shipped file. THE REST OF THE BANNER STANDS: the surfaces, the text ramp,
+ * the violet accent, the selection role and the `--tm-*` family are all still
+ * what this revision made them — and the surfaces and ramp were themselves
+ * re-tinted warm by the same pass without changing what the banner says about
+ * them, which is that they were replaced wholesale.
  * The spec and its authoritative interpretation are
  * `docs/briefs/treemap-context.md`; the rulings that bind this file are 4
  * (categorical hue, not positional) and 8 (the firewall and its two nudges).
@@ -50,10 +61,26 @@
  * IT SAYS SO AT THE TOKEN RATHER THAN BEING QUIETLY DELETED. The arguments are
  * the transferred knowledge; an argument that lost is worth more than a missing
  * one, because the next person to have the same idea needs to know it was had.
- * Every superseded claim is marked. `docs/design.md` has NOT caught up — it
- * still describes the cyan accent, the warm ramp and the three webfonts — and
- * that drift is escalated rather than fixed here, because that document is not
- * this file's to edit.
+ * Every superseded claim is marked. `docs/design.md` has NOT caught up, and the
+ * shape of that drift changed under it: it described THREE things this file had
+ * moved away from — the cyan accent, the warm ramp and the three webfonts — and
+ * after the suite-style pass TWO OF THE THREE ARE TRUE AGAIN. The ramp is warm
+ * (decision D3) and the three vendored faces are back (D1), so design.md is
+ * right about both without anybody having edited it. ⚠️ ONLY THE CYAN ACCENT IS
+ * STILL A REAL DRIFT: the accent is violet `#8B6FF0` and design.md still says
+ * cyan.
+ *
+ * ⚠️ TWO-OF-THREE HEALING ON ITS OWN IS THE MOST DANGEROUS STATE A STALE
+ * DOCUMENT CAN BE IN, WHICH IS WHY IT IS WRITTEN DOWN RATHER THAN QUIETLY
+ * ENJOYED. A document that is wrong about everything gets rewritten; one that is
+ * right about most of it gets trusted — and nothing distinguishes a claim that
+ * is right because it was maintained from one that is right because the world
+ * came back to it. The suite-style pass hit that class four times inside this
+ * codebase alone (the chevron URI in base.css, the status trio and the `--focus`
+ * figures in this file, and `--text-muted`'s AA in components.css), each marked
+ * at its site. This is the fifth and the largest, because it is a whole document.
+ * The drift is still escalated rather than fixed here — that document is not this
+ * file's to edit — and design.md is reconciled in Wave 3.
  *
  * THE FOUR THINGS THAT ARE STILL TRUE, in the order they get forgotten:
  *   · The governing rule at the top of this file — no colour, length, duration
@@ -80,8 +107,10 @@
  *
  * ---------------------------------------------------------------------------
  * IT DIVERGES FROM ITS SIBLINGS IN SEVEN PLACES, ENUMERATED SO THAT NONE OF THEM
- * LOOKS LIKE A DRIFT. All seven were argued in `docs/design.md`; three of them
- * were overtaken by the treemap revision and say so.
+ * LOOKS LIKE A DRIFT. All seven were argued in `docs/design.md`; TWO of them are
+ * still overtaken by the treemap revision and say so (1 and 3). ⚠️ This read
+ * "three" until the suite-style pass, when entry 6 came back — the count moves
+ * with the entries and is stated here so a reader can check the list against it.
  * ---------------------------------------------------------------------------
  *   1. ⚠️ SUPERSEDED — A LAGOON-CYAN ACCENT, chosen because it was a hue a
  *      POSITIONAL rainbow could not produce. The treemap's palette is five
@@ -109,24 +138,43 @@
  *      feedback — they are the chart becoming a different chart. The treemap's
  *      three are `--dur-zoom`, `--dur-hover` and `--dur-scan-tick`; the
  *      sunburst's one was `--dur-reroot`, and `--dur-zoom` succeeded it.
- *   6. ⚠️ SUPERSEDED — THE DISPLAY FACE HAS A DELIBERATELY SMALL ROLE. There is
- *      no display FACE any more: the spec sets everything in the system face,
- *      and the display ROLE is carried by size, weight and tracking. The
- *      restraint the entry argued for survives; the face does not.
+ *   6. THE DISPLAY FACE HAS A DELIBERATELY SMALL ROLE. ⚠️ THIS ENTRY WAS MARKED
+ *      SUPERSEDED AND THE SUPERSESSION IS ITSELF NOW SUPERSEDED — read both
+ *      reversals, because the entry has been true, then false, then true again
+ *      and the round trip is the useful part.
+ *        · ORIGINALLY: a display FACE exists and is spent sparingly.
+ *        · TREEMAP REVISION: "there is no display FACE any more: the spec sets
+ *          everything in the system face, and the display ROLE is carried by
+ *          size, weight and tracking. The restraint the entry argued for
+ *          survives; the face does not."
+ *        · SUITE-STYLE PASS (2026-08-23, D1): Fredoka is back, vendored, as
+ *          `--font-display` — and it comes back into EXACTLY the small role this
+ *          entry argued for, not a larger one. The restraint was never the thing
+ *          that was superseded; only the face was, and the face has returned to
+ *          the role the restraint defines.
+ *      ⚠️ NOTE WHAT THE MIDDLE STATE COST: for the whole treemap branch the
+ *      divergence was recorded as retired, so a reader counting this file's
+ *      departures from its siblings got six rather than seven — and the entry
+ *      that came back is the one the suite is most recognisable by.
  *   7. THE PRIMARY BUTTON IS ALLOWED TO APPEAR MORE THAN ONCE, in exactly one
  *      place. The picker's volume rows are peers, and ranking somebody's disks
  *      by quieting three of four Scan buttons is an assertion the app has no
  *      basis for. Argued at `--row-volume-h` and in components.css §2.
  *
- * Voice of the type system — TWO voices since the revision, both system faces:
- *   --font-ui       system      — all UI text (the <body> default), and the
- *                                 display role at size/weight/tracking.
- *   --font-num      ui-monospace — the technical truth: every byte count,
- *                                 percentage, item count, path, date, tile size
- *                                 line and the sunburst's centre label. One
- *                                 voice for one kind of fact.
- *   --font-display               — an ALIAS of --font-ui, kept because `.display`
- *                                 consumes it.
+ * Voice of the type system — THREE voices, three vendored faces, restored by the
+ * suite-style pass (user decision D1). ⚠️ This read "TWO voices since the
+ * revision, both system faces" for the whole treemap branch; the argument that
+ * retired the faces, and the answer to it, are at the type group below and in
+ * the header of `fonts.css`.
+ *   --font-display  Fredoka     — the big moments only: wordmark, refusal,
+ *                                 settings, About, empty states. Never the chart.
+ *   --font-ui       Geist       — all UI text (the <body> default) and the
+ *                                 treemap's tile names.
+ *   --font-num      Space Mono  — the technical truth: every byte count,
+ *                                 percentage, item count, path, date and tile
+ *                                 size line. One voice for one kind of fact.
+ * Every stack keeps its system tail one comma away, which is what makes a
+ * missing woff2 a degrade rather than a break.
  *
  * ---------------------------------------------------------------------------
  * THEMING — how the light/dark pairs work, and why it is done THIS way
@@ -2294,45 +2342,72 @@
   --tm-label-weight: 600;
 
   /* ---- type ---------------------------------------------------------------
-     ⚠️⚠️ TWO SYSTEM FACES, NO FONT FILES, NO `@font-face`, NO NETWORK. This is
-     the largest single change in the treemap revision and it is a decision, not
-     an omission: the spec sets the UI in the system face and numbers in the
-     system monospace, and the three self-hosted woff2 families the sunburst era
-     shipped (Fredoka, Geist, Space Mono) are retired with it. `fonts.css`
-     survives as a tombstone that explains where they went and stays in the
-     import order.
+     THREE VOICES, THREE VENDORED FACES, AND NOT ONE BYTE OVER A WIRE. Fredoka
+     for the big moments, Geist for everything the interface says, Space Mono for
+     every number. That is the suite's own framing rather than this app's
+     invention — Cast Gorilla, BooksyBear and StreamMagpie all set it this way —
+     and it is the strongest single thing the four products share.
 
-     THE OFFLINE ARGUMENT SURVIVES AND GETS STRONGER, WHICH IS WHY THE CHANGE IS
-     SAFE. fonts.css's whole case was that a font must never be the one thing in
-     the product that can fail because somebody's wifi is down. Zero files beats
-     four same-origin files on exactly that measure: there is nothing left to
-     fail, nothing to hash, nothing to rebase under `base: './'`, and no first-
-     paint swap at all on a `file://` load.
+     ⚠️⚠️ THIS GROUP SAID THE OPPOSITE FOR THE WHOLE TREEMAP BRANCH, AND THE
+     ARGUMENT IS ANSWERED RATHER THAN DELETED. It read "TWO SYSTEM FACES, NO FONT
+     FILES, NO `@font-face`, NO NETWORK", and its case was that a font must never
+     be the one thing in a product that can fail because somebody's wifi is down
+     — in a utility people open precisely when something is already wrong. Zero
+     files did beat four same-origin files on that measure. User decision D1
+     (2026-08-23, `docs/briefs/suite-style-context.md`) reverses the DECISION and
+     not the REASONING: what zero files actually won was hashing, `base: './'`
+     rebasing, the `file://` first-paint swap and the corrupt-install state, and
+     all four are re-accepted as the price of suite identity. The full answer is
+     in the header of `fonts.css`, which is where the four `@font-face` rules
+     live again; the short form is that `font-display: swap` makes every failure
+     mode degrade to precisely the two system faces this group used to name.
 
-     WHAT IS LOST, STATED: Fredoka's voice. `--font-display` no longer names a
-     display FACE — it is an alias of the UI face, and the display ROLE is now
-     carried by size, weight and tracking alone: `--fs-3xl` / `--fw-semibold` /
-     `--tracking-display`. ⚠️ THAT SIZE READ "42–48" AND THE RAMP NO LONGER GOES
-     THERE. The style-reference pass's nine steps top out at 34, so the display
-     role is 34/600/−0.02em and `--fs-display` (44) is deleted — it had ZERO
-     consumers in the cascade anyway `[verified: run 2026-08-17]`. The mascot
-     rule in `docs/design.md` already said the product surface is not the place
-     the suite is cute; this takes that one step further than it asked for.
+     ⚠️ WHICH IS WHY THE SYSTEM TAILS BELOW ARE LOAD-BEARING RATHER THAN A
+     COURTESY. Each stack keeps its full fallback one comma away, and the styles
+     test pins that the tails are really there. Trimming a "redundant" fallback
+     is the edit that turns a missing woff2 from invisible into a Times New Roman
+     window — the same class of change as deleting a token's fallback in
+     `views/treemap.ts`, and it fails in the same silent way.
 
-     THE ALIAS RATHER THAN A SECOND STACK: `.display` in base.css consumes
-     `--font-display`, and repointing every consumer would be churn in files this
-     agent does not own. One name defined AS the other is the `--tm-canvas`
-     pattern again, and it cannot drift.
+       --font-display  Fredoka     — THE BIG MOMENTS, AND ONLY THOSE: the
+                                     wordmark, the refusal, settings, About and
+                                     the empty states. NOTHING on the chart. The
+                                     mascot rule in `docs/design.md` — the suite
+                                     is cute, the product surface is not — is
+                                     drawn at this face rather than crossed by
+                                     it, which is what a deliberately small role
+                                     means.
+       --font-ui       Geist       — ALL UI text and the <body> default: rows,
+                                     labels, buttons, the breadcrumb, and the
+                                     treemap's tile NAMES.
+       --font-num      Space Mono  — THE TECHNICAL TRUTH. Every byte count,
+                                     percentage, item count, path, date and the
+                                     tile's SIZE line. One voice for one kind of
+                                     fact, so a number is recognisable as a
+                                     number before it is read. It is the widest
+                                     role in the file and the one to get right.
 
-     `--font-num` is still the widest role in the file and the one to get right:
-     EVERY byte count, percentage, item count, path, timestamp, the treemap's
-     tile size lines and the sunburst's centre label are set in it. One voice for
-     one kind of fact, so a number is recognisable as a number before it is read.
-     `ui-monospace` resolves to SF Mono on every Mac this app supports (macOS 14+,
-     arm64 only), so the rest of the stack is a courtesy rather than a plan. */
-  --font-ui: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-num: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
-  --font-display: var(--font-ui);
+     ⚠️ `--font-display` IS A REAL FACE AGAIN RATHER THAN AN ALIAS. It was
+     `var(--font-ui)` for the branch — the `--tm-canvas` pattern, chosen so
+     `.display` in base.css had something to consume without repointing every
+     call site. The hop is gone and `.display` resolves to Fredoka, which is the
+     face it was written for. THE DISPLAY ROLE KEEPS ITS SIZE AND TRACKING
+     (`--fs-3xl` 34 / `--fw-semibold` / `--tracking-display` −0.02em): the face
+     is ADDED to that recipe, it does not replace it, and the nine-step ramp does
+     not move with it (suite-style ruling 1 — the fonts alone carry the
+     identity).
+
+     ⚠️ SPACE MONO IS A CONSTANT 1.65% WIDER THAN SF MONO — 6.7320 px/char at
+     11px against the 6.6226 this repo pinned for `ui-monospace`
+     `[verified: run 2026-08-23 — real woff2, headless Chrome]`. That is not
+     trivia: the treemap's label ladder binary-searches against measured
+     advances, so anything modelling the mono advance is RE-MEASURED against the
+     shipped face and never scaled — the ladder re-chooses per tile, so a scaled
+     number is a different answer wearing the same units. See §Derivations in the
+     suite-style brief. */
+  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-num: 'Space Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 
   /* ---- the type ramp: NINE STEPS, AND THE RULE IS THAT THERE ARE ONLY NINE ---
      ⚠️⚠️ REBUILT BY THE STYLE-REFERENCE PASS (user decision 3), AND THE RULE IS
@@ -2626,6 +2701,27 @@
      system face at display size wants the −0.02em the spec asks for instead. A
      tracking value inherited across a face change is the one kind of stale
      number that looks deliberate.
+
+     ⚠️⚠️ AND THAT PARAGRAPH IS WHY `--tracking-caps` IS BACK AT 0.13em: ITS OWN
+     ARGUMENT EXPIRED THE COMMIT GEIST RETURNED. The recorded case for 0.10em was
+     precisely "0.13 was tuned for Geist and Geist is gone" — so the moment user
+     decision D1 vendored Geist again, the premise was false and the original
+     tuning applies unchanged. A tracking value tuned for a face TRAVELS WITH
+     THAT FACE, which is the same rule the paragraph above states, running the
+     other way. The round trip, recorded so neither leg reads as a drift:
+     0.13em (Cast Gorilla / Geist) → 0.10em (treemap revision, system caps) →
+     0.13em (suite-style pass, Geist restored). Suite-style ruling P9 puts the
+     move in the FONTS commit rather than the colour one for exactly this reason
+     — the value and the face it was tuned for must never be two commits apart.
+     `[verified: run 2026-08-23 — no test pinned 0.10em, checked before moving]`
+
+     ⚠️ `--tracking-display` DOES NOT MOVE WITH IT, and that is not an oversight.
+     Its −0.02em is the style reference's own value for its own top step and was
+     adopted on the reference's authority rather than on the system face's, so
+     unlike the caps value it never rested on a premise Fredoka's return
+     invalidates. Cast Gorilla's −0.01em for Fredoka is the sibling value and is
+     deliberately NOT copied back: this app's top step is 34px and Cast Gorilla's
+     was 44, and tracking is a function of size as much as of face.
      ⚠️ "DISPLAY SIZE" IS `--fs-3xl` (34) SINCE THE STYLE-REFERENCE PASS AND WAS
      44 WHEN THIS WAS WRITTEN. The tracking does NOT move with it: −0.02em is the
      reference's own value for its own top step, and it is the value this pass
@@ -2648,7 +2744,7 @@
      NINE STEPS ARE EXPLICITLY 0. A rule that adds tracking to a body, row, tile
      or meta step is not tuning — it is leaving the table. The scale carries
      three tracking decisions and this group holds all three. */
-  --tracking-caps: 0.1em;
+  --tracking-caps: 0.13em;
   --tracking-title: -0.01em;
   --tracking-display: -0.02em;
 

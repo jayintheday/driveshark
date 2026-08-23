@@ -508,21 +508,32 @@ input[type='checkbox']:checked::after {
    The glyphs must be the same width or a value that is only changing its
    MEANING also changes its POSITION.
 
-   ⚠️ THIS PARAGRAPH NAMED A FACE THE APP DOES NOT SHIP, AND HAS SINCE THE
-   TREEMAP REVISION RETIRED THE VENDORED FONTS. It read "Space Mono is already
-   monospaced, so this is belt and braces for the face". `--font-num` today is
-   `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace` — a SYSTEM stack,
-   so there is no vendored face to be belt-and-braces for and the fallback case
-   the sentence hedged against is the ONLY case. `tabular-nums` is therefore
-   doing real work here rather than duplicating the face's own metrics.
+   ⚠️ THE FONTS WAVE HAS LANDED AND THE ORIGINAL SENTENCE IS TRUE AGAIN, WHICH
+   IS THE THIRD STATE THIS PARAGRAPH HAS HELD. The full round trip, kept because
+   a rule that is right again looks exactly like a rule that was maintained:
+     1. It read "Space Mono is already monospaced, so this is belt and braces for
+        the face" — true while the face was vendored.
+     2. The treemap revision retired the vendored fonts and `--font-num` became a
+        SYSTEM stack, so there was no vendored face to be belt-and-braces FOR and
+        the fallback case the sentence hedged against was the ONLY case.
+     3. User decision D1 (suite-style pass, 2026-08-23) returns vendored Space
+        Mono. `--font-num` is `'Space Mono', ui-monospace, SFMono-Regular,
+        'SF Mono', Menlo, monospace` — a real face with a system tail — so the
+        sentence is right again AND state 2's reading is still the one that
+        matters, because the tail is what renders if the woff2 never arrives.
    `[verified: source — tokens.css `--font-num`]`
 
-   ⚠️ AND IT BECOMES TRUE AGAIN IN THE FONTS WAVE, WHICH IS WHY IT IS CORRECTED
-   RATHER THAN DELETED. User decision D1 returns vendored Space Mono, at which
-   point the original sentence is right and the numeric advance changes with it
-   (SF Mono 6.6226 px/char at 11px -> Space Mono 6.7320, +1.65%). Anything in the
-   suite that models the mono advance is measured against the SHIPPED face in
-   that commit, not scaled — the fit ladder re-chooses per tile, so a scaled
+   EITHER WAY `tabular-nums` IS NOT OPTIONAL HERE, and that is the point of
+   recording all three states: it was doing real work in state 2 and it is
+   belt-and-braces in states 1 and 3, so no state has ever made it safe to drop.
+   A monospaced face and tabular figures are not the same guarantee — the second
+   is the one this rule needs, and it is the one that survives a swap to any
+   fallback in the stack.
+
+   ⚠️ THE NUMERIC ADVANCE MOVED WITH THE FACE: SF Mono 6.6226 px/char at 11px ->
+   Space Mono 6.7320, +1.65% `[verified: run 2026-08-23 — real woff2, headless
+   Chrome]`. Anything modelling the mono advance is measured against the SHIPPED
+   face, never scaled — the treemap's fit ladder re-chooses per tile, so a scaled
    number is a different answer wearing the same units. */
 .num {
   font-family: var(--font-num);
@@ -542,8 +553,17 @@ input[type='checkbox']:checked::after {
    ⚠️ 11px SINCE THE TREEMAP REVISION, UP FROM 10. The spec's type scale has one
    meta row and it reads "11 caps +0.10em" — a single decision about a single
    role, so the size and the tracking move together or neither should have. At 10
-   with the system face's caps the 0.10em tracking this label now carries is not
-   enough to open the letterforms; 0.13em was tuned for Geist and Geist is gone.
+   with the system face's caps, 0.10em is not enough to open the letterforms.
+
+   ⚠️⚠️ AND THE SECOND HALF OF THAT SENTENCE HAS EXPIRED: IT READ "0.13em was
+   tuned for Geist and Geist is gone", AND GEIST IS BACK. User decision D1
+   (suite-style pass, 2026-08-23) returns the vendored face, which kills the
+   premise the 0.10em value rested on — so `--tracking-caps` goes back to the
+   0.13em it was tuned for, in the same commit as the face, per ruling P9. A
+   tracking value travels with the face it was tuned for; the two must never sit
+   one commit apart, in either direction. The SIZE does not move with it: 11px
+   was the spec's meta row and was never a claim about which face was shipping.
+   The value lives in tokens.css and is argued in full there.
 
    ⚠️ IT IS `--fs-caps` RATHER THAN `--fs-xs` SINCE THE STYLE-REFERENCE PASS, AND
    THE TWO HOLD THE SAME 11px. That is not a duplicate: the reference's ramp has

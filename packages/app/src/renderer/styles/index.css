@@ -11,14 +11,19 @@
  *                   registered before tokens.css names them and before any rule
  *                   uses them (a webfont referenced before its @font-face is a
  *                   silent fallback to system).
- *                   ⚠️ THAT LAYER IS NOW EMPTY. The treemap revision sets the
- *                   product in two system faces, so `fonts.css` declares nothing
- *                   and survives as a tombstone explaining where three families
- *                   went. Its slot is kept rather than removed: the four lines
- *                   below are asserted as an ordered list by the styles test,
- *                   and a phase that ever brings a brand face back finds the
- *                   link already in the chain and the argument against it
- *                   already written down.
+ *                   ⚠️ THAT LAYER WAS EMPTY FOR THE WHOLE TREEMAP BRANCH AND IS
+ *                   NOT ANY MORE. The revision set the product in two system
+ *                   faces and `fonts.css` survived as a tombstone; user decision
+ *                   D1 (suite-style pass, 2026-08-23) returns the three suite
+ *                   families and the four `@font-face` rules with them, so this
+ *                   layer does the job the ordering was written for again.
+ *                   ⚠️ AND THE SLOT BEING KEPT THROUGH THE EMPTY YEARS IS WHY
+ *                   THAT RETURN COST NOTHING HERE: the link was already in the
+ *                   chain, the four lines below were already pinned as an
+ *                   ordered list by the styles test, and the argument the
+ *                   tombstone made against the return was already written down
+ *                   where the phase reversing it would find it. It is answered
+ *                   in the header of `fonts.css` rather than deleted.
  *   1. tokens     — custom properties only; defines the vocabulary.
  *   2. base       — element defaults, the page skeleton, focus, primitives, and
  *                   the wholesale prefers-reduced-motion off-switch.

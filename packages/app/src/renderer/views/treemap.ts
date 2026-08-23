@@ -772,9 +772,27 @@ export const SELECTION_LITERAL = '#4FD1C5';
  * the app never uses, and `truncateToWidth`'s answers would have been computed
  * against the wrong glyph widths. Gotcha 12's shape with no colour in it. Both
  * are compared against `styles/tokens.css` as text in the suite.
+ *
+ * ⚠️ THEY NOW LEAD WITH A VENDORED FAMILY (suite-style pass, user decision D1),
+ * WHICH MAKES THE ENUMERATION TEST MORE LOAD-BEARING RATHER THAN LESS. The
+ * comparison is on the token's TEXT, so the quoting has to match tokens.css
+ * exactly — `'Geist'` and `'Space Mono'` keep their single quotes here, which is
+ * why both constants are double-quoted TS strings. A stack that merely resolves
+ * to the same face is not the same string and the pin will say so.
+ *
+ * ⚠️ AND THE FALLBACK IS A REAL PATH AGAIN, NOT A THEORETICAL ONE. When the two
+ * stacks were pure system stacks, a no-stylesheet render and a normal render
+ * measured the same glyphs. Now they do not: `--font-num` leads with Space Mono
+ * at 6.7320 px/char (11px) and its tail resolves to SF Mono at 6.6226, a 1.65%
+ * difference that the label ladder re-chooses against per tile. This constant is
+ * the stylesheet-failed case and it is CORRECT for that case — it is the stack
+ * the browser would use — but a measurement taken through it is not a
+ * measurement of the shipped app.
  */
-export const FALLBACK_FONT_UI = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
-export const FALLBACK_FONT_NUM = "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace";
+export const FALLBACK_FONT_UI =
+  "'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+export const FALLBACK_FONT_NUM =
+  "'Space Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace";
 
 /**
  * The Kind mode's fallback colours.
@@ -2074,11 +2092,26 @@ export function fitOrDrop(
  * │                                                                          │
  * │  `{n} items, none over {size}` is 26 to 28 characters, and the third      │
  * │  line is set in `--font-num` — MONOSPACE — at `LABEL_EXTRA_PX`, which     │
- * │  advances 6.6226 px per character `[verified: run 2026-08-18, Chrome,     │
- * │  the shipped `--font-num` stack]`. So the sentence needs 172 to 185px of  │
- * │  text width, which after `padForDepth` is a tile about 200px wide — and   │
- * │  `fitOrDrop` dropped it whole below that. MEASURED on the mock's own      │
- * │  layout, at three real map boxes and Detail 3:                            │
+ * │  advances 6.7320 px per character `[verified: run 2026-08-23, headless    │
+ * │  Chrome, the shipped `--font-num` stack — Space Mono, vendored]`. So the  │
+ * │  sentence needs 175 to 188.5px of text width, which after `padForDepth`   │
+ * │  is a tile about 205px wide — and `fitOrDrop` dropped it whole below      │
+ * │  that.                                                                    │
+ * │                                                                          │
+ * │  ⚠️ THE ADVANCE WAS 6.6226 UNTIL THE SUITE-STYLE PASS, when user decision │
+ * │  D1 replaced the `ui-monospace` stack's SF Mono with vendored Space Mono, │
+ * │  a constant 1.65% wider. The widths in this paragraph are RE-DERIVED at   │
+ * │  the new advance rather than scaled from the old ones — legitimate here   │
+ * │  only because both faces are fixed-advance, so a character count times an │
+ * │  advance IS the measurement.                                              │
+ * │                                                                          │
+ * │  ⚠️⚠️ THE CENSUS BELOW IS THE ONE THING THAT MAY NOT BE RE-DERIVED THAT   │
+ * │  WAY, AND IT IS STILL AT THE RETIRED FACE. A tile count is a discrete     │
+ * │  re-choice of the clause ladder per tile, not a width times a ratio, so   │
+ * │  scaling it would be a different measurement wearing the same units. The  │
+ * │  table stands as taken and the re-run is the suite-style pass's own       │
+ * │  (`renderer-treemap.test.ts` censuses). MEASURED on the mock's own        │
+ * │  layout, at three real map boxes and Detail 3, AT SF MONO 6.6226:         │
  * │                                                                          │
  * │      map box     tiles with a third line   drawn   DROPPED ON WIDTH       │
  * │      904 x 689             13                2          11               │
@@ -2097,11 +2130,13 @@ export function fitOrDrop(
  * │  ⚠️ AND THE FIX IS THE ONE `fitComposedName` ALREADY MADE FOR THE NAME    │
  * │  LINE: this is COMPOSED COPY, written by `lib/scan-copy.ts` for this      │
  * │  rectangle, so it can be asked for a SHORTER SPELLING instead of being    │
- * │  cut or dropped. `{n} items` is 8 to 11 characters — 53 to 73px — and     │
- * │  fits every one of the tiles above: the drop count goes 11 -> 1,          │
- * │  16 -> 1 and 32 -> 0 `[verified: run 2026-08-18]`. The one that stays     │
- * │  silent at the two smaller boxes is the HIDDEN tile, whose third line     │
- * │  (`{n} folders unreadable`) has no shorter spelling — see `labelExtra`.   │
+ * │  cut or dropped. `{n} items` is 8 to 11 characters — 54 to 74px at Space  │
+ * │  Mono's 6.7320, 53 to 73px at the SF Mono the census above was taken at,  │
+ * │  and it fits every one of those tiles either way: the drop count goes     │
+ * │  11 -> 1, 16 -> 1 and 32 -> 0 `[verified: run 2026-08-18]`. The one that  │
+ * │  stays silent at the two smaller boxes is the HIDDEN tile, whose third    │
+ * │  line (`{n} folders unreadable`) has no shorter spelling — see            │
+ * │  `labelExtra`.                                                            │
  * │                                                                          │
  * │  ⚠️ WHY THIS AND NOT `fitComposedName`. That function's last rung         │
  * │  TRUNCATES, because a tile with no name at all has nothing to say. The    │

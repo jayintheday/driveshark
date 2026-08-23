@@ -1565,29 +1565,50 @@ describe('the numeric voice is monospace and tabular, everywhere it is used', ()
     }
   });
 
-  it('the two faces are system stacks, with no webfont family left to load', () => {
-    // The treemap revision retired three self-hosted woff2 families for two
-    // system faces. The offline argument did not lose — it won harder: zero
-    // files beats four same-origin ones on the only measure that mattered, which
-    // is that a font must never be the one thing in the product that can fail.
+  it('the three suite voices are declared, each with its system tail intact', () => {
+    // ⚠️ INVERTED BY THE SUITE-STYLE PASS (2026-08-23, decision D1), AND THE
+    // DEFENCE DID NOT CHANGE HANDS. The treemap revision retired the three
+    // self-hosted families because a font must never be the one thing in the
+    // product that can fail; the suite restyle brings them back with that
+    // argument intact — every stack keeps its full system tail one comma away,
+    // and `font-display: swap` in fonts.css means every failure mode degrades
+    // to exactly the two system faces the tombstone shipped. What this clause
+    // now pins is that the tails are REALLY there: a tidy-up that trims
+    // "redundant" fallbacks from a stack is the edit that turns a missing
+    // woff2 from invisible into a Times New Roman window.
     const dark = new Map(
       tokenRules
         .filter((rule) => rule.selector === ':root' && rule.within.length === 0)
         .flatMap((rule) => rule.declarations)
         .map((d) => [d.prop, d.value.trim()] as const),
     );
+    expect(dark.get('--font-ui')).toMatch(/^'Geist',/);
     expect(dark.get('--font-ui')).toContain('-apple-system');
+    expect(dark.get('--font-num')).toMatch(/^'Space Mono',/);
     expect(dark.get('--font-num')).toContain('ui-monospace');
     expect(dark.get('--font-num')).toContain('monospace');
-    // The display ROLE survives as size/weight/tracking; the display FACE does
-    // not. An alias rather than a second stack, so the two cannot drift.
-    expect(dark.get('--font-display')).toBe('var(--font-ui)');
-    // And no retired family may be named anywhere in the cascade.
-    for (const sheet of ['tokens.css', 'base.css', 'components.css', 'fonts.css', 'index.css']) {
+    // The display FACE is back and is no longer an alias: Fredoka, the
+    // suite-majority display voice (Cast Gorilla and StreamMagpie both carry
+    // it), chosen over a DriveShark-specific face by user decision.
+    expect(dark.get('--font-display')).toMatch(/^'Fredoka',/);
+    expect(dark.get('--font-display')).toContain('sans-serif');
+    // And a family is named ONLY where families belong — the stacks in
+    // tokens.css and the @font-face rules in fonts.css. A family name in
+    // base.css or components.css would be a raw font literal: the same bug as
+    // a raw colour, in the one namespace the literal ban's regex cannot see.
+    for (const sheet of ['base.css', 'components.css', 'index.css']) {
       const text = stripComments(read(sheet));
       for (const family of ['Fredoka', 'Geist', 'Space Mono']) {
-        expect(text, `${sheet} still names ${family}`).not.toContain(family);
+        expect(text, `${sheet} names ${family} outside the token and fonts files`).not.toContain(
+          family,
+        );
       }
+    }
+    for (const family of ['Fredoka', 'Geist', 'Space Mono']) {
+      expect(
+        stripComments(read('fonts.css')),
+        `fonts.css does not declare ${family}`,
+      ).toContain(family);
     }
   });
 });
@@ -3586,31 +3607,39 @@ describe('the parser found what it was pointed at', () => {
     expect(contrast.length).toBeGreaterThan(0);
   });
 
-  it('the fonts sheet is empty, and the whole cascade loads nothing over a wire', () => {
-    // ⚠️ THIS CLAUSE WAS INVERTED BY THE TREEMAP REVISION AND IT IS STILL THE
-    // SAME TEST. It used to assert that three families had `@font-face` rules
-    // and four same-origin woff2 sources; the revision sets the product in two
-    // system faces, so what it now asserts is that NOTHING is declared and
-    // nothing is fetched. The thing being defended never changed: this app has
-    // no network dependency of any kind, and a font must not become the first
-    // one.
-    //
-    // fonts.css survives as a tombstone rather than being deleted, because
-    // `index.css` imports it first and that order is a cascade decision the
-    // clause below pins — and because the argument against bringing a brand face
-    // back is worth more written down than remembered.
+  it('the fonts sheet declares exactly the four vendored faces, and the whole cascade loads nothing over a wire', () => {
+    // ⚠️ THIS CLAUSE HAS NOW BEEN INVERTED TWICE, AND IT IS STILL THE SAME
+    // TEST. It began by asserting three families and four same-origin woff2
+    // sources; the treemap revision emptied it (two system faces, nothing
+    // declared); the suite-style pass (2026-08-23, decision D1 in
+    // `docs/briefs/suite-style-context.md`) brought the faces back and this
+    // clause returned to its original shape. The thing being defended never
+    // changed through either inversion: this app has no network dependency of
+    // any kind, and a font must not become the first one. fonts.css's header
+    // carries the recorded answer to the tombstone it replaced.
     const fonts = stripComments(read('fonts.css'));
-    expect(fonts.trim(), 'fonts.css declares something again — read its header first').toBe('');
+    const faces = fonts.match(/@font-face/g) ?? [];
+    expect(faces.length, 'fonts.css declares the four faces (Fredoka, Geist, Space Mono 400/700)').toBe(4);
+    const srcs = [...fonts.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+    expect(srcs.length, 'every @font-face carries exactly one src url').toBe(4);
+    for (const src of srcs) {
+      expect(src, `${src} is not a relative same-origin woff2`).toMatch(
+        /^\.\.\/assets\/fonts\/[\w-]+\.woff2$/,
+      );
+    }
 
-    // The stronger half, and it is a scan of the WHOLE cascade rather than of
-    // one file: no sheet may reach off the machine for anything. A `@font-face`
-    // or a remote `url()` anywhere would be the same failure by a different
-    // route, and it would arrive in whichever file somebody happened to be
-    // editing rather than in the one named after fonts.
+    // The stronger half, unchanged by both inversions: no sheet may reach off
+    // the machine for anything, and a font FILE may be referenced only by the
+    // file named after fonts — a `@font-face` or a woff2 path in any other
+    // sheet would be the same failure by a different route, arriving in
+    // whichever file somebody happened to be editing.
     for (const sheet of ['fonts.css', 'tokens.css', 'base.css', 'components.css', 'index.css']) {
       const text = stripComments(read(sheet));
-      expect(text, `${sheet} declares an @font-face`).not.toContain('@font-face');
       expect(text, `${sheet} fetches something remote`).not.toMatch(/url\(\s*['"]?(https?:)?\/\//);
+    }
+    for (const sheet of ['tokens.css', 'base.css', 'components.css', 'index.css']) {
+      const text = stripComments(read(sheet));
+      expect(text, `${sheet} declares an @font-face`).not.toContain('@font-face');
       expect(text, `${sheet} references a font file`).not.toMatch(/\.(woff2?|ttf|otf|eot)\b/);
     }
   });

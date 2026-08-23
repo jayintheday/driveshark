@@ -1,52 +1,114 @@
 /**
- * fonts.css — DELIBERATELY EMPTY. There are no webfonts any more.
+ * fonts.css — the three self-hosted webfonts. Fredoka, Geist, Space Mono.
  *
- * ⚠️ THIS FILE IS A TOMBSTONE AND IT IS KEPT ON PURPOSE. It used to declare four
- * `@font-face` rules for three self-hosted families — Fredoka (display), Geist
- * (UI) and Space Mono (numerics), copied byte-for-byte from Cast Gorilla, all
- * OFL, all vendored under `../assets/fonts/` and served same-origin because the
- * CSP (`default-src 'self'`) forbids remote fonts.
- *
- * The treemap revision (branch `redesign/treemap`,
- * `docs/briefs/treemap-context.md` §Tokens) sets the whole product in TWO SYSTEM
- * FACES: `-apple-system` for UI, `ui-monospace` for every number. So there is
- * nothing left to declare, and the token group in tokens.css now names the
- * stacks directly.
+ * The CSP (`default-src 'self'`) forbids remote fonts, so every family is
+ * vendored as a woff2 under `../assets/fonts/` and served same-origin. This file
+ * is imported FIRST by `index.css` so the `@font-face` rules are registered
+ * before tokens.css names the families and before any rule uses
+ * `--font-display` / `--font-ui` / `--font-num`.
  *
  * ---------------------------------------------------------------------------
- * WHY THE FILE STILL EXISTS RATHER THAN BEING DELETED
+ * ⚠️⚠️ THIS FILE WAS A TOMBSTONE AND THIS HEADER IS THE ANSWER TO IT
  * ---------------------------------------------------------------------------
- *   1. `index.css` imports it FIRST, and that import order is a cascade decision
- *      the styles test pins. Removing a link from the chain to save four lines
- *      is a bigger edit than keeping them.
- *   2. THE ARGUMENT IS WORTH MORE THAN THE RULES WERE. The original file's case
- *      was that a font must never be the one thing in a product that can fail
- *      because somebody's wifi is down — in a utility people open precisely when
- *      something is already wrong. That case did not lose; it won harder. Zero
- *      files beats four same-origin files on exactly that measure: nothing to
- *      hash, nothing to rebase under Vite's `base: './'`, no swap on a `file://`
- *      first paint, and no corrupt-install fallback state to design around.
- *      A future phase that wants a brand face back has to answer this paragraph.
+ * Between the treemap revision and the suite-style pass this file declared
+ * NOTHING. It carried an argument instead, and the argument's closing line was
+ * that a future phase wanting a brand face back had to answer its paragraph.
+ * User decision D1 (2026-08-23, `docs/briefs/suite-style-context.md`) reverses
+ * the cut, so the paragraph is answered here rather than deleted:
  *
- * ⚠️ `../assets/fonts/` NO LONGER EXISTS. The cut deleted the four `.woff2`
- * files — Vite only emits assets something imports, so they never cost anything
- * in the bundle, but they were dead weight in the repository — and then the
- * three `OFL-*.txt` licence texts beside them, which took the directory with
- * them.
+ *   THE TOMBSTONE'S ARGUMENT WAS RELIABILITY — a font must never fail because
+ *   the network did, in a utility people open precisely when something is
+ *   already wrong. Vendored same-origin files preserve that entirely. What zero
+ *   files beat four files on is narrower than the tombstone's sentence implied:
+ *   hashing, `base: './'` rebasing, the `file://` first-paint swap, and the
+ *   corrupt-install state. Those four are re-accepted as the price of suite
+ *   identity — DriveShark is one of four apps and this is the strongest thing
+ *   they share — and `font-display: swap` makes every one of them degrade to
+ *   exactly the state the tombstone shipped: the system faces. THE TOMBSTONE'S
+ *   DESIGN IS NOW THIS FILE'S FALLBACK BEHAVIOUR.
  *
- * ⚠️ THE LICENCE FILES WENT WITH A COPY CHANGE RATHER THAN INSTEAD OF ONE, and
- * that ordering is the whole compliance argument. `views/about.ts` credited
- * Fredoka, Geist and Space Mono under the SIL Open Font License; that licence
- * requires itself to travel with the files it covers, so deleting the texts
- * while still naming the faces would have moved the app from "credits three
- * faces it does not use" to "claims a licence it does not carry". The credit
- * was rewritten to say the product uses the system's own faces — orchestrator
- * ruling, recorded in the commit — and only then did the texts go.
+ * That is a reversal of the DECISION and not of the REASONING, which is why the
+ * system tails in tokens.css are load-bearing rather than decorative: each stack
+ * keeps its full system fallback one comma away, and `renderer-styles.test.ts`
+ * pins that the tails are really there. A tidy-up trimming "redundant" fallbacks
+ * from a stack is the edit that turns a missing woff2 from invisible into a
+ * Times New Roman window.
  *
- * What is NOT lost, because it never lived here: `font-variant-numeric:
- * tabular-nums` on every numeric class. `ui-monospace` is monospaced, so the
- * glyph widths agree either way, but the `.num` primitive in base.css states it
- * anyway for the reason it always did — the inspector re-renders under a moving
- * cursor, and a number that is only changing its VALUE must not also change its
- * POSITION.
+ * The tombstone's full text is not summarised here — it survives in git history
+ * (this file, `main` @ `3626b52` and back through the treemap revision that
+ * wrote it) and its case is restated in the suite-style brief. Read it before
+ * proposing the cut a third time; it lost on identity, not on engineering.
+ *
+ * ---------------------------------------------------------------------------
+ * LICENCE — THE TEXTS TRAVEL WITH THE FILES, AND THAT ORDERING IS THE WHOLE
+ * COMPLIANCE ARGUMENT
+ * ---------------------------------------------------------------------------
+ * All three families are SIL Open Font License 1.1, which requires the licence
+ * to travel with the software it covers. So `../assets/fonts/` holds the three
+ * texts beside the four woff2 — `OFL-fredoka.txt`, `OFL-geist.txt`,
+ * `OFL-space-mono.txt`, each verbatim from upstream WITH that font's own
+ * copyright notice line, because generic OFL text without the per-font notice
+ * is not compliance.
+ *
+ * ⚠️ THE CREDIT AND THE TEXTS MOVE TOGETHER, IN THAT ORDER, AND THE CUT PROVED
+ * WHY. When the fonts were removed the licence texts were deleted only AFTER
+ * `views/about.ts` stopped naming the faces — because deleting them first would
+ * have moved the app from "credits three faces it does not use" to "claims a
+ * licence it does not carry". The return runs the same rule backwards: the
+ * texts land in the SAME commit as the About credit that names them, never
+ * after it. `renderer-fda-copy.test.ts` pins the credit's half.
+ *
+ * ---------------------------------------------------------------------------
+ * MECHANICS
+ * ---------------------------------------------------------------------------
+ * Fredoka and Geist ship as VARIABLE fonts: one woff2 covers the whole weight
+ * axis, declared with a `font-weight` RANGE so the browser interpolates 400–700
+ * from a single file. Space Mono is not variable, so it ships as two static
+ * files (400 / 700).
+ *
+ * Paths are relative to THIS file (`styles/`), so `../assets/fonts/…` climbs one
+ * level to `renderer/` and back down into `assets/fonts/`. Vite rebases and
+ * hashes them at build time under `base: './'`.
+ *
+ * Fetched from Google Fonts (latin subset), all OFL and embeddable:
+ * Fredoka v17, Geist v5, Space Mono v17 — byte-identical to Cast Gorilla's,
+ * verified by sha256 at the copy, so the suite renders one typeface and not
+ * three near-misses.
  */
+
+/* Fredoka — display / friendly. Variable, wght 400–700. */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/fredoka-variable.woff2') format('woff2');
+}
+
+/* Geist — all UI text. Variable, wght 400–700. */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/geist-variable.woff2') format('woff2');
+}
+
+/* Space Mono — the technical voice: every byte count, percentage, item count,
+   path and tile size line. Static 400 + 700, so it is two files rather than a
+   range. */
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/space-mono-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/space-mono-700.woff2') format('woff2');
+}

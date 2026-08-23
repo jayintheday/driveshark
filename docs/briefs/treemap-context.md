@@ -115,10 +115,17 @@ hierarchy, clicking a tile makes it the new root.
   `--surface-2`/`--surface-1` by construction and moved with them; the edge
   is the warm mirror +3 L*. Previously `#191B21`/`#141519` + `#4A4D57`.
   Accent, selection, destructive and both inks are unchanged.)*
-- Type: UI face = system (`-apple-system`, SF Pro); numeric face = monospace
-  system (`ui-monospace`, SF Mono) for every size, count, path, %, timestamp.
-  Sizes always "12.4 GB" — one decimal, space before unit, never bytes
-  (the existing `formatBytes` already does this).
+- Type: UI face = Geist; numeric face = Space Mono for every size, count,
+  path, %, timestamp; display face = Fredoka for the big moments. All three
+  vendored same-origin woff2 with full system tails (`-apple-system` /
+  `ui-monospace`), `font-display: swap`. Sizes always "12.4 GB" — one
+  decimal, space before unit, never bytes (the existing `formatBytes`
+  already does this).
+  *(Amended 2026-08-23, suite-style pass, decision D1 — the treemap
+  revision's two system faces become the fallback tails rather than the
+  faces; `fonts.css` carries the recorded answer to the tombstone.
+  Previously: UI = system `-apple-system`/SF Pro, numeric = `ui-monospace`/
+  SF Mono.)*
 - Contrast rule: tile label white at ≥60% alpha over depth 1–3 fills, `#1B1330`
   over depth-4 fills — computed per fill, never hard-coded.
 

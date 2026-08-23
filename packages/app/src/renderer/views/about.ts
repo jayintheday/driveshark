@@ -67,15 +67,29 @@ export interface AboutFacts {
  * such tools do; nothing was copied. A vaguer sentence would be a weaker claim
  * dressed as a stronger one.
  *
- * ⚠️ AND THE FONT LINE CREDITS NOBODY, WHICH IS THE HONEST FORM RATHER THAN A
- * SHORTENED ONE. It used to name Fredoka, Geist and Space Mono under the SIL
- * Open Font License — an obligation rather than a courtesy, because that licence
- * requires itself to travel with the files. The treemap revision set the whole
- * product in the system's own faces, the cut deleted the four woff2 files, and
- * a credit for typefaces the app does not use is a false statement dressed as
- * diligence. There is nothing to licence now, so the line says that instead.
- * (Orchestrator ruling during the cut, which is why user-facing copy changed in
- * a refactor phase.)
+ * ⚠️ AND THE FONT LINE NAMES THREE FACES AGAIN, WHICH IS AN OBLIGATION RATHER
+ * THAN A COURTESY. Fredoka, Geist and Space Mono are vendored under the SIL Open
+ * Font License, and that licence requires itself to travel with the files it
+ * covers — so the three `OFL-*.txt` texts sit beside the four woff2 in
+ * `renderer/assets/fonts/`, and this sentence is the half of the obligation a
+ * user can actually see.
+ *
+ * ⚠️⚠️ THE CREDIT AND THE LICENCE TEXTS MOVE IN ONE COMMIT, IN THAT ORDER, AND
+ * THIS LINE HAS NOW BEEN WRITTEN THREE TIMES BECAUSE OF IT. It named the three
+ * faces originally. The treemap revision set the product in the system's own
+ * faces and deleted the woff2, at which point a credit for typefaces the app
+ * does not use would have been a false statement dressed as diligence — so the
+ * line was rewritten FIRST and only then were the licence texts deleted, because
+ * the other order would have moved the app from "credits three faces it does not
+ * use" to "claims a licence it does not carry". User decision D1 (suite-style
+ * pass, 2026-08-23) returns the faces and this runs the same rule backwards: the
+ * texts land in the same commit as this sentence, never after it.
+ *
+ * The system tails stay in the sentence deliberately. They are not hedging — the
+ * stacks in `tokens.css` really do fall back to the system faces, `fonts.css`
+ * sets `font-display: swap` so they really are what renders if a woff2 never
+ * arrives, and a credit that implied the three faces were the only possibility
+ * would overstate what the app ships.
  */
 export const ABOUT_COPY = {
   /** The wordmark. A name, set in the display face — never an image. */
@@ -109,7 +123,7 @@ export const ABOUT_COPY = {
   nonAffiliation:
     'DriveShark is not affiliated with, endorsed by, or connected to any other disk utility or the people who make one.',
   fonts:
-    'Set in the system\'s own typefaces. DriveShark ships no fonts of its own, so there is nothing here to license and nobody to credit.',
+    'Set in Fredoka, Geist and Space Mono, used under the SIL Open Font License; the licence texts ship beside the font files. If one does not load, the system\'s own faces take over.',
   close: 'Close',
 } as const;
 
