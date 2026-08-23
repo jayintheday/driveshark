@@ -101,8 +101,9 @@ mac:
   #
   # The art is the real DriveShark mascot, composited onto the brand-gradient
   # rounded-square tile (violet #8B6FF0 to teal #4FD1C5 — the accent gradient),
-  # exported at all ten sizes with sips + iconutil. It landed 2026-08-21 and
-  # retired the generated geometric placeholder that shipped before it.
+  # with a soft drop shadow and top sheen added for depth, exported at all ten
+  # sizes with sips + iconutil. Refreshed 2026-08-23 (kept the same brand
+  # gradient and mascot; the 2026-08-21 version was missing the drop shadow).
   #
   # ⚠️ IT IS A COMMITTED ARTEFACT, NOT A BUILD PRODUCT. Nothing in this tree
   # regenerates it and no script should: new art replaces this file wholesale.
