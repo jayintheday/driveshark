@@ -267,10 +267,10 @@
 
      `--surface-0` is the window body; things ON it use 1/2; `--surface-3` floats
      (popover, toast, menu). */
-  --surface-0: #08090b; /* app bg — the window body, and every chrome strip */
-  --surface-1: #141519; /* raised cards, volume rows */
-  --surface-2: #191b21; /* controls, selects, chips, row hover */
-  --surface-3: #1e2129; /* floating: popover, toast, menu. DERIVED — the spec
+  --surface-0: #1a1714; /* app bg — the window body, and every chrome strip */
+  --surface-1: #201d18; /* raised cards, volume rows */
+  --surface-2: #262219; /* controls, selects, chips, row hover */
+  --surface-3: #2c2820; /* floating: popover, toast, menu. DERIVED — the spec
                            stops at four surfaces and this continues its step
                            (+5/+6/+8 per channel), because a menu still has to
                            sit over a raised card. */
@@ -289,7 +289,7 @@
 
      Do not "restore" the old direction. The argument for it was about a wheel
      with air around it, and there is no air in a treemap. */
-  --surface-chart: #0e0f13;
+  --surface-chart: #1d1a16;
 
   /* THE CHROME SURFACES ARE THE WINDOW BODY, AND THE HAIRLINE IS WHAT SEPARATES
      THEM. Three aliases rather than three values: under the old ramp the rails
@@ -322,8 +322,8 @@
      No `--hairline` alias is minted alongside them: `--line-faint` is already
      that value and already means it, and two names for one decision is how a
      token file starts lying. */
-  --chip-bg: rgb(231 232 236 / 0.07);
-  --chip-bg-hover: rgb(231 232 236 / 0.12);
+  --chip-bg: rgb(243 239 231 / 0.07);
+  --chip-bg-hover: rgb(243 239 231 / 0.12);
 
   /* ---- lines --------------------------------------------------------------
      ⚠️ OPAQUE NOW, NOT TRANSLUCENT CREAM, AND THAT IS A CONSEQUENCE OF THE
@@ -351,9 +351,9 @@
      `--line-strong` is DERIVED — the spec names two borders and this app has
      three strengths; it continues the pair's step so a control's border still
      survives against `--surface-2`. */
-  --line-faint: #1c1e24;
-  --line: #23252c;
-  --line-strong: #2e3138;
+  --line-faint: #322e25;
+  --line: #353128;
+  --line-strong: #3c382f;
 
   /* ---- text ---------------------------------------------------------------
      A near-neutral ramp, five steps, from the spec's four plus one derived tail.
@@ -384,11 +384,11 @@
      within a rounding of the 3.2:1 the old faint step carried, so the role it
      dresses — 10px uppercase labels that are never the only statement of
      anything — is unchanged. */
-  --text: #e7e8ec;
-  --text-2: #a0a3ad;
-  --text-dim: #8b8e99;
-  --text-muted: #6f727c;
-  --text-faint: #5d606a;
+  --text: #f3efe7;
+  --text-2: #e8e2d6;
+  --text-dim: #c9c2b4;
+  --text-muted: #9c958a;
+  --text-faint: #6e675c;
 
   /* The ink on an accent fill. A near-black carrying the accent's own violet
      cast rather than a neutral one — a neutral near-black on a violet fill reads
@@ -1336,7 +1336,7 @@
      small loss. Named so the next pass does not read the flat gap as a defect.
 
      What did NOT move: `--tm-kind-base`, the ground these composite over. */
-  --tm-kind-base: #262932;
+  --tm-kind-base: #2e2820;
 
   /* ⚠️⚠️ THIS TOKEN CARRIES NUDGE 1 OF 2 (ruling 8), AND IT ARRIVED HERE BY
      FOLLOWING ITS VALUE THROUGH TWO PASSES RATHER THAN BY BEING WRITTEN HERE.
@@ -1516,7 +1516,7 @@
      of it moved — which is the discipline, not the arithmetic. THE RAISED PAIR
      TRACKS THE RESTING PAIR TO WITHIN 0.08 THROUGH FOUR REVALUATIONS, which is
      the whole point of deriving both ends by the same lift. */
-  --tm-kind-other: #3f444f;
+  --tm-kind-other: #494339;
 
   /* THE WELL'S GROUND, AS A VALUE THE VIEW CAN READ.
 
@@ -1713,7 +1713,7 @@
      treemap: every pixel of the canvas is a file or a folder, and what the
      sunburst drew as an inert floor is now simply the volume's own capacity
      bar in the chrome. */
-  --tm-smaller: #71737b;
+  --tm-smaller: #78726b;
 
   /* THE PROPORTIONAL BAR BEHIND A RAIL ROW'S NAME — `.inspector__bar`. The view
      writes the WIDTH (a share of the subject) and the TINT (the row's branch
@@ -1792,9 +1792,9 @@
      it however the palette is retuned. `--tm-hatch-edge` at 2.27:1 on the canvas
      [verified: run] is what makes the tile's outline findable when the fill is
      nearly the ground. */
-  --tm-hatch-a: #191b21;
-  --tm-hatch-b: #141519;
-  --tm-hatch-edge: #4a4d57;
+  --tm-hatch-a: #262219;
+  --tm-hatch-b: #201d18;
+  --tm-hatch-edge: #5a534a;
 
   /* The hatch's own geometry: stripe width and the gap between stripes, drawn at
      135° into an offscreen tile whose side is `(w + gap) × √2` so the pattern
@@ -2987,7 +2987,7 @@
      The colour is the window's own ground at 62%, so the scrim reads as the app
      receding rather than as a grey sheet laid over it. */
   --sheet-w: 520px;
-  --scrim: rgb(8 9 11 / 0.62);
+  --scrim: rgb(26 23 20 / 0.62);
   --scrim-blur: 6px;
 
   /* The feedback stack — banners, toasts and the refusal — as a fixed overlay
@@ -3079,8 +3079,8 @@
      The branch fills are NOT raised: a fill's colour is its branch, and retuning
      it for contrast would make a tile lie about which branch it belongs to — the
      same refusal the ramp geometry gets one group up, one channel over. */
-  --tm-smaller-contrast: #9fa2aa;
-  --tm-hatch-edge-contrast: #6b6f7b;
+  --tm-smaller-contrast: #a7a099;
+  --tm-hatch-edge-contrast: #877f76;
 
   /* ⚠️ THIS TOKEN EXISTS BECAUSE THE PAIR ABOVE IT NEARLY COLLAPSED, AND THE
      NEAR-MISS IS THE REASON TO KEEP IT. When the calm pass lifted
@@ -3131,7 +3131,7 @@
      around a hatched fill they never abut). The style-reference pass's lift
      doubled it anyway. 5.34:1 on the canvas, up from 4.46:1
      [verified: run 2026-08-17]. */
-  --tm-kind-other-contrast: #838794;
+  --tm-kind-other-contrast: #756e63;
 
   /* THE IN-ROW PROGRESS FRACTION, 0..1, SET BY JAVASCRIPT. Declared here with a
      default of 0 for the same reason BooksyBear declares a default fallback hue:
@@ -3182,11 +3182,11 @@
      canvas a light UA palette while every surface below stayed near-black. */
   color-scheme: dark;
 
-  --surface-0: #08090b;
-  --surface-1: #141519;
-  --surface-2: #191b21;
-  --surface-3: #1e2129;
-  --surface-chart: #0e0f13;
+  --surface-0: #1a1714;
+  --surface-1: #201d18;
+  --surface-2: #262219;
+  --surface-3: #2c2820;
+  --surface-chart: #1d1a16;
 
   /* `--surface-chrome`, `--surface-inspector` and `--surface-collector` are
      ABSENT on purpose: in the dark block they are aliases of `--surface-0`,
@@ -3196,18 +3196,18 @@
   --wash-hover: rgb(255 255 255 / 0.06);
   --wash-active: rgb(255 255 255 / 0.11);
 
-  --chip-bg: rgb(231 232 236 / 0.07);
-  --chip-bg-hover: rgb(231 232 236 / 0.12);
+  --chip-bg: rgb(243 239 231 / 0.07);
+  --chip-bg-hover: rgb(243 239 231 / 0.12);
 
-  --line-faint: #1c1e24;
-  --line: #23252c;
-  --line-strong: #2e3138;
+  --line-faint: #322e25;
+  --line: #353128;
+  --line-strong: #3c382f;
 
-  --text: #e7e8ec;
-  --text-2: #a0a3ad;
-  --text-dim: #8b8e99;
-  --text-muted: #6f727c;
-  --text-faint: #5d606a;
+  --text: #f3efe7;
+  --text-2: #e8e2d6;
+  --text-dim: #c9c2b4;
+  --text-muted: #9c958a;
+  --text-faint: #6e675c;
   --text-on-accent: #0b0a14;
   --text-on-selection: #04241f;
 
@@ -3224,7 +3224,7 @@
   --focus: #f7eedd;
   --focus-soft: rgb(247 238 221 / 0.16);
 
-  --scrim: rgb(8 9 11 / 0.62);
+  --scrim: rgb(26 23 20 / 0.62);
 
   --ok: #5fbf6a;
   --warn: #eab04c;
@@ -3273,10 +3273,10 @@
      without being restated — and restating them is the one edit that could turn
      a bridge into a second definition that no longer tracks its role. */
 
-  --tm-smaller: #71737b;
-  --tm-hatch-a: #191b21;
-  --tm-hatch-b: #141519;
-  --tm-hatch-edge: #4a4d57;
+  --tm-smaller: #78726b;
+  --tm-hatch-a: #262219;
+  --tm-hatch-b: #201d18;
+  --tm-hatch-edge: #5a534a;
   --tm-label-dark: #1b1330;
 
   /* The Kind mode's six, and the ground they composite over. `--tm-canvas` is
@@ -3286,23 +3286,23 @@
      restated — it stopped being `--tm-canvas` on the calm pass, and a block that
      kept treating it as one would leave the light theme compositing Kind fills
      over a ground that no longer exists. */
-  --tm-kind-base: #262932;
+  --tm-kind-base: #2e2820;
   --tm-kind-media: #6b4fc4;
   --tm-kind-archive: #a85c78;
   --tm-kind-code: #2f7f78;
   --tm-kind-cache: #8f6428;
   --tm-kind-document: #55692f;
-  --tm-kind-other: #3f444f;
+  --tm-kind-other: #494339;
 
   /* The increased-contrast palette pairs too, for the same reason everything
      else here does: an accessibility palette that only existed in one theme
      would be the retrofit this whole block exists to prevent. */
-  --line-faint-contrast: rgb(231 232 236 / 0.16);
-  --line-contrast: rgb(231 232 236 / 0.22);
-  --line-strong-contrast: rgb(231 232 236 / 0.34);
-  --tm-smaller-contrast: #9fa2aa;
-  --tm-hatch-edge-contrast: #6b6f7b;
-  --tm-kind-other-contrast: #838794;
+  --line-faint-contrast: rgb(240 235 225 / 0.12);
+  --line-contrast: rgb(240 235 225 / 0.16);
+  --line-strong-contrast: rgb(240 235 225 / 0.24);
+  --tm-smaller-contrast: #a7a099;
+  --tm-hatch-edge-contrast: #877f76;
+  --tm-kind-other-contrast: #756e63;
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
   --shadow-2: 0 6px 20px rgb(0 0 0 / 0.5);

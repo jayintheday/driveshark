@@ -745,7 +745,7 @@ const FALLBACK_BRANCH: readonly BranchFill[] = [
 ];
 
 /** `--tm-smaller`'s value: the grey the fold tint is made of. */
-export const FALLBACK_SMALLER = '#71737B';
+export const FALLBACK_SMALLER = '#78726B';
 /** `--tm-tile-edge`'s value. The house spelling, not `rgba()`. */
 export const FALLBACK_TILE_EDGE = 'rgb(255 255 255 / 0.12)';
 /** `--tm-tile-edge-w`'s value, in px. */
@@ -838,7 +838,7 @@ export const FALLBACK_KIND: Readonly<Record<string, string>> = {
   // composited forms sit ΔE 4.42 apart, which is the narrowest of the six and is
   // recorded at `--tm-kind-other` in `tokens.css` rather than left to be found.
   // Copied from the token, like the five above it.
-  other: '#3F444F',
+  other: '#494339',
 };
 
 /**
@@ -851,7 +851,7 @@ export const FALLBACK_KIND: Readonly<Record<string, string>> = {
  * the styles layer ships differs from this one, the test goes red HERE rather
  * than the two drifting apart in silence for another branch (Gotcha 12).
  */
-export const FALLBACK_KIND_BASE = '#262932';
+export const FALLBACK_KIND_BASE = '#2E2820';
 
 /**
  * The selection chip's geometry when the tokens cannot be read.
@@ -964,23 +964,23 @@ export function readTreemapPalette(read: TokenReader): TreemapPalette {
     foldDot: read('--tm-fold-dot').trim() || FALLBACK_FOLD_DOT,
     foldDotGap: cssNumber(read('--tm-fold-dot-gap'), FALLBACK_FOLD_DOT_GAP, 'px'),
     kind,
-    surface: read('--tm-canvas').trim() || '#0E0F13',
+    surface: read('--tm-canvas').trim() || '#1D1A16',
     kindBase: read('--tm-kind-base').trim() || FALLBACK_KIND_BASE,
     hatch: {
-      line: read('--tm-hatch-a').trim() || '#191B21',
-      ground: read('--tm-hatch-b').trim() || '#141519',
+      line: read('--tm-hatch-a').trim() || '#262219',
+      ground: read('--tm-hatch-b').trim() || '#201D18',
       // 6 and 6 since the style-reference pass: at a 6px gap a 2px line is a
       // third of the period, which at a distance averages into a flat grey —
       // and a flat grey is the one thing the hatch exists not to be.
       width: cssNumber(read('--tm-hatch-w'), 6, 'px'),
       gap: cssNumber(read('--tm-hatch-gap'), 6, 'px'),
     },
-    hatchEdge: read('--tm-hatch-edge').trim() || '#4A4D57',
+    hatchEdge: read('--tm-hatch-edge').trim() || '#5A534A',
     // ⚠️ NEUTRAL, NOT THE ACCENT, AND THAT IS RULING 8 RATHER THAN A CHOICE.
     // The firewall: no tile fill is ever the accent or the selection colour,
     // and hover and selection land on tiles as EDGES. `--tm-hover-edge` is one
     // of the two sanctioned crossings and it resolves the primary text colour.
-    hoverEdge: read('--tm-hover-edge').trim() || '#E7E8EC',
+    hoverEdge: read('--tm-hover-edge').trim() || '#F3EFE7',
     hoverEdgeWidth: cssNumber(read('--tm-hover-edge-w'), 2, 'px'),
     selectEdge,
     selectEdgeWidth: cssNumber(read('--tm-select-edge-w'), 2, 'px'),

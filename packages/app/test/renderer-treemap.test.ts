@@ -1044,7 +1044,7 @@ describe('the Kind fallbacks copy the SHIPPED tokens', () => {
     // A regex that silently matched nothing would make every assertion below
     // vacuous, which is the failure mode a source-text test has and a unit test
     // does not.
-    expect(tokenValue('--tm-smaller')).toBe('#71737b');
+    expect(tokenValue('--tm-smaller')).toBe('#78726b');
     expect(tokenValue('--tm-branch-0')).toBe('#4c3a9e');
     expect(tokenValue('--tm-not-a-token')).toBeNull();
   });
@@ -1221,8 +1221,8 @@ describe('EVERY fallback in views/treemap.ts is pinned to its token', () => {
     // a resolver that quietly returned the alias text would make them all fail
     // in a way that reads like a drift.
     expect(tokenValue('--tm-canvas')).toBe('var(--surface-chart)');
-    expect(resolvedTokenValue('--tm-canvas')).toBe('#0e0f13');
-    expect(resolvedTokenValue('--tm-hover-edge')).toBe('#e7e8ec');
+    expect(resolvedTokenValue('--tm-canvas')).toBe('#1d1a16');
+    expect(resolvedTokenValue('--tm-hover-edge')).toBe('#f3efe7');
     expect(resolvedTokenValue('--tm-select-edge')).toBe('#4fd1c5');
   });
 
@@ -1970,7 +1970,7 @@ describe.each([
     expect(relativeLuminance(palette.surface)).not.toBeNull();
     // Both palettes must be measuring the SAME canvas, or one of the two rules
     // being checked below is a rule about a colour that does not ship.
-    expect(palette.surface.toLowerCase()).toBe('#0e0f13');
+    expect(palette.surface.toLowerCase()).toBe('#1d1a16');
   });
 
   it('is looking at every fill it claims to be looking at', () => {
@@ -2042,11 +2042,11 @@ describe.each([
 
     const darkest = folds[0];
     expect(darkest?.what).toBe('fold inside Kind other @ share 1');
-    expect(darkest?.hex).toBe('#24272e');
+    expect(darkest?.hex).toBe('#302b24');
     // Above the canvas — the rule — with the measured margin recorded so an
     // erosion is a number rather than a still-passing assertion.
     expect((darkest?.y ?? 0) / canvas).toBeGreaterThan(1);
-    expect((darkest?.y ?? 0) / canvas).toBeCloseTo(4.2, 1);
+    expect((darkest?.y ?? 0) / canvas).toBeCloseTo(2.35, 1);
     // ⚠️ AND THE HALF THE LUMINANCE RATIO DOES NOT SAY: the darkest fold on the
     // map still carries a legible label, which is the reason the ruling's
     // proposed L* floor for folds was refused as a rule nothing exercises.
@@ -2073,14 +2073,20 @@ describe('the shipped-token palette is reading the stylesheet, not the fallbacks
     // is free evidence of which source a value came from: `tokens.css` is
     // lowercase throughout, the fallbacks in `views/treemap.ts` are uppercase.
     // A palette that had quietly collapsed onto the fallbacks would fail here.
-    // ⚠️ THE PAIR HAS TO CONTAIN A LETTER TO BE EVIDENCE AT ALL. `--tm-hatch-b`
-    // is `#141519` — six digits, no letters — so its two spellings are byte
-    // identical and it can distinguish nothing. The first draft of this test
-    // asserted it anyway and was a tautology dressed as a check.
-    expect(SHIPPED_PALETTE.surface).toBe('#0e0f13');
-    expect(PALETTE.surface).toBe('#0E0F13');
-    expect(SHIPPED_PALETTE.hatch.line).toBe('#191b21');
-    expect(PALETTE.hatch.line).toBe('#191B21');
+    // ⚠️ THE PAIR HAS TO CONTAIN A LETTER TO BE EVIDENCE AT ALL, AND WHICH
+    // TOKEN QUALIFIES MOVED WITH THE WARM RETINT — SO THE TRAP SWAPPED ENDS
+    // RATHER THAN GOING AWAY. The first draft of this test asserted
+    // `--tm-hatch-b` `#141519` — six digits, no letters, so its two spellings
+    // were byte identical and it could distinguish nothing: a tautology dressed
+    // as a check. The suite-style pass took that token to `#201d18`, which now
+    // carries a letter, and handed the same defect to `--tm-hatch-a`, which
+    // became `#262219`. The second row therefore re-points at `--tm-hatch-edge`
+    // `#5a534a` (ruling P7): letters in both spellings, and it stays a hatch
+    // token so the row is still evidence about the same group of values.
+    expect(SHIPPED_PALETTE.surface).toBe('#1d1a16');
+    expect(PALETTE.surface).toBe('#1D1A16');
+    expect(SHIPPED_PALETTE.hatchEdge).toBe('#5a534a');
+    expect(PALETTE.hatchEdge).toBe('#5A534A');
   });
 });
 
@@ -2652,8 +2658,8 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     // the family. `#283117`, Y 0.02709.
     const fold = darkest((what) => what.startsWith('fold'));
     expect(fold.what).toBe('fold over branch 4');
-    expect(fold.fill).toBe('#283117');
-    expect(fold.y / CANVAS, `${fold.what} is ${fold.fill}`).toBeGreaterThan(5);
+    expect(fold.fill).toBe('#2f3619');
+    expect(fold.y / CANVAS, `${fold.what} is ${fold.fill}`).toBeGreaterThan(3);
 
     // ⚠️ AND THE FOLD HAS NOW TAKEN THAT TITLE, WHICH IT PREVIOUSLY HAD NOT.
     // The sentence here used to read "the darkest thing on the whole map is not
@@ -2691,9 +2697,9 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     // `#24272e` at 4.20x. That is the map's true worst case; this is this
     // sweep's. Naming both is the point of having two.
     const overall = darkest(() => true);
-    expect(overall.fill).toBe('#283117');
+    expect(overall.fill).toBe('#2f3619');
     expect(overall.what).toBe(fold.what);
-    expect(overall.y / CANVAS, `${overall.what} is ${overall.fill}`).toBeGreaterThan(5);
+    expect(overall.y / CANVAS, `${overall.what} is ${overall.fill}`).toBeGreaterThan(3);
   });
 });
 
@@ -3042,7 +3048,7 @@ describe('the colour-mode cross-fade', () => {
     // SOMEWHERE INSIDE THE TRANSITION. Deciding at either end would leave the
     // label unreadable for half of it, which is the one thing a cross-fade must
     // not do — the map may not be less legible mid-switch than on either side.
-    const dark = '#0e0f13';
+    const dark = '#1d1a16';
     const light = '#d59e53';
     expect(contrastText(dark)).toBe('light');
     expect(contrastText(light)).toBe('dark');
@@ -3134,7 +3140,7 @@ describe('luminanceOfRgb and the table behind it', () => {
     // is a whole number by construction, so the table IS the function at every
     // input it can be given. This is the row that would notice if it stopped
     // being.
-    for (const hex of ['#000000', '#ffffff', '#5b45b5', '#3d9d94', '#b86078', '#0e0f13']) {
+    for (const hex of ['#000000', '#ffffff', '#5b45b5', '#3d9d94', '#b86078', '#1d1a16']) {
       const rgb = parseHex(hex);
       expect(rgb).not.toBeNull();
       expect(luminanceOfRgb(rgb?.r ?? 0, rgb?.g ?? 0, rgb?.b ?? 0)).toBe(relativeLuminance(hex));

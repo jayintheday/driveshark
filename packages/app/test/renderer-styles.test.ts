@@ -1308,6 +1308,36 @@ describe('the light block is a colour block', () => {
     const orphans = [...new Set(lightProps)].filter((prop) => !dark.has(prop)).sort();
     expect(orphans).toEqual([]);
   });
+
+  it('every restated value is byte-equal to its dark twin, because the block CLAIMS to be a mirror', () => {
+    // ⚠️ THIS HOLE SHIPPED THREE DIVERGENCES BEFORE ANYTHING ASSERTED IT. The
+    // block's own header says it restates the dark values unchanged, and until
+    // the suite-style pass (2026-08-23) the suite checked the prop NAMES only —
+    // so `--line-faint-contrast`/`--line-contrast`/`--line-strong-contrast`
+    // sat in the light block with a different colour AND different alphas for
+    // three passes, green the whole time (found by the suite-style spike;
+    // ruling P8 in `docs/briefs/suite-style-context.md`). A mirror nothing
+    // compares is gotcha 12 wearing a theme attribute.
+    //
+    // ⚠️ WHEN A REAL LIGHT THEME SHIPS, THIS TEST IS THE FIRST THING THAT GOES
+    // RED, AND THAT IS THE DESIGN: deleting it is the deliberate act that says
+    // "the block stopped being a mirror on purpose". BooksyBear's
+    // `:root[data-theme='light']` block is the recorded template for that day.
+    const darkValues = new Map(
+      tokenRules
+        .filter((rule) => rule.selector === ':root' && rule.within.length === 0)
+        .flatMap((rule) => rule.declarations)
+        .map((d) => [d.prop, d.value.trim()] as const),
+    );
+    const light = tokenRules
+      .filter((rule) => rule.selector.includes("data-theme='light'"))
+      .flatMap((rule) => rule.declarations);
+    const divergent = light
+      .filter((d) => darkValues.has(d.prop) && darkValues.get(d.prop) !== d.value.trim())
+      .map((d) => `${d.prop}: light has ${d.value.trim()}, dark has ${darkValues.get(d.prop)}`)
+      .sort();
+    expect(divergent).toEqual([]);
+  });
 });
 
 /* ========================================================================
@@ -1335,18 +1365,25 @@ describe('the light block is a colour block', () => {
  * So: if a value below is changed ON PURPOSE, the spec changed too, and this
  * list changes in the same commit. That is the whole protocol, and it is the
  * same one `docs/scanner-contract.md` gets.
+ *
+ * ⚠️ THE PROTOCOL FIRED, ONCE: the suite-style pass (2026-08-23,
+ * `docs/briefs/suite-style-context.md`) revalued every cool neutral warm —
+ * surfaces, lines, text, hatch — and amended `docs/briefs/treemap-context.md`
+ * §Tokens in the same commit as this table. The roles, the inks on them and
+ * `--tm-label-dark` did not move; the derivation for every value that did is
+ * in the suite-style brief's §Derivations.
  */
 const SPEC_SURFACES: Readonly<Record<string, string>> = {
-  '--surface-0': '#08090b', // app bg
-  '--surface-chart': '#0e0f13', // canvas
-  '--surface-1': '#141519', // raised
-  '--surface-2': '#191b21', // row hover
-  '--line': '#23252c', // hairline
-  '--line-faint': '#1c1e24', // internal
-  '--text': '#e7e8ec',
-  '--text-2': '#a0a3ad',
-  '--text-dim': '#8b8e99',
-  '--text-muted': '#6f727c',
+  '--surface-0': '#1a1714', // app bg
+  '--surface-chart': '#1d1a16', // canvas
+  '--surface-1': '#201d18', // raised
+  '--surface-2': '#262219', // row hover
+  '--line': '#353128', // hairline
+  '--line-faint': '#322e25', // internal
+  '--text': '#f3efe7',
+  '--text-2': '#e8e2d6',
+  '--text-dim': '#c9c2b4',
+  '--text-muted': '#9c958a',
   '--accent': '#8b6ff0',
   '--selection': '#4fd1c5',
   '--destructive': '#e0708f',
@@ -1363,9 +1400,9 @@ const SPEC_SURFACES: Readonly<Record<string, string>> = {
   // decision this repo made against the document, so it is pinned in §6e where
   // the two-greys arithmetic that chose it lives, not here where the entries mean
   // "the spec said so".
-  '--tm-hatch-a': '#191b21',
-  '--tm-hatch-b': '#141519',
-  '--tm-hatch-edge': '#4a4d57',
+  '--tm-hatch-a': '#262219',
+  '--tm-hatch-b': '#201d18',
+  '--tm-hatch-edge': '#5a534a',
 };
 
 describe("the spec's surfaces, ramp and roles are the values that landed", () => {
@@ -3313,7 +3350,7 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // │  where the stylesheet did not arrive, which is the run nobody is      │
     // │  watching.                                                           │
     // └───────────────────────────────────────────────────────────────────────┘
-    expect(dark.get('--tm-kind-base')).toBe('#262932');
+    expect(dark.get('--tm-kind-base')).toBe('#2e2820');
 
     // ⚠️ AND IT IS NOT AN ALIAS OF `--tm-canvas`, WHICH IS WHAT IT REPLACED.
     // Kind fills composited over the canvas until the calm pass, and the tidy-up
@@ -3325,11 +3362,12 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
 
     // The two greys, pinned as literals because the arithmetic that chose them
     // is prose in tokens.css and nothing in this suite computes a ΔE. Recorded
-    // there, all CIE76 [verified: run 2026-08-18, after the colour-system
-    // ruling darkened `--tm-kind-other` `#565A66` -> `#3F444F`]: the pair is
-    // ΔE 19.90 apart at full share and 24.19 at the partial alpha, and the
-    // unclassified grey is ΔE 12.19 from the ground it composites over, so an
-    // all-unclassified region does not vanish into its own base.
+    // there, all CIE76 [verified: run 2026-08-23, suite-style pass — the warm
+    // mirror holds L* and a* and negates b*, which preserves intra-family
+    // distances up to hex quantisation]: the pair is ΔE 19.80 apart at full
+    // share (was 19.90 cool) and 24.13 at the partial alpha (was 24.19), and
+    // the unclassified grey is ΔE 12.23 from the ground it composites over, so
+    // an all-unclassified region does not vanish into its own base.
     //
     // ⚠️ THE PAIR WALKED OUT (10.59 -> 19.90) AND A DIFFERENT PAIR WALKED IN.
     // See the hatch-edge note below, which is the one that got tighter.
@@ -3350,25 +3388,38 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // decisions one part in a hundred apart, in two families that meet on the
     // same canvas. That pass moved it to 5.59 away.
     //
-    // ⚠️⚠️ AND THE 2026-08-18 RULING WALKED IT BACK IN, 5.59 -> 4.17, WHICH IS
-    // THE TIGHTEST PAIR THIS TOKEN HAS EVER HAD AND IS RECORDED RATHER THAN
+    // ⚠️⚠️ AND THE 2026-08-18 RULING WALKED IT BACK IN, 5.59 -> 4.17, WHICH WAS
+    // THE TIGHTEST PAIR THIS TOKEN EVER HAD AND IS RECORDED RATHER THAN
     // ROUNDED OFF. `--tm-kind-other` darkened with the rest of the Kind palette
     // and `--tm-hatch-edge` `#4A4D57` did not move — the hatch is blocked space
-    // and deliberately outside the fill family. What keeps 4.17 survivable is
+    // and deliberately outside the fill family. What kept 4.17 survivable is
     // that the two are never the same KIND of object: the hatch edge is a 1px
     // DASHED RIM around the one tile that means "not surveyed", drawn in both
     // modes, while `--tm-kind-other` is a solid fill that exists only in Kind
     // mode. A rim and a field at one ΔE 4 apart is a different question from two
-    // fields. ⚠️ If the hatch is ever restyled as a fill, this pair is the first
-    // thing to re-measure — it has no margin left to spend.
-    expect(dark.get('--tm-kind-other')).toBe('#3f444f');
+    // fields.
+    //
+    // ⚠️ THE SUITE-STYLE PASS WIDENED IT BACK OUT, 4.17 -> 7.05, AND NOT BY
+    // ACCIDENT [verified: run 2026-08-23]. The warm mirror alone would have
+    // held the gap at ~4.1; `--tm-hatch-edge` took a deliberate +3 L* on top of
+    // its mirror because the warm canvas rose and the edge's 2.27:1
+    // findability floor could not be met at the pure mirror — and the smallest
+    // lift that restores the floor is also what discharges the standing "no
+    // margin left" warning above. The re-measure-if-restyled instruction
+    // stands; the margin is just no longer zero.
+    expect(dark.get('--tm-kind-other')).toBe('#494339');
     // ⚠️⚠️ THE FOLD GREY MOVED, `#2A2C33` -> `#71737B`, AND THIS IS THE ONLY
     // PLACE IT IS PINNED NOW. It used to be in §5b's spec table as well; it was
     // taken out of that table because it is no longer the spec's value. The
     // design review's rule is NO TILE FILL MAY BE DARKER THAN THE CANVAS EXCEPT
     // BLOCKED SPACE, and `#2A2C33` was 1.37:1 against `--tm-canvas` — so the one
     // object on the map that means "there is more here, ask me" was drawn as a
-    // HOLE. It is 4.05:1 now.
+    // HOLE. The suite-style pass mirrored it warm, `#71737B` -> `#78726B` (L*
+    // held at 48.4), and the warm canvas rose beneath it: 4.05:1 became 3.65:1
+    // [verified: run 2026-08-23]. Still comfortably a fill, not a hole — and
+    // its Y 0.17089 sits 0.0025 under the 0.1734 worst-fill-luminance pin set
+    // by the rose leaf, which is why it cannot be lifted further (the chain is
+    // recorded at the token).
     //
     // ⚠️ AND THE PAIR SWAPPED ENDS, WHICH IS THE PART THAT LOOKS LIKE A BUG. The
     // fold grey is now the LIGHTER of the two greys; it was the darker for the
@@ -3376,7 +3427,7 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // and the gap is carried (15.28 -> 15.50); which one is on top is not part of
     // the claim, and the calm pass's own finding — that the fold is the
     // prominent object and "other" is an absence — argues for this order.
-    expect(dark.get('--tm-smaller')).toBe('#71737b');
+    expect(dark.get('--tm-smaller')).toBe('#78726b');
   });
 
   it('the unclassified grey has a contrast pair, and base.css is what spends it', () => {
@@ -3389,11 +3440,23 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // land ΔE 3.12 apart in the one mode whose entire job is telling things
     // apart. Deleting it re-opens that, and only with the preference on, where
     // no test and no QA pass has ever looked.
-    // ⚠️ The lift is re-derived, not carried over: `#565A66 -> #838794` is
-    // +18.09 L* with a* and b* held (38.29 -> 56.38 measured; 56.29 was the
-    // target and 56.38 is what the hex quantises to), and the raised pair tracks
-    // the resting pair to within 0.08 [verified: run 2026-08-17].
-    expect(dark.get('--tm-kind-other-contrast')).toBe('#838794');
+    // ⚠️ The lift is re-derived, not carried over: `#494339 -> #756e63` is
+    // +18.05 L* with a* and b* held, and the raised pair tracks the resting
+    // pair again — 19.68 raised against 19.80 at rest, within 0.12
+    // [verified: run 2026-08-23, suite-style pass].
+    //
+    // ⚠️⚠️ AND THE RE-DERIVATION CORRECTED A STALE TOKEN THE SUITE HAD BEEN
+    // GREEN ON. The previous raised value `#838794` was +18.09 L* from
+    // `#565A66` — a resting value the 2026-08-18 ruling RETIRED when it
+    // darkened `--tm-kind-other` to `#3F444F`. The raised half never moved
+    // with it, leaving the shipped lift at +27.59 L* against a stated recipe
+    // of +18.0, and this test narrated the retired derivation and stayed
+    // green (gotcha 17: the assertion pinned the hex, not the recipe). Found
+    // by the suite-style spike re-measuring the recipe against the shipped
+    // pair. Cost of the correction, stated: the raised grey falls 5.34 ->
+    // 3.44:1 on the canvas — still nearly double its resting value's 1.77,
+    // which is the job.
+    expect(dark.get('--tm-kind-other-contrast')).toBe('#756e63');
 
     // The re-point lives in base.css, per the rule that block states in capitals
     // — "not one value in this block is written here". A raise declared in
@@ -3407,6 +3470,18 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // three and leave a suite that still passes.
     expect(declaration(contrastRoots[0]!, '--tm-smaller')).toBe('var(--tm-smaller-contrast)');
     expect(declaration(contrastRoots[0]!, '--tm-hatch-edge')).toBe('var(--tm-hatch-edge-contrast)');
+
+    // ⚠️ AND THE OTHER TWO RAISED VALUES ARE PINNED TOO, BECAUSE ONE OF THE
+    // THREE WENT STALE WHILE ONLY IT WAS PINNED. `#838794` sat at +27.59 L*
+    // against a stated recipe of +18.0 for a whole ruling cycle — its resting
+    // half moved and the raised half didn't — and the suite was green because
+    // only the kind-other member had a value pin. All three are +18.0 L* from
+    // their resting values now (a* and b* held), and all three are pinned, so
+    // the next resting-value move turns ALL the raised halves red at once
+    // instead of the one somebody remembered [verified: run 2026-08-23,
+    // suite-style pass].
+    expect(dark.get('--tm-smaller-contrast')).toBe('#a7a099');
+    expect(dark.get('--tm-hatch-edge-contrast')).toBe('#877f76');
 
     // ⚠️ AND THE GROUND IS DELIBERATELY ABSENT FROM IT. Raising `--tm-kind-base`
     // would move every class at once for a remedy exactly one of them needs, and

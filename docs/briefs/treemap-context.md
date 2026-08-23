@@ -96,16 +96,25 @@ hierarchy, clicking a tile makes it the new root.
 
 ### Tokens (normative values; names are the `--tm-*` contract)
 
-- Surfaces: app bg `#08090B`, canvas `#0E0F13`, raised `#141519`, row hover
-  `#191B21`; borders `#23252C` hairline / `#1C1E24` internal. Text `#E7E8EC` /
-  `#A0A3AD` / `#8B8E99` / `#6F727C`.
+- Surfaces: app bg `#1A1714`, canvas `#1D1A16`, raised `#201D18`, row hover
+  `#262219`; borders `#353128` hairline / `#322E25` internal. Text `#F3EFE7` /
+  `#E8E2D6` / `#C9C2B4` / `#9C958A`.
+  *(Amended 2026-08-23 by the suite-style pass — the cool neutrals went warm;
+  derivations in `docs/briefs/suite-style-context.md` §Derivations. The
+  original cool values this section carried: app bg `#08090B`, canvas
+  `#0E0F13`, raised `#141519`, row hover `#191B21`, borders `#23252C` /
+  `#1C1E24`, text `#E7E8EC` / `#A0A3AD` / `#8B8E99` / `#6F727C`.)*
 - Branch palette, 5 hues × 4 depth steps (depths 1–4; deeper keeps step 4):
   Violet `4C3A9E 5B45B5 7A5FD8 8B6FF0` · Teal `265F5A 2F7F78 3D9D94 4FD1C5` ·
   Amber `8F6428 B8843A C99447 E0B355` · Rose `6B3A4E 8A4A63 A85C78 E0708F` ·
   Lime `55692F 6F8A3F 8CB253 A8D16A`.
 - Roles: Accent `#8B6FF0` (text on it `#0B0A14`) · Selection `#4FD1C5` (text
   `#04241F`) · Destructive `#E0708F` · Unreadable/pending hatch = 45°
-  `#191B21`/`#141519` + 1px dashed `#4A4D57`.
+  `#262219`/`#201D18` + 1px dashed `#5A534A`.
+  *(Hatch amended 2026-08-23, suite-style pass — the hatch stripes remain
+  `--surface-2`/`--surface-1` by construction and moved with them; the edge
+  is the warm mirror +3 L*. Previously `#191B21`/`#141519` + `#4A4D57`.
+  Accent, selection, destructive and both inks are unchanged.)*
 - Type: UI face = system (`-apple-system`, SF Pro); numeric face = monospace
   system (`ui-monospace`, SF Mono) for every size, count, path, %, timestamp.
   Sizes always "12.4 GB" — one decimal, space before unit, never bytes

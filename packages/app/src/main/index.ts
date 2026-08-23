@@ -142,10 +142,20 @@ async function createWindow(): Promise<void> {
     // cursor, so it must be visible while the cursor is on the chart).
     minWidth: 980,
     minHeight: 720,
-    // Warm charcoal, from `docs/design.md`: "warm canvases, never pure black",
-    // the Cast Gorilla `#1a1714` family. The window must never flash white
-    // before the renderer paints — and on a dark-only product that flash is the
-    // brightest thing the user will ever see it do.
+    // ⚠️ THIS IS `--surface-0`, AND THE DECISION IS RE-MADE HERE RATHER THAN
+    // INHERITED. The suite-style pass (2026-08-23) retinted the neutral ramp
+    // back to the suite's warm charcoal, so `--surface-0` is `#1a1714`
+    // `[verified: source — tokens.css, dark and light blocks]`. That is the same
+    // literal this line already carried from before the treemap revision cooled
+    // the ramp — so for the whole cool era it was right by coincidence, against a
+    // body that was actually `#08090B`. It is right on purpose now.
+    //
+    // It is a literal because the main process cannot read a stylesheet, which
+    // means IT MOVES WHENEVER `--surface-0` MOVES, by hand and in the same
+    // commit. The window paints this before the renderer's first frame, so a
+    // stale value here is the window flashing a ground the app does not have —
+    // and on a dark-only product that flash is the brightest thing the user will
+    // ever see it do. `docs/design.md`: "warm canvases, never pure black".
     backgroundColor: '#1a1714',
     titleBarStyle: 'hiddenInset',
     // ┌───────────────────────────────────────────────────────────────────────┐
