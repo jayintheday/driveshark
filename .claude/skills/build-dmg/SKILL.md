@@ -35,7 +35,7 @@ than described. It is exactly the work `ship-gumroad` lists as out of scope:
 | Keychain profile | `driveshark` (team `29UYFH4USR`) |
 | Build log | `/tmp/driveshark-build.log` |
 | Retired placeholder icon digest | `b9f6e60599e7c26463b99c1180638101b59302e425e987d33af0fd6595bf6c7a` |
-| Current icon digest (build/icon.icns) | `5a2f637526f0385a573256dfb6dd3b3d7c6e639a0b5e6bbb798eaf5452ceb09d` |
+| Current icon digest (build/icon.icns) | `c61a8231f273ba0992cc878ca922574cb4e1d90c0b06f0c5a807a236dfb6f692` (updated 2026-08-23 — icon art refreshed with a drop shadow and sheen) |
 
 ⚠️ **The identity has two spellings and the tools disagree — the inversion is
 the trap.** `CSC_NAME` takes the **bare** qualifier and throws
