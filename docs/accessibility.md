@@ -56,6 +56,20 @@ only trigger with it — About now lives in the settings sheet at ⌘,. Everythi
 this block is `[verified: source]`; the pass's own two QA rounds were sighted, like
 the three before them.
 
+⚠️ **The suite-style pass (2026-08-23) changed no semantics, no AX surface and
+no copy but one, and saying so precisely is this file's business too.** It
+revalued the neutral palette to the suite's warm charcoal family and returned the
+three vendored suite faces (`docs/briefs/suite-style-context.md`), and **the
+keyboard map, the tab order, every accessible name, every row sentence and every
+announcement are byte-identical across it**. What it does touch here is
+narrower and is reconciled at each site below: **the measured figures moved
+because their GROUNDS moved** (the two-cursors rule's cream figures, and the
+`--text-muted` claim in the contrast section, which crosses back UP through AA);
+**the distinction between the three marks is now geometric rather than hue-based**
+(ruling P3, under the two-cursors rule); and **one user-facing string changed** —
+the About panel's typeface credit, which names three faces again. Nothing in this
+pass has been seen on a display or heard by anybody. `[verified: source]`
+
 ⚠️ **Nothing in the treemap revision has been heard by a screen reader either**,
 and the `[verified: launching]` marks below all date from Phase 4 and describe
 surfaces the revision did not touch. Where a treemap-era claim is marked
@@ -354,6 +368,23 @@ is also why the focus treatment is cream ([`design.md`](design.md)): the cursors
 need distinguishable visual languages, or the user cannot tell which one their
 next keystroke will act on.
 
+> ⚠️ **The VALUE did not move and the ARGUMENT under it did.** `--focus` is still
+> `#F7EEDD` — the suite-style pass left it, `--focus-soft` and the two-cursors
+> doctrine untouched, and both tokens are on the brief's verified-UNCHANGED list
+> rather than merely unmentioned (ruling P3). But the sentence that used
+> to justify it was "every other cream value went neutral, which makes `--focus`
+> the only warm colour left", and **on a warm ground that is simply no longer
+> true**. The replacement is narrower rather than weaker: the ring is told apart
+> by being **the one near-white thing**, and by the 2px offset that puts it
+> outside the control against bare ground. Measured on the new palette, `--focus`
+> is **15.49:1 on `--surface-0`** and **15.05:1 on the canvas**
+> `[verified: run — spike 2026-08-23]`. ⚠️ **Both are figures that became true
+> AGAIN** — they held before the treemap-era retint, were false through it, and
+> are right once more because the warm ramp came back. The pass files that under
+> its own §Open items as the coincidence class, on the reasoning that **a rule
+> that is right again by coincidence looks exactly like a rule that was
+> maintained**, so it is recorded rather than quietly relied on.
+
 > ✅ **The keyboard cursor is now VISIBLE on the map, and this closes the largest
 > known-open this document carried.** It read: "the chart has **no** per-arc
 > focus highlighting at all — the store exports the `hoverId ?? focusId` rule as
@@ -384,9 +415,39 @@ next keystroke will act on.
 > failure that was avoided.
 
 **Three marks can now land on one tile, not two.** The treemap added a
-multi-select, so the visual answer is three-way: a neutral hover outline, a teal
+multi-select, so the visual answer is three-way: a hover outline, a teal
 selection outline, and the cream focus ring. Two cursors is still the *rule*;
 three marks is what the rule has to survive.
+
+⚠️ **AND THE DISTINCTION BETWEEN THEM IS GEOMETRIC NOW, NOT HUE-BASED — ruling
+P3, and it is this document's business because it is the rule that answers "which
+cursor will my next keystroke move".** This paragraph used to call the hover mark
+**neutral**, against a cream ring. On the warm palette it is neither: the hover
+edge is a `var(--text)` bridge and `--text` is now cream `#F3EFE7`, which puts it
+**ΔE 4.98 from `--focus`** `[verified: run — spike 2026-08-23]`. Hue alone no
+longer separates those two marks. The collision was measured and **accepted**
+rather than designed away — `--focus` stays `#F7EEDD` because its "not
+negotiable" status is this doctrine and not a hue budget, and `--tm-hover-edge`
+stays a `var(--text)` bridge because it is one of the two sanctioned firewall
+crossings and minting a literal for it re-opens the firewall ruling. What tells
+the three apart is where they are drawn:
+
+| Mark | How it is told apart |
+|---|---|
+| Hover | `--tm-hover-edge`, 2px, drawn **on** the tile's own boundary |
+| Selection | teal, 2px, **on** the boundary, plus a ✓ chip — hue does this one |
+| Focus | cream, 2px, at `outline-offset: 2px` — **outside** the boundary, with a gap of ground between it and the tile |
+
+**The focus ring is the only one of the three not touching the thing it marks,
+and that separation is now the mechanism rather than a refinement.** ⚠️ **So the
+offset and the 2px width may not be removed by a later pass without re-opening
+ruling P3** — they were cosmetic while hue carried the distinction and they are
+carrying it now. The offset is load-bearing for a second, older reason as well,
+which is why deleting it fails twice: the ring is drawn against the page ground,
+where cream measures 15.49:1, and drawn **on** an accent fill it would measure
+**3.24:1** — on the one affordance a keyboard user cannot do without.
+`[verified: source, tokens.css `--focus`; ruling P3,
+docs/briefs/suite-style-context.md]`
 
 ### The rail retains the last pointer subject, and that is what makes its buttons safe
 
@@ -1189,9 +1250,23 @@ Two gaps, neither cosmetic:
   `[verified: source — the view's read]` **Nobody has seen the raised values on a
   screen**, which is the half still open and is recorded below.
 - **No text colour is raised**, on the argument that the ramp already clears AA
-  at body size. **That argument is now false at one step**: `--text-muted` fell
-  to 4.15:1 with the treemap's ramp. See `docs/design.md`'s Still open for the
-  list of rules still on it.
+  at body size. ~~**That argument is now false at one step**: `--text-muted` fell
+  to 4.15:1 with the treemap's ramp.~~ ⚠️ **The exception is GONE, and it went by
+  the ramp moving rather than by anyone fixing it.** The suite-style pass's cream
+  ink ramp measures **15.56 / 13.84 / 10.08 / 6.02 / 3.19:1** on `--surface-0`,
+  so `--text-muted` crosses back **up** through AA at **6.02:1**
+  `[verified: run — spike 2026-08-23]` and the blanket argument holds at every
+  step it is meant to. See `docs/design.md` for the list of rules that sit on it.
+  ⚠️ **Two consequences worth keeping separate, because one of them is still
+  open.** First, the ramp now **falls away more slowly** than the cool one did —
+  the inversion is recorded at the token rather than inferred from the numbers.
+  Second, **two rules that were escalated from `--text-muted` to `--text-dim`
+  when `--text-muted` lost AA have deliberately NOT been moved back** (ruling
+  P11): their premise is gone, but reverting them is a visible quieting of two
+  live surfaces in a pass nobody has yet seen on a display. They are marked
+  **re-openable after launch QA**, which makes this one of the few places in this
+  document where the correct next step is to look at the screen rather than to
+  read the source.
 
 **`prefers-reduced-motion: reduce` reaches the frame-by-frame animations, and
 this was the gap most likely to be open.** Both the sunburst's re-root morph and
@@ -1683,3 +1758,21 @@ whole point of the pass for a listener.**
 the list should report the same level. If VoiceOver announces a level that
 changes as you drill in with `→`, something has reintroduced the ring-derived
 `aria-level` this document now rules out.
+
+**The suite-style pass (2026-08-23) adds NO step and no check worth the name,
+and recording that is the point.** ⚠️ **The script is still fourteen steps and
+none of them is renumbered or reworded** — the pass moved colour values and font
+files, and a listener meets neither. **One sentence in it did change**, and it is
+inside step 13: the About panel's typeface credit names three faces again, and
+reads *"Set in Fredoka, Geist and Space Mono, used under the SIL Open Font
+License; the licence texts ship beside the font files. If one does not load, the
+system's own faces take over."* `[verified: source, views/about.ts —
+`ABOUT_COPY.fonts`]` Step 13 already says to activate the row and confirm the
+panel announces itself and reads the version; **the credit is a sentence in the
+same panel and needs no instruction of its own**, but it is the one string a
+listener could catch changing, so it is named here rather than left to be
+discovered as a surprise. ⚠️ **The system tail in it is not hedging** — the
+stacks really do fall back to the system faces, `font-display: swap` really does
+make that what renders if a woff2 never arrives, and a credit implying the three
+faces were the only possibility would overstate what the app ships. A future
+edit tidying that clause away makes the sentence false.

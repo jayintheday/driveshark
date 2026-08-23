@@ -288,9 +288,13 @@ The launch-QA fixes' figure, taken on a quiet tree, was
 typecheck legs clean]`. The current figure is the style-reference pass's, also on
 a quiet tree with every agent home:
 `[verified: run 2026-08-18 — 1699 vitest across 38 files, 85 swift, both
-typecheck legs clean]`. The current figure is the visual-target pass's, on a quiet
+typecheck legs clean]`. The visual-target pass's figure, on a quiet
 tree with every agent home and launch QA behind it:
 `[verified: run 2026-08-18 — 1859 vitest across 39 files, 85 swift, both
+typecheck legs clean]`. The current figure is the suite-style pass's
+(branch `redesign/suite-style`), on a quiet tree with every agent home,
+launch QA NOT yet run:
+`[verified: run 2026-08-23 — 1879 vitest across 39 files, 85 swift, both
 typecheck legs clean]`.
 
 ⚠️ **THERE ARE THREE SENTINEL LEGS NOW.** `packages/cli` joined `packages/engine`
@@ -920,6 +924,67 @@ in `b79c150`, **after** the finding-5 fix in `4add948`, silently making the fix
 unreachable at the exact rectangle it was built for. Also corrected: gotcha 18's
 recorded open hole at `.inspector__percents` **does not exist** — `hidden` is never
 written to that container, so its `min-height` always applies.
+
+### The suite-style pass — 2026-08-23, `redesign/suite-style`, CODE-COMPLETE AWAITING LAUNCH QA
+
+**DriveShark is restyled to the suite's design language.** The user's finding:
+the app "feels too different stylistically" from BooksyBear, Cast Gorilla and
+StreamMagpie. A four-repo survey located the difference precisely — **the
+physics were already shared** (spacing, radii, shadows + ring-inset, washes,
+motion, chrome, control heights, z-ladder, cream focus, selection grammar all
+already suite values) and exactly three things diverged: cool-vs-warm colour
+temperature, the missing three-voice type system, and minor recipe drift. The
+violet accent + selection teal are NOT divergence — they are DriveShark's
+hue-spaced suite identity and the icon's own gradient, and they did not move.
+The decisions, the spike's calibrated derivation table, rulings P1–P13 and the
+open items live in [`docs/briefs/suite-style-context.md`](docs/briefs/suite-style-context.md).
+
+Four commits, three Opus agents plus a read-only measurement spike:
+
+- **C1 `5fafae9`** — the hex flip, one commit by lockstep necessity:
+  SPEC_SURFACES + the normative spec + tokens.css + the treemap.ts fallbacks +
+  the chevron URI + main's backgroundColor, jointly staged. Warm surfaces
+  `#1a1714/#1d1a16/#201d18/#262219/#2c2820`, cream ink, opaque warm hairlines
+  (flattened over `--surface-2` — the ΔE instrument disqualified the other
+  grounds), treemap neutrals by b*-negating mirror (branch/Kind hues
+  byte-identical). Two assertion gaps closed in the same commit: the light
+  block's mirror claim is now byte-equality-asserted (it caught three
+  pre-existing `--line-*-contrast` divergences), and all three
+  `-contrast` raised values are pinned (the kind-other one had gone stale at
+  +27.59 L* against a +18.0 recipe when its resting half moved on 2026-08-18
+  — one ruling, two silent divergences, both found by measuring).
+- **C2 `20d95ab`** — the prose reconciliation: ~40 measured figures, five
+  records that were wrong BEFORE the pass corrected with their own marks, the
+  P3 focus argument installed verbatim (the ring is the one near-white thing
+  now; ΔE 4.98 from the hover edge; the 2px offset and weight are
+  load-bearing). One refusal recorded: the `--tm-bar-alpha` figures do not
+  reproduce under reconstruction and were NOT re-measured (pass open-item 1).
+- **C3 `708e301`** — the three suite voices return, reversing the fonts
+  tombstone by ANSWERING its paragraph in fonts.css's header: vendored woff2
+  sha256-equal to Cast Gorilla's, the three OFL texts verbatim from the
+  google/fonts upstream in the same commit as the About credit (the
+  compliance chain run forward), `--tracking-caps` back to 0.13em,
+  `renderer-fda-copy`'s credits assertion inverted, the styles test's two
+  font clauses inverted with both states observed.
+- **C4 `57dc478`** — every font-metric model re-pinned from live measurement
+  (two instruments, bit-identical at different dpr): mono 6.6226 → 6.7320
+  px/char, the census RE-RUN never scaled (one cell of six moved), one
+  assertion that would have gone red found in no ledger (`mono('213 items')`
+  crossed 60px).
+
+Gate at code-complete, quiet tree: `[verified: run 2026-08-23 — 1879 vitest
+across 39 files, 85 swift, both typecheck legs clean]`. **Three sentinels
+byte-identical** (`packages/engine`, `packages/scanner`, `packages/cli`,
+zero-diff vs `3626b52`).
+
+⚠️⚠️ **NOTHING IN THIS PASS HAS BEEN SEEN ON A DISPLAY.** Every appearance
+claim is `[verified: run]`, `[verified: source]` or arithmetic — including
+that Fredoka renders anywhere at all (though `document.fonts` in the running
+app reports all four faces loaded, which is closer than any prior pass got
+before QA). **Launch QA has never once come back empty on a styling pass in
+this repository.** Open before merge: launch QA; the pass's §Open items
+(the bar-alpha instrument; P11's two re-openable rules); and the standing
+pre-pass opens (packaged TCC/FDA, the M7 VoiceOver pass) unchanged.
 
 ---
 

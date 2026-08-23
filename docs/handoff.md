@@ -11,6 +11,15 @@ code is the fact.
 tokens: it is the spec's authoritative interpretation and it carries the
 **twelve** rulings the current chart was built to.
 
+⚠️ **And the palette and the type system under it were both replaced on
+2026-08-23.** `docs/briefs/suite-style-context.md` is the authority on the
+suite-style pass: four decisions, thirteen rulings, and a §Derivations table
+that carries every measured figure the new neutrals were chosen against. Read it
+before touching `tokens.css`, `fonts.css` or `assets/fonts/` — several of its
+values are held by arithmetic that does not survive being re-derived casually
+(ruling P6 is the worked example), and two rules it settled are marked
+re-openable rather than closed.
+
 ## What this is
 
 DriveShark is a macOS disk-space visualizer in the class of the paid
@@ -21,8 +30,14 @@ area is size, nesting is hierarchy, **clicking a tile makes it the new root**.
 It is a sibling app alongside Cast Gorilla, and it inherits that family's DNA:
 one accent with exactly three jobs, calm emoji-free copy, pay-once via Gumroad,
 MIT source on GitHub, no telemetry, no subscriptions.
-(⚠️ The suite's warm charcoal did NOT survive the redesign — the ramp is
-near-neutral now, argued in `docs/design.md`.)
+(⚠️ **This line used to end "the suite's warm charcoal did NOT survive the
+redesign — the ramp is near-neutral now", and it was true for the whole treemap
+branch. It is now false in both halves.** The suite-style pass revalued every
+neutral back into the suite's warm-charcoal family and returned the three suite
+faces; the DNA sentence above is therefore literal rather than aspirational. See
+"The suite-style pass" below, `docs/design.md`, and
+`docs/briefs/suite-style-context.md`. `[verified: source — tokens.css
+`--surface-0: #1a1714`]`)
 
 Its two product differentiators, chosen in research and held through the
 build, are **honest accounting** (allocated sizes; a visible `hidden space`
@@ -60,6 +75,80 @@ RENDERER-side number is superseded pending a re-measure** — different layout,
 different hit test, different tween, a canvas that now paints text — and
 `docs/tasks.md` says so row by row rather than carrying old figures under new
 headings.
+
+### The suite-style pass — 2026-08-23, `redesign/suite-style`
+
+**DriveShark read as a stylistic stranger in its own suite, and the survey found
+the difference was narrower than it looked.** The suite is four apps — Cast
+Gorilla (origin of the shared stylesheet), BooksyBear (copied it group for
+group), StreamMagpie (inherited it) and DriveShark — and the user's finding was
+that this one "feels too different stylistically". A survey of all four repos
+established that **DriveShark already runs the suite's physics**: the spacing
+scale, the radii, the three shadows plus `--ring-inset`, the washes, the motion
+durations and both easings, the `hiddenInset` chrome with
+`--traffic-light-inset`, the control heights, the tokenised z-ladder, the cream
+focus `#f7eedd`, the 3px-bar selection grammar and the status hexes were suite
+values already. **Exactly three things diverged**: colour temperature (cool
+near-black against the suite's warm charcoal), the three-voice type system
+(deleted by the treemap revision's `fonts.css` tombstone), and minor
+component-recipe drift. `[verified: source — the brief's four-repo survey]`
+
+**What is NOT foreignness and did not move**: the violet accent `#8b6ff0` and
+the selection teal `#4fd1c5` (user decision D2). The suite rule is one accent per
+app, hue-spaced from its siblings — coral for Cast Gorilla and StreamMagpie,
+brass for BooksyBear — and violet-to-teal is DriveShark's assigned identity and
+its shipped icon gradient. The ten `--tm-branch-*` and six `--tm-kind-*` hues are
+byte-identical before and after (D4); the pass touched the treemap's **neutrals**
+and its chrome, never its branch colours. `[verified: source — tokens.css]`
+
+Four commits, in the order they had to land:
+
+| | |
+|---|---|
+| `5fafae9` | **C1, the hex flip, in lockstep.** Surfaces, hairlines, the ink ramp and the treemap's neutrals — canvas, fold grey, kind-base, kind-other, the hatch trio and the `-contrast` variants — revalued to the warm family, with the JS fallbacks in `views/treemap.ts` and `lib/rects.ts`, the tokens' light block, and every test pin moving in the **same** commit. A fallback is a second copy of a palette (Gotcha 12), so a token move and its constant move share a commit or the drift ships invisibly. |
+| `20d95ab` | **C2, the prose.** Every measured figure in the stylesheet comments reconciled with the warm palette — including **five records that were stale before this pass** and are corrected with their own marks (ruling P10), and four rules that became true again by coincidence and now say so at their sites. |
+| `708e301` | **C3, the three suite voices return, vendored.** Fredoka (display), Geist (UI), Space Mono (numerics): four `.woff2` plus three `OFL-*.txt` under `renderer/assets/fonts/`, with the About credit rewritten in the same commit and never after — the licence texts and the sentence that claims them move together, in that order. |
+| `57dc478` | **C4, every font-metric model re-pinned from live measurement.** |
+
+Gate green throughout `[verified: run 2026-08-23 — 1879 vitest across 39 files,
+85 swift, both typecheck legs clean]`. **Three sentinels** — `packages/engine`,
+`packages/cli`, `packages/scanner` — byte-identical to the pre-pass baseline
+`3626b52` by zero-diff check rather than by absence of an agent (ruling P5).
+
+**Two things a newcomer has to know about this pass specifically:**
+
+1. **The light block is an ENFORCED byte-mirror now, not a described one.**
+   `tokens.css`'s `:root[data-theme='light']` block is still the inert
+   colours-only mirror it always was (ruling P2 — a true warm-light palette is a
+   separate design pass), but its mirror claim used to be prose. It is a
+   byte-equality assertion as of C1 (ruling P12). **And the block had really
+   drifted**: its `--line-*-contrast` carried a different colour *and* different
+   alphas from the dark block's — a pre-existing defect found by the pass's spike
+   and fixed in the same commit (ruling P8). Those three divergences then served
+   as the assertion's own control, which is the one thing that separates a gate
+   from a green test (Gotcha 17). A value added to one block and not the other
+   now goes red, and that is the whole point — the block claims to be a mirror,
+   so it became one.
+2. ⚠️ **The font-metric models were GREEN BUT WRONG for exactly one commit, by
+   design, and the record says so rather than hiding the seam.** `MONO_ADVANCE_PX
+   = 6.6226` modelled SF Mono at 11px; Space Mono is a constant **+1.65%** wider
+   at **6.7320**. Those models are **constants in the test files, not
+   measurements of a live glyph**, so **C3 shipped the faces with every metric
+   model still describing the retired ones and the gate stayed green** — a
+   textbook Gotcha 17, foreseen in the brief
+   and closed by C4 rather than left for somebody to find. C4's two instruments
+   (headless Chrome over the vendored woff2, and the built app over CDP with
+   `document.fonts` confirmed loaded) agreed to the last bit of the double at
+   different `dpr`, which is what makes them a CSS-pixel measurement rather than
+   a device-pixel one (Gotcha 21). **If you swap a face, the models do not
+   follow it and the suite will not tell you.**
+
+⚠️⚠️ **NOTHING IN THIS PASS HAS BEEN SEEN ON A DISPLAY.** Every appearance claim
+in it is `[verified: run]`, `[verified: source]` or arithmetic. **Launch QA has
+not happened, and on the styling passes in this repository it has never once come
+back empty** — the mock-gap pass shipped believing it was done and QA returned
+seven findings. `docs/tasks.md` carries it as an item, along with the pass's own
+three open items.
 
 **Open before selling** (detail in AGENTS.md Status):
 
@@ -309,6 +398,7 @@ a day if you skim:
 |---|---|
 | `AGENTS.md` | working agreement, status, gotchas — canonical |
 | `docs/briefs/treemap-context.md` | **the redesign's authoritative interpretation and its twelve rulings** |
+| `docs/briefs/suite-style-context.md` | **the suite-style pass** — D1–D4, rulings P1–P13, and the §Derivations table every warm neutral was chosen against |
 | `docs/snapshot-format.md`, `docs/scanner-contract.md` | the two frozen contracts |
 | `docs/tasks.md` | acceptance criteria + the measured-results table |
 | `docs/design.md` | tokens, the accent's three jobs, the firewall, copy voice, the v2 search boundary |
@@ -335,7 +425,20 @@ What went, so the record is a list rather than a hunt:
   chart hub's rules, the four unreferenced `.woff2` files and `fonts.css`'s dead
   references. ⚠️ **`--dv-*` was not dead until the views went**: chart.ts read
   eleven of those tokens through `getComputedStyle`, which is why the styles
-  could not go first.
+  could not go first. ⚠️⚠️ **The font half of this line is REVERSED as of
+  `708e301` and the record stays because the reasoning does.** The cut left
+  `fonts.css` as a tombstone — a file declaring nothing and carrying an argument,
+  whose closing line was that a future phase wanting a brand face back had to
+  answer its paragraph. User decision D1 answered it: four `.woff2` and three
+  `OFL-*.txt` are vendored again, and **the answer is the header of `fonts.css`
+  itself** rather than a deletion. It is a reversal of the DECISION and not of
+  the REASONING — the tombstone's case was reliability, vendored same-origin
+  files preserve that entirely, and `font-display: swap` makes every remaining
+  failure degrade to exactly the state the tombstone shipped. **The tombstone's
+  design is now this file's fallback behaviour**, which is why the system tails
+  in each `tokens.css` stack are load-bearing rather than decorative and are
+  pinned by test. `[verified: source — fonts.css header; four woff2 + three OFL
+  texts in `renderer/assets/fonts/`]`
 - **the wire** — `ArcWire`, `LayoutSnapshotWire`, `LayoutParams`, the
   `tree:layout` channel and its handler, preload entry and service method; and
   `Prefs.depth/minTilePx/colourMode` stopped being optional. `rings` and

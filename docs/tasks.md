@@ -42,8 +42,17 @@ quietly carrying old numbers under new headings.
    verified and "enough" is not. **Item 14 is now the home of that gap**, which
    the calm pass widened to a third raised token.
 3. **The multi-select has no keyboard gesture.**
-4. ~~Nothing in the treemap has been launched~~ **Five launch QA passes have
-   run, all driver-driven against the real startup volume.**
+4. ~~Nothing in the treemap has been launched~~ ~~**Five launch QA passes have
+   run**~~ **SIX launch QA passes have run, all driver-driven against the real
+   startup volume.** ⚠️ **This line said "five" for the whole visual-target pass,
+   which ended with a launch of its own** — the sixth bullet below is that pass,
+   added 2026-08-23 by the suite-style docs pass rather than by the pass that
+   earned it. **A checklist that counts its own entries wrong is the ordinary way
+   a record lies**, and the count is load-bearing here because the suite-style
+   pass's launch-QA item (24) and the style-reference pass's own both argue from
+   it. ⚠️ **There are two items numbered 20 in this file** and this correction
+   does not renumber them — a number people cite is worse to change than to
+   leave duplicated.
    - **2026-08-16/17, the first pass:** scan, provisional map mid-scan,
      settled map, hover-follows-cursor with both percent lines, click-zoom +
      breadcrumb, ⌘↑, colour modes on 1/2, ⌘F dim with Escape clearing,
@@ -138,7 +147,19 @@ quietly carrying old numbers under new headings.
        exercise**); `prefers-contrast: more`, which no pass has yet run with;
        the packaged build; and anything a screen reader would say. **And the FDA
        band's own heights were not re-measured in the window** — see item 22.
-   - All five launched passes are `[verified: launching]`, with the screenshots in the session
+   - **2026-08-18, the visual-target pass: ONE FINDING, AND THE PASS HAD
+     INTRODUCED IT.** Run on the real startup volume at defaults
+     `[verified: launching 2026-08-18 — 7,688,797 nodes, Full Disk Access denied,
+     window 1512x949]`. The finding: **the hidden-space tile drew `34.9 GB` and
+     `Grant access` and no NAME** — a number and an accent-coloured call to
+     action on a hatched rectangle, with nothing saying what the bytes were. It
+     is Gotcha 23, and it is the cost of the same pass's decision to make composed
+     copy DROP rather than truncate: three lines fitted independently means the
+     longest one loses, and the longest one is the name. Fixed **at the painter**
+     rather than at the fitter — only one of the two paint paths goes through
+     `ensureLabel` — with gate assertion 3's missing half written as the test, and
+     re-verified on the volume.
+   - All six launched passes are `[verified: launching]`, with the screenshots in the session
      records. **Two things the first pass found were the branch's largest
      visual defects and neither was a bug in anything**: the map read as one
      flat slab because every sibling at a depth took the same ramp step, and
@@ -284,6 +305,22 @@ finished** — items 18 and 19 are the difference.
     5.04:1 at the quiet end), so the defect is confined to row one. Not fixed
     because both remedies — raising the ink, lowering 0.22 — are decisions with
     their own arguments, and neither belongs in a pass that was not looking at it.
+
+    ⚠️⚠️ **BOTH FIGURES ARE COOL-PALETTE MEASUREMENTS AND THE GROUND UNDER THEM
+    MOVED ON 2026-08-23 — THEY ARE NOT RECONCILED, DELIBERATELY.** The
+    suite-style pass revalued `--text-dim` and every surface the bar sits on, so
+    4.29 and 5.04 describe a palette the app no longer paints. They were **not**
+    re-derived, because the recorded figures do not reproduce under a
+    straight reconstruction of the instrument that produced them, and a warm
+    number from a model that disagrees with the original would look checked
+    while being a different measurement under the same sentence. **A stale
+    figure that says it is stale beats a fresh one that is quietly a different
+    quantity.** The new ramp puts `--text-dim` at **10.08:1** on `--surface-0`,
+    which *likely* discharges the sub-AA worry entirely — **`likely` is the
+    honest word: nobody has multiplied it through `--tm-bar-alpha` on the real
+    ground.** See **item 25, the suite-style pass's `--tm-bar-alpha` entry**,
+    which carries the refusal in full. `[verified: run — spike 2026-08-23, for
+    the 10.08 only]`
 14. ⚠️ **The preview panel is entirely unstyled.** `.preview`, `.preview__icon`,
     `.preview__facts`, `.preview__row` and `.preview__close` have **no rule in any
     sheet** `[verified: run]`; the panel is carried by inline geometry in
@@ -414,6 +451,35 @@ finished** — items 18 and 19 are the difference.
     harder to find — so it is `#9FA2AA`, ΔE 15.51 raised against 15.50 at rest.
     **Two near-misses now, both caught by arithmetic, neither by an eye.**
 
+    ⚠️⚠️ **EVERY HEX AND EVERY ΔE IN THIS ENTRY IS SUPERSEDED — some of it twice —
+    AND THE ENTRY'S POINT SURVIVES ALL OF IT.** Kept rather than rewritten,
+    because the near-misses are the record and the values are only how they were
+    reached. What the tokens are today `[verified: source, tokens.css]`:
+
+    | | recorded here | today |
+    |---|---|---|
+    | `--tm-smaller` (resting) | `#71737B` | **`#78726b`** |
+    | `--tm-smaller-contrast` | `#9FA2AA` | **`#a7a099`** |
+    | `--tm-kind-other-contrast` | `#767A85` | **`#756e63`** |
+    | `--tm-hatch-edge-contrast` | *not named here* | **`#877f76`** |
+
+    ⚠️ **`#767A85` was already stale before the suite-style pass** — it was the
+    design-review mint, and a later ruling moved the resting half without moving
+    it, leaving the shipped value `#838794` at **+27.59 L\*** while its family had
+    been re-derived at +18. The suite-style pass took the whole raised trio onto
+    **one +18 L\* recipe** (ruling P4), which corrects that drift as a side effect
+    of the retint rather than as a fix anybody set out to make. **Its cost is
+    stated rather than absorbed**: `--tm-kind-other-contrast` falls **5.34 →
+    3.44:1** on the canvas — still nearly double its resting value's 1.77 — and
+    the raised family tracks the resting family again, **ΔE 19.68 against 19.80**
+    and **7.01 against 7.05** `[verified: run — spike 2026-08-23]`. The
+    15.51/15.50 pair above is the same comparison two eras earlier and is not the
+    figure to quote. ⚠️ **And the entry's own headline is unchanged and now has a
+    third instance behind it: `prefers-contrast: more` has still never been
+    exercised on a display**, and the suite-style pass revalued all three raised
+    tokens without an eye on any of them. See item 24, the suite-style pass's
+    launch-QA item, which names this as the first thing to point QA at.
+
 **Added by the design-review pass (2026-08-17), same status.** Each mechanism is
 understood and named; each was traded against the pass's scope rather than missed.
 None blocks the branch.
@@ -522,6 +588,102 @@ filed in.
     `hiddenBytes` — a quantity, never a count** — so this number's only source is a
     live scan, and every test of it uses a synthesised progress message.
     `[verified: source, store.ts]`
+
+**Added by the suite-style pass (2026-08-23).** The pass restyled DriveShark to
+the suite's design language on `redesign/suite-style`; the decisions, rulings and
+§Derivations table are in `docs/briefs/suite-style-context.md`, and
+`docs/handoff.md` carries the narrative. **What LANDED, in four commits, gate
+green throughout** `[verified: run 2026-08-23 — 1879 vitest across 39 files, 85
+swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
+`packages/scanner` byte-identical to `3626b52` by zero-diff check:
+
+- `5fafae9` **C1 — the hex flip, in lockstep.** Every cool neutral revalued to
+  the suite's warm-charcoal family: surfaces, hairlines, the cream ink ramp, and
+  the treemap's neutrals (canvas, fold grey, kind-base, kind-other, the hatch trio
+  and the `-contrast` variants). **The ten `--tm-branch-*` and six `--tm-kind-*`
+  hues, the violet accent and the selection teal are byte-identical before and
+  after** (user decisions D2 and D4). The JS fallbacks, the light block and every
+  test pin moved in the same commit, because a fallback is a second copy of a
+  palette (Gotcha 12).
+- `20d95ab` **C2 — the prose.** Every measured figure in the stylesheet comments
+  reconciled with the warm palette, including five records that were stale
+  *before* this pass (ruling P10) and four rules that became true again by
+  coincidence and now say so at their sites.
+- `708e301` **C3 — the three suite voices return, vendored.** Fredoka, Geist and
+  Space Mono as four `.woff2` with three `OFL-*.txt` beside them, and the About
+  credit rewritten in the same commit. It reverses the `fonts.css` tombstone with
+  a recorded answer rather than a deletion.
+- `57dc478` **C4 — every font-metric model re-pinned from live measurement**, two
+  instruments agreeing at different `dpr`.
+
+**What is OPEN. Item 24 is the one that blocks calling the pass finished.**
+
+24. ⚠️⚠️ **LAUNCH QA HAS NOT RUN AGAINST THE SUITE-STYLE BUILD, AND ON THIS
+    BRANCH IT HAS NEVER ONCE COME BACK EMPTY.** Nothing in the pass has been seen
+    on a display; every appearance claim in it is `[verified: run]`,
+    `[verified: source]` or arithmetic. **Six passes are recorded at item 4 and
+    every one of them returned something** — the mock-gap pass shipped believing
+    it was done and QA returned seven defects against a green suite; the design
+    review needed two rounds; the visual-target pass found a defect it had
+    introduced that morning. This is a phase, not an option (ruling P6 of the
+    brief). ⚠️ **Three things to point it at first, each flagged by an agent who
+    could not check it:**
+    - **the raised `prefers-contrast: more` tokens**, which no pass has ever run
+      with and which this pass revalued all three of (item 14);
+    - **the inspector rail's bars**, which is where the one refused measurement
+      lives (item 25) and which can be settled by measuring the running panel
+      rather than by rebuilding an instrument;
+    - **the two rules held in place by ruling P11** (item 26), whose whole reason
+      for not moving is that nobody has seen the pass yet.
+25. ⚠️ **The `--tm-bar-alpha` measurement block was NOT re-measured, and the
+    refusal is the useful half of the entry.** Its recorded cool figures
+    (6.34–14.04 / 11.28–21.79, worst ink 4.29:1) **do not reproduce under a
+    straight reconstruction** of the instrument that produced them — the
+    reconstruction gives 4.39–13.65 / 8.40–21.52 / 4.99:1 **on the same cool
+    palette** `[verified: run — spike 2026-08-23]` — so the original instrument
+    did something the reconstruction does not. Publishing warm numbers from the
+    model would have been **a different measurement under the same sentence,
+    which is worse than a stale figure because it would look checked.** The block
+    is recorded in place as cool-palette figures that say so, and `--text-dim`'s
+    **10.08:1** on the new ramp is marked as *likely* discharging the sub-AA worry
+    rather than as measuring it. **Closing this needs the original instrument
+    rebuilt, or the rail measured live during launch QA** — the second is
+    cheaper and is on item 24's list. **The style-reference pass's `--text-dim`
+    entry (its item 13) is the same defect from the other end** — cited by
+    subject rather than by number alone, because this file has two items numbered
+    13.
+26. **Four rules were rescued by COINCIDENCE and each now says so at its site.**
+    The chevron URI (`%236E675C`, byte-identical to Cast Gorilla's), the status
+    trio's figures (7.77 / 9.19 / 5.34 — pre-treemap warm figures that are right
+    again), the `--focus` figures (15.49:1 on `--surface-0`, 15.05:1 on the
+    canvas), and `--text-muted`'s AA (**4.15 → 6.02:1**, crossing back **up**
+    through the line) all became true again when the warm ramp returned. ⚠️ **A
+    rule that is right again by coincidence looks exactly like a rule that was
+    maintained**, and the difference matters the next time one of them is
+    load-bearing in an argument. Recorded, not fixed — there is nothing to fix.
+    `[verified: run — spike 2026-08-23, for the four figure sets]`
+    `[verified: source, base.css:330 — the chevron's `stroke='%236E675C'`]`
+27. **Ruling P11's two escalated rules stay where they are, and are re-openable
+    after launch QA.** Two rules were escalated from `--text-muted` to
+    `--text-dim` when `--text-muted` lost AA on the cool ramp; the warm ramp
+    restores it to 6.02:1, so **the escalation's premise is gone**. They were not
+    moved back, because doing so is a visible quieting of two live surfaces in a
+    pass nobody has yet seen on a display — a change with a real appearance cost,
+    justified only by a number. `tokens.css` records the inversion (the warm ramp
+    falls away **more slowly**, not faster) and names both rules at the token.
+    **This is the one item on this list whose next step is an eye rather than a
+    measurement.**
+
+**Standing before this pass and unchanged by it** — neither is a suite-style
+item, and both are named here only so a reader of this block does not conclude
+the board is otherwise clear: **the packaged-app TCC/FDA verification** (launch
+the signed app from `/Applications` with dev grants revoked; permission behaviour
+in dev runs proves nothing) and **the M7 VoiceOver human pass** (the fourteen-step
+script at the end of `docs/accessibility.md`). The suite-style pass changed no AX
+surface, no semantics and no copy but the About panel's typeface credit, so **it
+neither advances nor complicates either of them** — the script is not renumbered
+and no step is reworded. Both are also in "Still unmeasured" below, which is their
+home; this is a cross-reference, not a second entry.
 
 ## Measured
 
@@ -885,6 +1047,21 @@ plus the test that keeps them honest.
 
 - Every colour token has a defined `data-theme='light'` counterpart, and
   **nothing sets the attribute** (see design.md — a defined, unreachable state).
+  ⚠️ **As of the suite-style pass this criterion is ENFORCED rather than
+  described, and it is stronger than "defined": the light block is a
+  BYTE-MIRROR of the dark one** (ruling P12). The block always claimed to be a
+  colours-only mirror of the dark values and nothing checked it, so it had
+  drifted — its `--line-*-contrast` carried a different colour **and** different
+  alphas (ruling P8, a pre-existing defect found by the pass's spike and fixed in
+  the same commit). ⚠️ **Those three divergences are also what proved the
+  assertion can fire**: it reproduced them as its own control, which is the one
+  thing that separates a real gate from a green one (Gotcha 17). A value added
+  to one block and
+  not the other now goes red. **This does not make the light theme a design** —
+  a true warm-light palette is a separate pass and BooksyBear's
+  `:root[data-theme='light']` is the recorded template for it (ruling P2) — it
+  makes the mirror claim true. `[verified: run 2026-08-23 — asserted-mutation
+  negative control]`
 - A test asserts **the accent appears only in its three sanctioned roles**, with
   the picker's Scan button as the single recorded exception. This is the rule
   most likely to erode one reasonable-looking commit at a time, so it is enforced
