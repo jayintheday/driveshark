@@ -189,6 +189,7 @@ import {
   fitPrefix,
   labelLeafName,
   labelPrefix,
+  largestDirChild,
   leafFlags,
   mapClientPoint,
   mapDepthFromOffsets,
@@ -6131,15 +6132,35 @@ describe('shouldZoomTween', () => {
 
 describe('zoomTargetNode', () => {
   const cells = [
-    { kind: 'node', nodeId: 0, parentCell: -1 }, //     0 root
-    { kind: 'node', nodeId: 7, parentCell: 0 }, //      1 a folder
-    { kind: 'smaller', nodeId: -1, parentCell: 1 }, //  2 its fold
-    { kind: 'hidden', nodeId: -1, parentCell: 0 }, //   3 hidden space
-    { kind: 'smaller', nodeId: -1, parentCell: 3 }, //  4 a fold under hidden space
+    { kind: 'node', nodeId: 0, parentCell: -1, isDir: true }, //     0 root
+    { kind: 'node', nodeId: 7, parentCell: 0, isDir: true }, //      1 a folder
+    { kind: 'smaller', nodeId: -1, parentCell: 1, isDir: false }, // 2 its fold
+    { kind: 'hidden', nodeId: -1, parentCell: 0, isDir: false }, //  3 hidden space
+    { kind: 'smaller', nodeId: -1, parentCell: 3, isDir: false }, // 4 a fold under hidden space
+    { kind: 'node', nodeId: 9, parentCell: 0, isDir: false }, //     5 a FILE
   ];
 
   it('re-roots a real node to itself', () => {
     expect(zoomTargetNode(cells, 1)).toBe(7);
+  });
+
+  it('sends a FILE nowhere, because a map of a file is a map of nothing', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE REGRESSION, AND IT IS THE ONE THE USER REPORTED. Clicking a    │
+    // │  file tile used to re-root the map ONTO THE FILE: the root cell is     │
+    // │  never painted and a file has no children, so the canvas came up empty │
+    // │  under a breadcrumb whose last link was the file and a status line     │
+    // │  reading "108.5 MB in view" over a blank rectangle.                    │
+    // │                                                                       │
+    // │  It is the same objection the hidden-space case below already makes —  │
+    // │  "a zoom into it would be a blank map claiming to be a folder" — and   │
+    // │  the only thing that hid it is that a file passes every OTHER check    │
+    // │  here: `kind: 'node'` with a perfectly good id.                        │
+    // └───────────────────────────────────────────────────────────────────────┘
+    expect(zoomTargetNode(cells, 5)).toBe(-1);
+    // And it is the DIRECTORY-NESS that decided it, not the id, the kind or the
+    // size: the same cell with the flag bit set re-roots as any folder does.
+    expect(zoomTargetNode([{ kind: 'node', nodeId: 9, parentCell: 0, isDir: true }], 0)).toBe(9);
   });
 
   it('sends a FOLD nowhere, because a click on it must not move the map', () => {
@@ -6166,7 +6187,7 @@ describe('zoomTargetNode', () => {
     // On the wire a nodeId is a CAPABILITY. `-1` is what a synthetic tile
     // carries so a forgotten `kind` check cannot stage a whole parent for
     // deletion, and the same check has to happen here.
-    expect(zoomTargetNode([{ kind: 'node', nodeId: -1, parentCell: 0 }], 0)).toBe(-1);
+    expect(zoomTargetNode([{ kind: 'node', nodeId: -1, parentCell: 0, isDir: true }], 0)).toBe(-1);
     expect(zoomTargetNode(cells, 99)).toBe(-1);
   });
 
@@ -6188,8 +6209,13 @@ describe('zoomTargetNode', () => {
     // │  `hoistedNames` is therefore not in `ZoomTargetCell` at all, and this  │
     // │  test is here so that adding it looks like the change of behaviour it  │
     // │  would be.                                                             │
+    // │                                                                        │
+    // │  ⚠️ `isDir` JOINED THE NARROWING UNDER EXACTLY THAT RULE and the       │
+    // │  change of behaviour was the point: the file case above. This case is  │
+    // │  the control for it — a read-through wrapper is a DIRECTORY, so the    │
+    // │  new field leaves it answering what it always answered.                │
     // └───────────────────────────────────────────────────────────────────────┘
-    const merged = { kind: 'node', nodeId: 7, parentCell: 0, hoistedNames: ['alex'] };
+    const merged = { kind: 'node', nodeId: 7, parentCell: 0, isDir: true, hoistedNames: ['alex'] };
     expect(zoomTargetNode([cells[0] ?? merged, merged], 1)).toBe(7);
     expect(zoomTargetNode(cells, 1)).toBe(zoomTargetNode([cells[0] ?? merged, merged], 1));
   });
@@ -6197,13 +6223,14 @@ describe('zoomTargetNode', () => {
 
 describe('foldFocusNode — where a click on a fold sends the INSPECTOR', () => {
   const cells = [
-    { kind: 'node', nodeId: 0, parentCell: -1 }, //     0 root
-    { kind: 'node', nodeId: 7, parentCell: 0 }, //      1 a folder
-    { kind: 'smaller', nodeId: -1, parentCell: 1 }, //  2 its fold
-    { kind: 'hidden', nodeId: -1, parentCell: 0 }, //   3 hidden space
-    { kind: 'smaller', nodeId: -1, parentCell: 3 }, //  4 a fold under hidden space
+    { kind: 'node', nodeId: 0, parentCell: -1, isDir: true }, //     0 root
+    { kind: 'node', nodeId: 7, parentCell: 0, isDir: true }, //      1 a folder
+    { kind: 'smaller', nodeId: -1, parentCell: 1, isDir: false }, // 2 its fold
+    { kind: 'hidden', nodeId: -1, parentCell: 0, isDir: false }, //  3 hidden space
+    { kind: 'smaller', nodeId: -1, parentCell: 3, isDir: false }, // 4 a fold under hidden space
     // The exploded fold: parent CELL is the root, owner is the promoted folder.
-    { kind: 'smaller', nodeId: -1, parentCell: 0, explodedNodeId: 7 }, // 5
+    { kind: 'smaller', nodeId: -1, parentCell: 0, isDir: false, explodedNodeId: 7 }, // 5
+    { kind: 'node', nodeId: 9, parentCell: 0, isDir: false }, //     6 a FILE
   ];
 
   it('answers with the folder the fold is the tail of', () => {
@@ -6235,18 +6262,125 @@ describe('foldFocusNode — where a click on a fold sends the INSPECTOR', () => 
   it('refuses a negative owner rather than passing it on', () => {
     // The wire's capability rule at its last mile, on this path too.
     expect(
-      foldFocusNode([{ kind: 'node', nodeId: -1, parentCell: -1 }, { kind: 'smaller', nodeId: -1, parentCell: 0 }], 1),
+      foldFocusNode(
+        [
+          { kind: 'node', nodeId: -1, parentCell: -1, isDir: true },
+          { kind: 'smaller', nodeId: -1, parentCell: 0, isDir: false },
+        ],
+        1,
+      ),
     ).toBe(-1);
   });
 
   it('leaves zoomTargetNode and foldFocusNode disjoint on every cell', () => {
     // The gesture path asks one and then the other; a cell that answered both
     // would re-root AND move the inspector on one click.
+    //
+    // ⚠️ THE FILE AT CELL 6 IS WHY THIS SWEEP IS NOT VACUOUS SINCE THE FILE
+    // REFUSAL. Disjointness held before it by kind alone — `'node'` answered
+    // the first and `'smaller'` the second — so a cell that now answers NEITHER
+    // is the first thing here that could have gone the other way. It must not
+    // fall through to `foldFocusNode` and put the inspector on the file's
+    // PARENT, which would be a click on one thing describing another.
     for (let i = 0; i < cells.length; i += 1) {
       const zoom = zoomTargetNode(cells, i);
       const fold = foldFocusNode(cells, i);
       expect(zoom >= 0 && fold >= 0, `cell ${i} answers both`).toBe(false);
     }
+    expect(zoomTargetNode(cells, 6)).toBe(-1);
+    expect(foldFocusNode(cells, 6)).toBe(-1);
+  });
+});
+
+describe('largestDirChild — ⌘↓’s target', () => {
+  /** A depth-1 run as `topSlice` hands it over: `[from, to)` past the root cell. */
+  const run = (
+    ...children: readonly { kind: string; nodeId: number; isDir: boolean; sizeBytes: number }[]
+  ): readonly { kind: string; nodeId: number; isDir: boolean; sizeBytes: number }[] => [
+    { kind: 'node', nodeId: 0, isDir: true, sizeBytes: 1_000 }, // the root cell, never a candidate
+    ...children,
+  ];
+
+  const dir = (nodeId: number, sizeBytes: number) => ({ kind: 'node', nodeId, isDir: true, sizeBytes });
+  const file = (nodeId: number, sizeBytes: number) => ({ kind: 'node', nodeId, isDir: false, sizeBytes });
+
+  it('skips a file that is larger than every folder beside it', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE CASE THE KEY EXISTS TO SURVIVE, AND IT IS NOT AN EXOTIC ONE.   │
+    // │  A volume whose biggest depth-1 item is one huge disk image is a       │
+    // │  laptop. Before the file refusal this key took the largest child       │
+    // │  WHATEVER IT WAS, so it was the last remaining route into the empty    │
+    // │  map — and the worst one, because there is no tile under a cursor to   │
+    // │  explain what just happened.                                          │
+    // └───────────────────────────────────────────────────────────────────────┘
+    const cells = run(file(9, 900), dir(7, 100), dir(8, 50));
+    expect(largestDirChild(cells, 1, cells.length)).toBe(7);
+  });
+
+  it('is UNCHANGED where every child is a folder', () => {
+    // The negative half: the skip must not become a different ranking.
+    const cells = run(dir(7, 100), dir(8, 900), dir(9, 50));
+    expect(largestDirChild(cells, 1, cells.length)).toBe(8);
+  });
+
+  it('answers -1 — do nothing — when no child is a folder at all', () => {
+    // Every candidate was considered and none of them is somewhere to be. The
+    // caller dispatches nothing rather than substituting a verb.
+    const cells = run(file(9, 900), file(10, 100));
+    expect(largestDirChild(cells, 1, cells.length)).toBe(-1);
+  });
+
+  it('never takes a fold or hidden space, whatever the layout put first', () => {
+    // The rule the old comment in `main.ts` was written for, kept: the fold and
+    // the hidden tile are depth-1 cells too, and both carry `isDir: false` AND
+    // a negative id, so two independent fields refuse them.
+    const cells = run(
+      { kind: 'smaller', nodeId: -1, isDir: false, sizeBytes: 9_000 },
+      { kind: 'hidden', nodeId: -1, isDir: false, sizeBytes: 8_000 },
+      dir(7, 10),
+    );
+    expect(largestDirChild(cells, 1, cells.length)).toBe(7);
+  });
+
+  it('refuses a negative id even on a cell that claims to be a directory', () => {
+    // The wire's capability rule at its last mile, on this path too — the same
+    // check `zoomTargetNode` makes, for the same reason.
+    const cells = run({ kind: 'node', nodeId: -1, isDir: true, sizeBytes: 9_000 });
+    expect(largestDirChild(cells, 1, cells.length)).toBe(-1);
+  });
+
+  it('answers -1 for an empty slice rather than reading past it', () => {
+    expect(largestDirChild(run(dir(7, 10)), 1, 1)).toBe(-1);
+    expect(largestDirChild([], 1, 4)).toBe(-1);
+  });
+
+  it('is what main.ts’s ⌘↓ actually calls', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE HALF THE ARITHMETIC ABOVE CANNOT REACH. `main.ts` is           │
+    // │  orchestrator-owned and is not importable in this suite — it touches   │
+    // │  `document` at module scope and `vitest.config.ts` sets no jsdom — so  │
+    // │  the rule above is true of a function nobody is obliged to call. This  │
+    // │  is the assertion that `descendLargest` calls it rather than keeping a │
+    // │  second copy of the ranking loop, which is gotcha 12's shape one file  │
+    // │  over: a duplicate that only diverges where no test can see it.        │
+    // │                                                                       │
+    // │  ⚠️ IT IS RED UNTIL THE PROPOSED main.ts DIFF IS APPLIED, on purpose.  │
+    // │  A green pin here before the handover would be a pin on the defect.    │
+    // └───────────────────────────────────────────────────────────────────────┘
+    // ⚠️ ASSERTED AS BOOLEANS WITH THEIR OWN MESSAGES rather than with
+    // `toContain` on the file: a failed `toContain` prints the whole of
+    // `main.ts` into the run, which buries the one line that says what to do.
+    const source = strip(MAIN_SRC);
+    const at = source.indexOf('function descendLargest');
+    expect(at, 'main.ts has no descendLargest at all').toBeGreaterThan(-1);
+    const body = source.slice(at, source.indexOf('\n}', at));
+    expect(
+      body.includes('largestDirChild('),
+      'descendLargest does not call largestDirChild — the proposed main.ts diff is unapplied',
+    ).toBe(true);
+    // And the loop it replaces is gone rather than left beside it: two rankings
+    // is one ranking and one liability.
+    expect(body.includes('bestBytes'), 'the old ranking loop is still in descendLargest').toBe(false);
   });
 });
 
@@ -6385,13 +6519,14 @@ describe('the gesture gate', () => {
       log,
       ctx: {
         cells: [
-          { kind: 'node', nodeId: 0, parentCell: -1 }, //  0 root
-          { kind: 'node', nodeId: 7, parentCell: 0 }, //   1 a folder
-          { kind: 'smaller', nodeId: -1, parentCell: 1 }, // 2 its fold
-          { kind: 'hidden', nodeId: -1, parentCell: 0 }, //  3 hidden space
+          { kind: 'node', nodeId: 0, parentCell: -1, isDir: true }, //  0 root
+          { kind: 'node', nodeId: 7, parentCell: 0, isDir: true }, //   1 a folder
+          { kind: 'smaller', nodeId: -1, parentCell: 1, isDir: false }, // 2 its fold
+          { kind: 'hidden', nodeId: -1, parentCell: 0, isDir: false }, //  3 hidden space
           // The exploded fold: its parent CELL is the root, and its owner is
           // the promoted folder that has no tile of its own.
-          { kind: 'smaller', nodeId: -1, parentCell: 0, explodedNodeId: 7 }, // 4
+          { kind: 'smaller', nodeId: -1, parentCell: 0, isDir: false, explodedNodeId: 7 }, // 4
+          { kind: 'node', nodeId: 9, parentCell: 0, isDir: false }, //   5 a FILE
         ],
         actions,
         marqueeNodes: () => [7],
@@ -6514,6 +6649,46 @@ describe('the gesture gate', () => {
     press(p, 4, 4, 2, false); // cell 2 is the fold inside the folder
     commitGesture(gate, p, ctx, 4, 4);
     expect(log).toEqual(['focus:7']);
+  });
+
+  it('dispatches NOTHING for a plain click on a FILE tile', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE EMPTY LOG IS THE ASSERTION. A file is `kind: 'node'` with a    │
+    // │  real id, so before the refusal this released as `reroot:9` and drew a │
+    // │  map with nothing in it. The gesture is now a NO-OP rather than a      │
+    // │  redirect: hover already puts the file in the rail, and the rail       │
+    // │  already offers `Add to bin` and `Reveal`, so there is nothing a       │
+    // │  substitute verb would add — and every substitute (focus the parent,   │
+    // │  select it) would be a click doing something the reader did not ask    │
+    // │  for on the tile they pointed at.                                      │
+    // │                                                                       │
+    // │  ⚠️ AND IT MUST NOT REACH `foldFocusNode` OR THE HIDDEN ARM either,    │
+    // │  which is what an empty log checks and a `not.toContain('reroot:9')`   │
+    // │  would not.                                                            │
+    // └───────────────────────────────────────────────────────────────────────┘
+    const gate = createGestureGate();
+    const p = createPointer();
+    const { log, ctx } = recorder(true);
+
+    gate.arm();
+    press(p, 4, 4, 5, false); // cell 5 is the file
+    commitGesture(gate, p, ctx, 4, 4);
+    expect(log).toEqual([]);
+  });
+
+  it('still lets ⌘-click STAGE a file, because that is what the bin is for', () => {
+    // The negative half of the rule above, and the one that would make the
+    // refusal a regression if it were drawn one step too wide: the zoom verb
+    // does not apply to a file; every other verb does. `commitGesture`'s
+    // `'toggle'` arm asks `kind` and the id and deliberately not `isDir`.
+    const gate = createGestureGate();
+    const p = createPointer();
+    const { log, ctx } = recorder();
+
+    gate.arm();
+    press(p, 4, 4, 5, true);
+    commitGesture(gate, p, ctx, 4, 4);
+    expect(log).toEqual(['toggle:9']);
   });
 
   it('sends the EXPLODED fold to its owner rather than to the volume', () => {

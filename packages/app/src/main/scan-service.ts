@@ -590,6 +590,32 @@ export class ScanService {
       return refuse('That scan is no longer open.', `unknown scanId ${scanId}`);
     }
 
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ A FILE CANNOT BE THE ROOT OF A MAP, AND THIS IS DEFENCE IN DEPTH   │
+    // │  RATHER THAN THE FIX. The renderer refuses the gesture at three        │
+    // │  places — a click on a file tile (`zoomTargetNode`), the rail's Return │
+    // │  and double click (`rowRerootTarget`), and ⌘↓ (`descendLargest` skips  │
+    // │  file children) — so nothing that ships today reaches here with one.   │
+    // │  It exists because the failure it prevents is silent and total: the    │
+    // │  root cell is never painted and a file has no children, so a map of a  │
+    // │  file is an EMPTY canvas under a breadcrumb ending on the file and a   │
+    // │  status line stating its bytes are in view. A future path that acquired│
+    // │  a nodeId from somewhere new would ship that picture with no error     │
+    // │  anywhere, and a refusal with a sentence is what this service does     │
+    // │  with a request that has no answer — `rescan` says the same thing      │
+    // │  about the same shape of ask two methods up.                          │
+    // └───────────────────────────────────────────────────────────────────────┘
+    try {
+      if (!nodeFlags.isDirectory(held.view.flags(rootId))) {
+        return refuse('Only a folder can be opened as a map.', `nodeId ${rootId} is not a directory`);
+      }
+    } catch {
+      // The same sentence the layout's own catch gives for the same cause: an
+      // id this snapshot does not contain. Asking `flags` first only moves
+      // WHERE it is noticed.
+      return refuse('That item is no longer in this scan.', `unknown nodeId ${rootId}`);
+    }
+
     let layout: TreemapLayout;
     try {
       layout = layoutTreemap(held.view, rootId, {

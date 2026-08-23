@@ -1061,6 +1061,44 @@ describe('the treemap, once a scan has landed', () => {
     expect(h.services.scans.treemap(scanId, past, 3, 3, VIEW_W, VIEW_H, false).ok).toBe(false);
   });
 
+  it('refuses a FILE as the root, which `scan --root` has a twin refusal for', async () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ DEFENCE IN DEPTH, AND IT IS THE ONLY THING THAT MAKES THE FAILURE  │
+    // │  LOUD. The renderer refuses the gesture at three places — a click on a │
+    // │  file tile, the rail's Return and double click, and ⌘↓ — so nothing    │
+    // │  that ships reaches here with a file. What this catches is a FUTURE    │
+    // │  path that acquires a nodeId from somewhere new: the root cell is      │
+    // │  never painted and a file has no children, so a map of a file is an    │
+    // │  EMPTY canvas under a breadcrumb ending on the file and a status line  │
+    // │  stating its bytes are in view — a total failure with no error         │
+    // │  anywhere. A sentence beats a picture of nothing.                      │
+    // └───────────────────────────────────────────────────────────────────────┘
+    const h = createHarness();
+    const { scanId } = await mockScan(h);
+    const held = h.services.scans.source(scanId);
+    expect(held).toBeDefined();
+    let fileNode = -1;
+    for (let i = 1; i < (held?.view.nodeCount ?? 0) && fileNode === -1; i += 1) {
+      if (!nodeFlags.isDirectory(held?.view.flags(i) as number)) fileNode = i;
+    }
+    expect(fileNode).toBeGreaterThan(0);
+
+    const result = h.services.scans.treemap(scanId, fileNode, 3, 3, VIEW_W, VIEW_H, false);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.message).toBe('Only a folder can be opened as a map.');
+
+    // And the NEGATIVE half, which is what stops the guard being drawn too
+    // wide: the folder beside it still answers a map. A refusal that also
+    // refused directories would pass a positive-only assertion.
+    let dirNode = -1;
+    for (let i = 1; i < (held?.view.nodeCount ?? 0) && dirNode === -1; i += 1) {
+      if (nodeFlags.isDirectory(held?.view.flags(i) as number)) dirNode = i;
+    }
+    expect(dirNode).toBeGreaterThan(0);
+    expect(h.services.scans.treemap(scanId, dirNode, 3, 3, VIEW_W, VIEW_H, false).ok).toBe(true);
+  });
+
   it('reports zero hidden space for a re-rooted subtree, not the volume-level residual', async () => {
     // ⚠️ THE 905 GB BUG, IN THE TREEMAP'S SHAPE. `hiddenBytes` is a claim about
     // a VOLUME, and drawing the volume's residual under a map of one folder
@@ -1070,7 +1108,15 @@ describe('the treemap, once a scan has landed', () => {
     const map = h.services.scans.treemap(scanId, rootId, 3, 3, VIEW_W, VIEW_H, false);
     expect(map.ok).toBe(true);
     if (!map.ok) return;
-    const child = map.data.cells.find((c) => c.depth === 1 && c.kind === 'node');
+    // ⚠️ `isDir` IS PART OF THE SELECTOR NOW, AND ITS ABSENCE WAS MAKING THIS
+    // TEST NEARLY VACUOUS. The fixture's LARGEST depth-1 tile is a file —
+    // `sample-41.dat`, 1.16 GB — so `find(kind === 'node')` was picking a FILE,
+    // and the "subtree" this asserts about was the one-cell map a file produces.
+    // `hiddenBytes === 0` and "no hidden tile" are trivially true of a map with
+    // nothing in it, which is gotcha 17's first shape: the assertion held while
+    // measuring the wrong thing. It now re-roots on a real folder, where the
+    // volume's residual is a thing that could have leaked in.
+    const child = map.data.cells.find((c) => c.depth === 1 && c.kind === 'node' && c.isDir);
     expect(child).toBeDefined();
 
     const subtree = h.services.scans.treemap(
@@ -1084,6 +1130,11 @@ describe('the treemap, once a scan has landed', () => {
     );
     expect(subtree.ok).toBe(true);
     if (!subtree.ok) return;
+    // ⚠️ THE NON-VACUITY CHECK, WRITTEN BECAUSE ITS ABSENCE IS WHAT LET THIS
+    // TEST PASS AGAINST A FILE FOR SEVERAL PASSES. A map with one cell has no
+    // hidden tile because it has no tiles; this asserts there was something for
+    // the residual to leak into.
+    expect(subtree.data.cells.length, 'the subtree map drew nothing').toBeGreaterThan(1);
     expect(subtree.data.hiddenBytes).toBe(0);
     expect(subtree.data.cells.some((c) => c.kind === 'hidden')).toBe(false);
   });

@@ -1547,6 +1547,36 @@ export function canActOn(hasMap: boolean, kind: string, nodeId: number): boolean
 }
 
 /**
+ * Which node a row's OPEN verbs — Return, and a double click — re-root to. `-1`
+ * for "nowhere", which is the whole of the refusal.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️ A FILE ROW REFUSES, AND THAT IS THIS PANEL CATCHING UP WITH THE MAP.  │
+ * │  `views/treemap.ts`'s `zoomTargetNode` refuses a file for the reason its   │
+ * │  own box gives — the root cell is never painted and a file has no          │
+ * │  children, so a re-root on one draws an EMPTY canvas under a breadcrumb    │
+ * │  ending on the file. The rail reaches the identical `actions.reroot`, so a │
+ * │  guard on the map alone would leave Return and a double click as two ways  │
+ * │  into the state the map now refuses.                                      │
+ * │                                                                          │
+ * │  ⚠️ IT IS A REFUSAL RATHER THAN A LOSS. Everything else the row offers is  │
+ * │  nodeId-addressed and untouched: ⌫ stages it, `Reveal` finds it, the       │
+ * │  context menu opens on it, and the header describes it. Only the verb      │
+ * │  whose result is a picture of nothing is withdrawn.                       │
+ * │                                                                          │
+ * │  ⚠️ AND IT IS `isDir` RATHER THAN "does this row have children" — the      │
+ * │  asymmetry `descend()` already lives with, and `writeChildRow`'s own box   │
+ * │  gives the reason: an empty directory is a directory, and a row the map    │
+ * │  never drew has no children to count. The flag bit is the only evidence    │
+ * │  that is true of both kinds of row.                                       │
+ * └───────────────────────────────────────────────────────────────────────────┘
+ */
+export function rowRerootTarget(nodeId: number, isDir: boolean): number {
+  if (!Number.isInteger(nodeId) || nodeId < 0) return -1;
+  return isDir ? nodeId : -1;
+}
+
+/**
  * The two buttons' names.
  *
  * ⚠️ LABELS, NOT SENTENCES, and no emoji — the suite rule, absolute on anything
@@ -1790,6 +1820,18 @@ export function createInspectorView(deps: InspectorDeps): View {
   const rowCell = new Int32Array(MAX_ROWS).fill(-1);
   /** The node each row addresses, or `-1` where there is no node to address. */
   const rowNode = new Int32Array(MAX_ROWS).fill(-1);
+  /**
+   * Whether each row's node is a DIRECTORY. Parallel to `rowNode`; `false`
+   * wherever there is no node, which is the safe end of this field — every
+   * reader is a refusal (`rowRerootTarget`).
+   *
+   * ⚠️ HELD RATHER THAN RE-DERIVED AT THE KEYPRESS, because the two writers read
+   * it off two DIFFERENT wires — `CellWire.isDir` for a drawn tile,
+   * `ChildRowWire.isDir` for a child the map never drew — and a reader that went
+   * looking for the cell would answer `false` for every wire row, which is the
+   * half of the list a closed tile is made of.
+   */
+  const rowIsDir = new Uint8Array(MAX_ROWS);
   /**
    * What each row is WORTH, held so the bar's width can be decided once the list
    * is finished.
@@ -3207,6 +3249,7 @@ export function createInspectorView(deps: InspectorDeps): View {
       if (!row.li.hidden) row.li.hidden = true;
       rowCell[i] = -1;
       rowNode[i] = -1;
+      rowIsDir[i] = 0;
       // ⚠️ CLEARED WITH THE OTHER TWO, AND FOR THE REASON `setBarAlpha` GIVES
       // ABOUT ITS OWN STALE INLINE VALUE: the pool outlives every map, and a
       // byte count left behind by a longer list would be included in the next
@@ -3311,6 +3354,7 @@ export function createInspectorView(deps: InspectorDeps): View {
 
     rowCell[index] = cellIndex;
     rowNode[index] = cell.nodeId;
+    rowIsDir[index] = cell.isDir ? 1 : 0;
 
     // Of the header, which is this row's parent — ruling 9's percent-of-parent,
     // and the number the list is read in the context of. ⚠️ `rowBasis` RATHER
@@ -3409,6 +3453,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     const bytes = child.sizeBytes;
     rowCell[index] = -1;
     rowNode[index] = child.nodeId;
+    rowIsDir[index] = child.isDir ? 1 : 0;
 
     const percent = percentOf(bytes, head.rowBasis);
     if (row.li.hidden) row.li.hidden = false;
@@ -3451,6 +3496,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     if (row === undefined) return;
     rowCell[index] = -1;
     rowNode[index] = -1;
+    rowIsDir[index] = 0;
     const percent = percentOf(bytes, head.rowBasis);
     if (row.li.hidden) row.li.hidden = false;
     row.li.removeAttribute('aria-disabled');
@@ -3466,6 +3512,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     if (row === undefined) return;
     rowCell[index] = -1;
     rowNode[index] = -1;
+    rowIsDir[index] = 0;
     if (row.li.hidden) row.li.hidden = false;
     row.li.setAttribute('aria-disabled', 'true');
     // ⚠️ NO BAR ON THIS ROW, IN EITHER MODE. It stands for a set of things
@@ -3820,8 +3867,14 @@ export function createInspectorView(deps: InspectorDeps): View {
     return cell === undefined ? null : cell.parentCell;
   }
 
+  /**
+   * Return, and a double click. ⚠️ ONE FUNCTION FOR BOTH VERBS, WHICH IS WHY THE
+   * FILE REFUSAL LIVES HERE rather than at either listener — a guard written at
+   * the keydown would leave the double click as the second door into the empty
+   * map, and it is the door a mouse user finds first.
+   */
   function reroot(index: number): void {
-    const node = rowNode[index] ?? -1;
+    const node = rowRerootTarget(rowNode[index] ?? -1, rowIsDir[index] === 1);
     if (node < 0) return;
     deps.actions.reroot(node);
   }

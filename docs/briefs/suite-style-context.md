@@ -292,6 +292,36 @@ until Wave 2.
   6.778) — catches a face swap, not a one-digit drift — and the UI_PER_PX
   guard as one-sided, both written into the files.
 
+## §Rulings, post-QA fix (2026-08-23, user-reported: click-into-file)
+
+The first user session on the warm build found a behaviour defect outside the
+restyle's scope: clicking a FILE tile re-rooted the map to it — an empty
+canvas (a file lays out as the one never-painted root cell), a crumb trail
+ending on a file, "108.5 MB in view". The mechanism map found
+`CellWire.isDir` already on the wire and synchronously in the view's cells —
+the deferred-item record was stale — and `zoomTargetNode` simply never asked.
+Three sibling paths shared the hole: ⌘↓ descend-largest, the rail's
+Return/double-click, and the service itself.
+
+- **R1: a plain click on a file tile is a no-op.** The zoom verb applies to
+  directories only; hover already inspects files and the rail already offers
+  their two verbs. The hidden-space precedent's sentence is the argument: a
+  zoom into it would be a blank map claiming to be a folder. Guarded at
+  `zoomTargetNode` via `isDir` — not at `pressableCell`, which must keep
+  answering files for hover, and whose call count is source-pinned.
+- **R2: ⌘↓ descends into the largest DIRECTORY child**, skipping file
+  children; no directory children → the key does nothing. The old "same
+  move as clicking the biggest tile" framing is amended where it is written.
+- **R3: the rail's Return and double-click refuse on a file row**
+  (`ChildRowWire.isDir`); folder rows unchanged. Completes the asymmetry the
+  visual-target pass recorded: `descend()` guarded, `reroot()` did not.
+- **R4: `ScanService.treemap()` refuses a non-directory root**, in
+  `rescan()`'s exact refusal shape — defence in depth behind the renderer
+  guards, so no future path can ship the one-cell map.
+- **Finding, recorded: docs/tasks.md item 5 was stale** — `CellWire.isDir`
+  landed in the fidelity wave and two briefs recorded the landing; the item
+  stayed open. Closed with the pointer.
+
 ## §Rulings, wave 2
 
 - **P13: the Geist OFL notice is the Google Fonts distribution's**

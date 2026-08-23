@@ -3449,6 +3449,33 @@ export interface ZoomTargetCell {
   readonly nodeId: number;
   readonly parentCell: number;
   /**
+   * Is this tile a directory? `CellWire.isDir`, narrowed to here.
+   *
+   * ┌───────────────────────────────────────────────────────────────────────────┐
+   * │  ⚠️ ADDED DELIBERATELY, AND THE ADDITION IS A CHANGE OF BEHAVIOUR RATHER  │
+   * │  THAN A CONVENIENCE — which is the posture this interface demands of      │
+   * │  anything joining it (see the `hoistedNames` argument in                  │
+   * │  `zoomTargetNode`'s own tests: a field is absent from this narrowing when │
+   * │  reading it would move the gesture).                                     │
+   * │                                                                          │
+   * │  Reading it MOVES THE GESTURE, on purpose: a click on a FILE used to      │
+   * │  re-root the map to that file, which draws an empty canvas — the root     │
+   * │  cell is never painted and a file has no children — under a breadcrumb    │
+   * │  ending on the file and a status line claiming its bytes are "in view".   │
+   * │  It is the same objection this file already records for hidden space one  │
+   * │  paragraph down: *a zoom into it would be a blank map claiming to be a    │
+   * │  folder.* Drill-down stops at folders.                                    │
+   * │                                                                          │
+   * │  ⚠️ AND IT IS THE WIRE'S FLAG BIT RATHER THAN "does it have children      │
+   * │  drawn under it", for `CellWire.isDir`'s own reason: the deepest drawn    │
+   * │  level has none, so an inferred answer would call every folder there a    │
+   * │  file — at exactly the depth somebody zoomed in to inspect. `false` on a  │
+   * │  `'smaller'` or `'hidden'` tile, both of which already answer `-1` here   │
+   * │  by kind.                                                                │
+   * └───────────────────────────────────────────────────────────────────────────┘
+   */
+  readonly isDir: boolean;
+  /**
    * The folder this fold is the remainder of, when that is NOT the tile it sits
    * in. On the exploded fold and nowhere else.
    *
@@ -3488,6 +3515,19 @@ export interface ZoomTargetCell {
  * │  using and what this app was allowed to see. A zoom into it would be a    │
  * │  blank map claiming to be a folder.                                      │
  * │                                                                          │
+ * │  ⚠️⚠️ AND NEITHER DOES A FILE, WHICH IS THE SAME SENTENCE ABOUT A REAL    │
+ * │  NODE. A file passes every check above — it is `kind: 'node'` with a       │
+ * │  perfectly good id — and re-rooting on one produced exactly the state the  │
+ * │  hidden-space paragraph refuses: cells[0] is never painted and a file has  │
+ * │  no children, so the canvas came up EMPTY, under a breadcrumb whose last   │
+ * │  link was the file and a status line reading "108.5 MB in view" over       │
+ * │  nothing. A plain click on a file tile is therefore a NO-OP: hover already  │
+ * │  inspects it and the rail already offers `Add to bin` and `Reveal`, so     │
+ * │  nothing is lost — the ZOOM verb is the one that does not apply, because   │
+ * │  a file is not a place. ⌘-click still selects it (`commitGesture`'s        │
+ * │  `'toggle'` arm is untouched: staging a file for deletion is the point of  │
+ * │  the product).                                                            │
+ * │                                                                          │
  * │  ⚠️ AND A NEGATIVE `nodeId` IS REFUSED RATHER THAN PASSED ON. On the wire │
  * │  a nodeId is a CAPABILITY (`shared/ipc.ts`) — `-1` is what a synthetic    │
  * │  tile carries so that a forgotten `kind` check cannot stage a whole       │
@@ -3497,8 +3537,9 @@ export interface ZoomTargetCell {
 export function zoomTargetNode(cells: readonly ZoomTargetCell[], index: number): number {
   const cell = cells[index];
   if (cell === undefined) return -1;
-  if (cell.kind === 'node') return cell.nodeId >= 0 ? cell.nodeId : -1;
-  return -1;
+  if (cell.kind !== 'node') return -1;
+  if (!cell.isDir) return -1;
+  return cell.nodeId >= 0 ? cell.nodeId : -1;
 }
 
 /**
@@ -3531,6 +3572,63 @@ export function foldFocusNode(cells: readonly ZoomTargetCell[], index: number): 
   const parent = cells[cell.parentCell];
   if (parent === undefined || parent.kind !== 'node') return -1;
   return parent.nodeId >= 0 ? parent.nodeId : -1;
+}
+
+/** What `largestDirChild` reads off a cell. `ZoomTargetCell` plus the size it ranks by. */
+export interface DescendTargetCell {
+  readonly kind: string;
+  readonly nodeId: number;
+  readonly isDir: boolean;
+  readonly sizeBytes: number;
+}
+
+/**
+ * ⌘↓'s target: the largest DIRECTORY among the cells in `[from, to)`. `-1` for
+ * "there is nowhere to go", which the caller dispatches nothing for.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️ IT IS NO LONGER "THE SAME MOVE AS CLICKING THE BIGGEST TILE", AND THE │
+ * │  DIFFERENCE IS EXACTLY WHEN THE BIGGEST TILE IS A FILE. That framing was  │
+ * │  true while a click on any node re-rooted; `zoomTargetNode` now refuses a │
+ * │  file, so a key that took the largest child WHATEVER IT WAS would be the  │
+ * │  one remaining route into an empty map — and it would be a route with no  │
+ * │  tile under the cursor to explain it. A volume whose largest depth-1 item │
+ * │  is a single huge disk image is not exotic; it is a laptop.               │
+ * │                                                                          │
+ * │  So files are SKIPPED rather than terminating the search: the key means   │
+ * │  "go one level in", and the largest place you can go in to is still a     │
+ * │  place even when something bigger sits beside it. With no directory among │
+ * │  them at all the key does nothing, which is the honest answer — every     │
+ * │  candidate has been considered and none of them is somewhere to be.       │
+ * └───────────────────────────────────────────────────────────────────────────┘
+ *
+ * ⚠️ SCANNED RATHER THAN TAKING `cells[from]`. The fold and the hidden tile are
+ * depth-1 cells too, and where they sit in the run is the layout's business — a
+ * call site that assumed "first is largest" would one day zoom into hidden
+ * space, which is not a place.
+ *
+ * ⚠️ AND IT ANSWERS A NODE ID RATHER THAN A CELL INDEX, on `zoomTargetNode`'s
+ * argument: what the caller does with it is `actions.reroot`, and an index that
+ * had to be dereferenced again at the call site is a second lookup that can
+ * disagree with this one.
+ */
+export function largestDirChild(
+  cells: readonly DescendTargetCell[],
+  from: number,
+  to: number,
+): number {
+  let best = -1;
+  let bestBytes = -1;
+  for (let i = from; i < to; i += 1) {
+    const cell = cells[i];
+    if (cell === undefined || cell.kind !== 'node' || cell.nodeId < 0) continue;
+    if (!cell.isDir) continue;
+    if (cell.sizeBytes > bestBytes) {
+      bestBytes = cell.sizeBytes;
+      best = cell.nodeId;
+    }
+  }
+  return best;
 }
 
 // --- the gesture gate --------------------------------------------------------

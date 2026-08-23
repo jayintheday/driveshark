@@ -42,7 +42,7 @@
 import { Store, highlightId, type AppState } from './store.js';
 import { IDS } from './element-ids.js';
 import { el } from './views/dom.js';
-import { createTreemapView } from './views/treemap.js';
+import { createTreemapView, largestDirChild } from './views/treemap.js';
 import { createToolbarView } from './views/toolbar.js';
 import { createStatusBarView } from './views/status-bar.js';
 import { MAX_CHILD_ROWS, createInspectorView, type InspectorExtras } from './views/inspector.js';
@@ -558,27 +558,23 @@ function topSlice(map: Treemap): readonly [number, number] {
   return [map.depthOffsets[1] ?? 1, map.depthOffsets[2] ?? map.cells.length];
 }
 
-/** ⌘↓: the largest real child of the current root. */
+/**
+ * ⌘↓: the largest DIRECTORY child of the current root.
+ *
+ * ⚠️ NO LONGER "THE SAME MOVE AS CLICKING THE BIGGEST TILE", AND THE DIFFERENCE
+ * IS EXACTLY WHEN THE BIGGEST TILE IS A FILE — a click on one is now a no-op
+ * (`zoomTargetNode`), so a key that took the largest child whatever it was would
+ * be the last route into a map of a file: an empty canvas, with no tile under a
+ * cursor to explain it. The ranking, the skip and the reason live beside that
+ * refusal in `views/treemap.ts`; keeping a second copy of the loop here is
+ * gotcha 12's shape, a duplicate that diverges where no test can see it.
+ */
 function descendLargest(): void {
   const map = store.get().treemap;
   if (map === null) return;
   const [from, to] = topSlice(map);
-  let best = -1;
-  let bestBytes = -1;
-  for (let i = from; i < to; i += 1) {
-    const cell = map.cells[i];
-    // ⚠️ SCANNED RATHER THAN TAKING cells[from]. The fold and the hidden tile
-    // are depth-1 cells too, and where they sit in the run is the layout's
-    // business — a call site that assumed "first is largest" would one day
-    // zoom into hidden space, which is not a place.
-    if (cell === undefined || cell.kind !== 'node' || cell.nodeId < 0) continue;
-    if (cell.sizeBytes > bestBytes) {
-      bestBytes = cell.sizeBytes;
-      best = i;
-    }
-  }
-  const cell = best < 0 ? undefined : map.cells[best];
-  if (cell !== undefined) actions.reroot(cell.nodeId);
+  const node = largestDirChild(map.cells, from, to);
+  if (node >= 0) actions.reroot(node);
 }
 
 /** The arrows, with the tree standing down. Siblings only, by the engine's design. */

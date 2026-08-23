@@ -74,6 +74,7 @@ import {
   rootSubjectBytes,
   rootSubjectId,
   rootSubjectName,
+  rowRerootTarget,
   rowTypeWord,
   scanChildren,
   speaksKind,
@@ -1524,6 +1525,78 @@ describe('canActOn — the enablement of Add to bin and Reveal', () => {
     expect(canActOn(true, 'node', Number.NaN)).toBe(false);
     expect(canActOn(true, 'node', 1.5)).toBe(false);
     expect(canActOn(true, 'node', Number.POSITIVE_INFINITY)).toBe(false);
+  });
+});
+
+// --- what a row may be OPENED on --------------------------------------------
+
+describe('rowRerootTarget — Return and a double click, on a row', () => {
+  it('opens a folder row, which is the unchanged case', () => {
+    expect(rowRerootTarget(0, true)).toBe(0);
+    expect(rowRerootTarget(4_211, true)).toBe(4_211);
+  });
+
+  it('REFUSES a file row, because a map of a file is a map of nothing', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE RAIL'S HALF OF THE REPORTED DEFECT. The map's own click was    │
+    // │  the one the user found, but Return and a double click on a file row   │
+    // │  reach the IDENTICAL `actions.reroot` — so a guard on the canvas alone │
+    // │  would have left two more doors into the same empty map, and the       │
+    // │  double click is the one a mouse user finds first.                     │
+    // │                                                                       │
+    // │  The result being refused: the root cell is never painted and a file   │
+    // │  has no children, so the canvas comes up blank under a breadcrumb      │
+    // │  ending on the file. `views/treemap.ts`'s `zoomTargetNode` carries the │
+    // │  same argument for the same reason.                                    │
+    // └───────────────────────────────────────────────────────────────────────┘
+    expect(rowRerootTarget(4_211, false)).toBe(-1);
+  });
+
+  it('refuses a synthetic row on the id, whatever the flag says', () => {
+    // A fold and the hidden-space row carry `nodeId: -1` on the wire, and the
+    // pool's parallel `rowIsDir` is `false` for both — but the id is the check
+    // that has to hold on its own, for `canActOn`'s reason one block up.
+    expect(rowRerootTarget(-1, false)).toBe(-1);
+    expect(rowRerootTarget(-1, true)).toBe(-1);
+  });
+
+  it('refuses an id that is not one', () => {
+    expect(rowRerootTarget(Number.NaN, true)).toBe(-1);
+    expect(rowRerootTarget(1.5, true)).toBe(-1);
+    expect(rowRerootTarget(Number.POSITIVE_INFINITY, true)).toBe(-1);
+  });
+
+  it('is what the panel’s ONE reroot path asks, so both verbs are covered', () => {
+    // ┌───────────────────────────────────────────────────────────────────────┐
+    // │  ⚠️ THE STRUCTURAL HALF, AND THE REASON THE GUARD IS NOT AT EITHER     │
+    // │  LISTENER. There is no DOM in this suite (this file's header says why) │
+    // │  so the arithmetic above is true of a function nobody is obliged to    │
+    // │  call. What this asserts is that the keydown arm and the `dblclick`    │
+    // │  listener both go through `reroot(index)`, and that `reroot` is where  │
+    // │  the refusal lives — a guard written at one listener would leave the   │
+    // │  other as the door.                                                    │
+    // └───────────────────────────────────────────────────────────────────────┘
+    const source = readFileSync(INSPECTOR_TS, 'utf8');
+    // Exactly one definition, and its body asks the predicate.
+    const at = source.indexOf('function reroot(index: number)');
+    expect(at, 'the panel has no reroot(index) at all').toBeGreaterThan(-1);
+    const body = source.slice(at, source.indexOf('\n  }', at));
+    expect(body.includes('rowRerootTarget('), 'reroot() bypasses rowRerootTarget').toBe(true);
+    // Both verbs land on it, and neither calls `actions.reroot` itself.
+    expect(source).toContain("tree.addEventListener('dblclick'");
+    expect(source).toMatch(/dblclick[\s\S]{0,200}?reroot\(index\)/);
+    expect(source).toMatch(/case 'reroot':\s*\n\s*reroot\(keyFocus\);/);
+  });
+
+  it('leaves the ROW POOL’s isDir cleared wherever there is no node', () => {
+    // ⚠️ THE FIELD IS ONLY AS GOOD AS ITS WRITERS, and the pool outlives every
+    // map — a stale `1` left behind by a longer list would make a hidden row
+    // openable. Every writer that sets `rowNode` sets this beside it, and the
+    // three that write `-1` write `0`.
+    const source = readFileSync(INSPECTOR_TS, 'utf8');
+    const nodeWrites = source.match(/rowNode\[(index|i)\] = /g) ?? [];
+    const dirWrites = source.match(/rowIsDir\[(index|i)\] = /g) ?? [];
+    expect(dirWrites.length, 'a rowNode writer has no rowIsDir beside it').toBe(nodeWrites.length);
   });
 });
 

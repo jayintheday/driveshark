@@ -118,13 +118,13 @@ checkable without a screen reader, a window, or a person remembering to try ⌘�
 | ↑ ↓ | Move between siblings — **in the tree** |
 | → ← | Descend into a child / ascend to the parent — **in the tree** |
 | ↑ ↓ ← → | Move the **map's** cursor to the nearest tile in that direction, when the tree does not have focus |
-| Return | Re-root on the current item |
+| Return | Re-root on the current item — **folders only; a file row refuses** |
 | Space | Preview |
 | Escape | Ordered: close the context menu, then the confirm sheet, then settings, then the preview, then clear the filter, then clear the selection, then go up a level, then return to the picker |
 | ⇧F10 / Context Menu key | Open the context menu for the focused row |
 | ⌘[ ⌘] | History back / forward, browser semantics |
 | ⌘↑ | Enclosing folder — **the nearest one the map draws differently** |
-| ⌘↓ | Zoom into the **largest** child of the current root |
+| ⌘↓ | Zoom into the largest **folder** child of the current root — files are skipped, and with no folder among them the key does nothing |
 | ⌫ | Stage the current subject into the Collector |
 | ⌘⌫ | The same — the platform's move-to-trash chord, kept as an alias |
 | ⌥⌫ | Take it back out again — ⚠️ **mapped, not yet dispatched**; see Known-open |
@@ -140,6 +140,20 @@ meanings, resolved by what is currently open: menu, then sheet, then settings,
 then preview, then the filter, then the selection, then up a level, then back to
 the picker. The user never has to know which will happen, because the answer is
 always "undo the most recent thing that put me here".
+
+**Drill-down stops at folders, and it is one rule across four gestures.** Return,
+a double click on a row, a click on a tile and ⌘↓ all end at the same
+`reroot` — and re-rooting on a **file** draws a map with nothing in it: the root
+cell is never painted and a file has no children, so the canvas comes up blank
+under a breadcrumb ending on the file and a status line stating its bytes are in
+view. It is the objection this document already records for `hidden space` — *a
+zoom into it would be a blank map claiming to be a folder* — arriving at a real
+node. So a file **refuses the zoom verb and keeps every other one**: it is still
+reachable by ↑ ↓ and by the map's cursor, still described by the panel, still
+staged by ⌫ and found by `Reveal`. ⌘↓ **skips** file children rather than
+stopping at one, and does nothing at all where no folder child exists. *Fail if:*
+a Return, a double click or a ⌘↓ leaves the panel describing something the map is
+not drawing.
 
 ### ⚠️ The one native control that ate a global key
 
@@ -1593,13 +1607,23 @@ VoiceOver versions. **A partial pass is a fail with notes**, not a pass.
    is still the bin's `Review` and the sheet behind it, and a rail button that
    shortened that path would be a P1.2 failure rather than a convenience.
 8. **Keyboard-explore, twice.** *In the tree:* ↑ ↓ move between siblings, → to
-   descend, ← to ascend, Return to re-root. After each, the panel's header should
-   tell you where you now are. *Then Tab out of the tree* — which now lands on
+   descend, ← to ascend, Return to re-root — ⚠️ **on a FOLDER row; a file row
+   refuses Return and that is correct**, because a map of a file is a blank
+   canvas under a breadcrumb ending on the file. Walk onto a file row (the panel
+   says the file's own type-word rather than `folder`), press Return, and confirm
+   the map does not move and the panel keeps describing the file — then press ⌫
+   from the same row and confirm the bin still takes it, which is the half that
+   would make the refusal a loss if it went too wide. After each move, the panel's
+   header should tell you where you now are. *Then Tab out of the tree* — which now lands on
    `Add to bin` rather than on the document — and try the same four arrows from
    there: they should move a cursor **on the map**, because a `<button>` is
    deliberately not a form field and does not swallow them. The inspector follows
    that cursor, so the panel is how you hear where it went. Try ⌘↑ and ⌘↓
-   (enclosing folder, and into the largest child). ⚠️ **⌘↑ may climb SEVERAL
+   (enclosing folder, and into the largest **folder** child — ⚠️ **a bigger FILE
+   beside it is skipped rather than entered, and on a volume whose largest
+   depth-1 item is one huge disk image that is the ordinary case, not an edge
+   one**; where no folder child exists the key correctly does nothing).
+   ⚠️ **⌘↑ may climb SEVERAL
    trail levels in one press, and that is correct rather than a skipped level**:
    the map draws a run of one-child folders as one tile, so it steps back to the
    nearest level the picture actually differs at. Walk the trail afterwards and
@@ -1620,7 +1644,13 @@ VoiceOver versions. **A partial pass is a fail with notes**, not a pass.
    and disagreeing is the finding. ⚠️ **AND: click a fold tile with the mouse.**
    The map must NOT move; the rail must lock onto the folder the fold hangs under
    and describe it. *Fail if:* the whole picture re-roots, which is the retired
-   behaviour.
+   behaviour. ⚠️ **AND: click a FILE tile with the mouse.** Nothing must happen at
+   all — the map does not move and the rail keeps describing the file the pointer
+   is on. It is a no-op rather than a substitute verb: hover already inspects the
+   file and the rail already offers `Add to bin` and `Reveal`, so a click that
+   focused the parent instead would be the tile doing something the reader did
+   not ask for. *Fail if:* the canvas goes blank with the file's name as the last
+   breadcrumb — that is the defect this rule was written from.
 9. **The bar.** It is one 44px strip at the top of the window now — the toolbar
    lives inside the titlebar — so reach it and read across: the **volume name**,
    two colour-mode buttons, a depth control and a filter field. ⚠️ **Whether the

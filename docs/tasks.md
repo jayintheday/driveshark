@@ -176,17 +176,34 @@ quietly carrying old numbers under new headings.
 rather than a defect: the mechanism is understood and named, and shipping the fix
 was traded against the wave's scope rather than missed.
 
-5. **`CellWire` carries no `isDir`, so the deepest DRAWN tile cannot wear the
-   folder badge.** `hitTestTreemap` answers the deepest tile under the point and
+5. ✅ **CLOSED as a STALE RECORD, 2026-08-23. The field landed in the fidelity
+   wave and this entry was never struck.** ⚠️ **It is marked rather than deleted
+   because the entry was load-bearing while it stood** — the mock-gap and
+   design-review passes both reasoned from "the wire cannot say folder", and a
+   deleted item leaves those arguments with no visible premise.
+
+   `CellWire.isDir` is on the wire and has been for six passes: declared at
+   `packages/app/src/shared/ipc.ts` (the `isDir` field, with its own box arguing
+   it must be the snapshot's flag bit rather than "does it have children drawn"),
+   populated in `packages/app/src/main/scan-service.ts`'s `#cellToWire` from
+   `nodeFlags.isDirectory(held.view.flags(cell.nodeId))`, and pinned by
+   `app-scan-service.test.ts`'s *"says whether each cell is a folder, including
+   at the deepest drawn level"*, which checks it against the flag bits rather
+   than against the layout for exactly the reason this entry gave.
+   `[verified: source]` `[verified: run 2026-08-23]`
+
+   ⚠️ **It was found by a fix that NEEDED the field**, not by an audit: item 28's
+   file-zoom refusal reads `isDir` on the same three surfaces, and the first
+   question it had to answer was whether the fact crossed the wire at all. **A
+   deferred item nobody re-reads outlives its own defect**, which is the
+   transferable half of this closure.
+
+   *Was: `CellWire` carries no `isDir`, so the deepest DRAWN tile cannot wear the
+   folder badge — `hitTestTreemap` answers the deepest tile under the point and
    the map is laid out to `prefs.depth` levels, so an ordinary hover subject sits
-   at the deepest drawn depth — where the wire carries no children for it, and
-   every element derived from children is then correctly empty from data that is
-   not there. The zoom root looks fine because it has all of its children, which
-   is why this reads as "hovering empties the rail" rather than as a missing
-   field. Closing it means either a wire field or laying out one level deeper
-   than is painted; both were costed in the inspector agent's report, and
-   **nothing guesses at folder-ness from `kindShare` in the meantime**.
-   `[verified: source, two tests pin both halves]`
+   at the deepest drawn depth, where the wire carried no children for it and
+   every element derived from children was correctly empty from data that was not
+   there.*
 6. ✅ **CLOSED on the visual-target pass** (`6ea79ee`, `718215c`, `22ef867`).
    *Was: the deepest drawn tiles carry no children, so the rail's LIST is empty
    for them — made LOAD-BEARING rather than deferred by the design review, because
@@ -687,6 +704,74 @@ swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
     falls away **more slowly**, not faster) and names both rules at the token.
     **This is the one item on this list whose next step is an eye rather than a
     measurement.**
+
+**Added by the file-zoom fix (2026-08-23).** A user-reported defect rather than a
+design artefact, fixed on `redesign/suite-style` by one Opus agent. The rulings
+are R1–R4, recorded in the suite-style brief §Rulings.
+
+28. ✅ **FIXED: clicking a FILE tile re-rooted the map onto the file, which draws
+    a map with nothing in it.** The canvas came up EMPTY — `cells[0]` is never
+    painted and a file has no children — under a breadcrumb whose last link was
+    the file, `crumb--current`, and a status line reading `108.5 MB in view` over
+    a blank rectangle. **The repository's own precedent states the argument
+    exactly**, three paragraphs above the defect in `views/treemap.ts`: *a zoom
+    into it would be a blank map claiming to be a folder.* That was written about
+    `hidden space`; nobody had asked it about a real node.
+
+    **The cause was a narrowing that omitted the deciding field.**
+    `zoomTargetNode` filtered on `kind === 'node'` and `nodeId >= 0`, and a file
+    passes both. `ZoomTargetCell` — the deliberate structural narrowing of a
+    `CellWire` — did not carry `isDir`, so the function could not have asked. The
+    runtime objects always did (item 5, closed above as a stale record).
+
+    **Drill-down now stops at folders, and it is one rule guarded at four
+    places**, because all four end at the same `actions.reroot`:
+
+    - **A plain click on a file tile is a NO-OP** (`zoomTargetNode`, fix ruling
+      R1). Hover already inspects the file and the rail already offers `Add to
+      bin` and `Reveal`, so nothing is lost and no substitute verb is
+      dispatched — a click that focused the parent instead would be the tile
+      doing something the reader did not ask for. ⌘-click still STAGES a file:
+      `commitGesture`'s `'toggle'` arm asks the kind and the id and deliberately
+      not `isDir`.
+    - **⌘↓ descends into the largest DIRECTORY child**, skipping files, and does
+      nothing where the root has no folder child among the depth-1 cells (fix
+      ruling R2). ⚠️ **The skip is not an edge case.** The mock fixture's largest
+      depth-1 tile is a 1.16 GB file, and a volume whose biggest top-level item
+      is one disk image is a laptop `[verified: run 2026-08-23]`. The ranking
+      moved to `largestDirChild` in `views/treemap.ts` so it could be asserted at
+      all — `main.ts` is not importable in the suite — and the old *"the same
+      move as clicking the biggest tile"* framing is amended at its site, because
+      that is now false precisely when the biggest tile is a file.
+    - **The rail's Return and double click refuse a file row** (`rowRerootTarget`,
+      fix ruling R3), guarded at the single `reroot(index)` both verbs pass
+      through rather than at either listener. Every other verb the row offers is
+      untouched: ⌫ stages it, `Reveal` finds it, the context menu opens on it.
+      A parallel `rowIsDir` pool array carries the fact, because the two row
+      writers read it off two different wires (`CellWire.isDir` for a drawn tile,
+      `ChildRowWire.isDir` for a child the map never drew).
+    - **`ScanService.treemap()` refuses a non-directory root** with `Only a folder
+      can be opened as a map.` (fix ruling R4), in `rescan`'s own voice and shape.
+      Defence in depth: the three renderer guards mean it should never fire, and
+      it exists because the failure it prevents is silent and total.
+
+    ⚠️ **AND THE FIX FOUND A TEST THAT WAS PASSING WHILE MEASURING NOTHING**
+    (gotcha 17, first shape). `app-scan-service.test.ts`'s *"reports zero hidden
+    space for a re-rooted subtree"* selected its subject with
+    `find(depth === 1 && kind === 'node')` — which on this fixture is that same
+    1.16 GB **file** — so the "subtree" it asserted about was the **one-cell** map
+    a file produces, where `hiddenBytes === 0` and "no hidden tile" are trivially
+    true. Measured under the guard, with the guard disabled: `cells.length === 1`
+    `[verified: run 2026-08-23]`. The selector now asks `isDir` and the test
+    asserts the map drew something.
+
+    Gate: `[verified: run 2026-08-23 — 1896 vitest across 39 files, both
+    typecheck legs clean]`, one test red by design pending the orchestrator's
+    `main.ts` application. ⚠️ **Nothing in this has been seen on a display**;
+    every claim is `[verified: run]` or `[verified: source]`, and the four
+    gestures are launch-QA steps in `docs/accessibility.md` (the keyboard table's
+    Return and ⌘↓ rows, the drill-down paragraph below it, and checks inside M7
+    step 8).
 
 **Standing before this pass and unchanged by it** — neither is a suite-style
 item, and both are named here only so a reader of this block does not conclude
@@ -1240,6 +1325,14 @@ and forward that behave the way a browser behaves.
   gesture**. **Clicking hidden space still goes nowhere** — there is nothing
   underneath it to draw, and a zoom into it would be a blank map claiming to be a
   folder.
+- ⚠️⚠️ **AND CLICKING A FILE GOES NOWHERE EITHER — the same sentence about a real
+  node**, since recorded item 28. A file is `kind: 'node'` with a good id, so it
+  passed every check the fold and hidden space fail, and re-rooting on one drew
+  precisely the blank map the paragraph above refuses. It is a **no-op** rather
+  than a substitute verb: hover already inspects it and the rail already offers
+  `Add to bin` and `Reveal`. **⌘click still stages a file** — the zoom is the one
+  verb withdrawn, and `commitGesture`'s `'toggle'` arm deliberately does not ask
+  `isDir`.
 
 ### P1.2 Collector: two-stage deletion
 
@@ -1298,6 +1391,12 @@ The keyboard map and the two-cursors rule are specified in
   A test asserts the polarity, not just the two answers.
 - The inspector tree exposes real tree semantics — labels, levels, sizes — and a
   VoiceOver user can navigate the hierarchy without touching the map.
+- ⚠️ **The zoom verb is folder-only on BOTH surfaces, which keeps the parity
+  rule above intact rather than bending it** (recorded item 28). Return and a
+  double click refuse a file row exactly as a click on a file tile does, and ⌘↓
+  skips file children; no gesture on either surface can produce a map of a file.
+  Every OTHER verb a file row carries — ⌫, `Reveal`, the context menu — is
+  unchanged, so the refusal costs a keyboard user nothing a mouse user keeps.
 
 ### P1.4 Selection: ⌘click, marquee, and what it does not do
 
