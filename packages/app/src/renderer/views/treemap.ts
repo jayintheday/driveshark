@@ -296,11 +296,21 @@ export type LabelMode = 'none' | 'rot-name' | 'name' | 'name-size' | 'prefix-nam
  * │  ⚠️ THE COPY ARGUMENT ABOVE IS NOT OVERRULED — IT IS GIVEN ITS MISSING     │
  * │  HALF. `hidden space` alone IS a category and still says nothing the      │
  * │  hatch did not. `hidden space · 71.0 GB` is not: it is the category AND   │
- * │  the quantity, and it measures 124.09px in the rotated face against       │
- * │  132.1px of room at that window `[verified: run 2026-08-18, Blink         │
- * │  measureText at `600 11px -apple-system`]`. So the veto becomes a         │
+ * │  the quantity, and it measures 116.85px in the rotated face against       │
+ * │  132.1px of room at that window `[verified: run 2026-08-23, measureText   │
+ * │  at `600 11px --font-ui` — vendored Geist]`. So the veto becomes a        │
  * │  question about the LINE rather than about the KIND — and a line's width  │
  * │  is a measurement this function cannot make.                              │
+ * │                                                                          │
+ * │  ⚠️ 124.09px AT `-apple-system`, the face this stack led with until the    │
+ * │  suite-style pass vendored Geist `[verified: run 2026-08-18, and          │
+ * │  reproduced on the retired stack 2026-08-23, which is what licenses the   │
+ * │  new figure]`. Geist is 5.8% narrower on this string and the ROOM is      │
+ * │  geometry, so it did not move: the clause clears its window by 15.25px    │
+ * │  where it used to clear it by 8.01px. Both faces recorded rather than     │
+ * │  the old one overwritten — the argument is unchanged and only its         │
+ * │  margin improved, which is a fact about a font and not about this         │
+ * │  function.                                                                │
  * │                                                                          │
  * │  ⚠️⚠️ WHICH IS WHY THIS IS A PROMISE PARAMETER RATHER THAN A NEW RULE.     │
  * │  `recomposes` is the CALLER stating that it runs `fitComposedName` with   │
@@ -2106,20 +2116,32 @@ export function fitOrDrop(
  * │  advance IS the measurement.                                              │
  * │                                                                          │
  * │  ⚠️⚠️ THE CENSUS BELOW IS THE ONE THING THAT MAY NOT BE RE-DERIVED THAT   │
- * │  WAY, AND IT IS STILL AT THE RETIRED FACE. A tile count is a discrete     │
- * │  re-choice of the clause ladder per tile, not a width times a ratio, so   │
- * │  scaling it would be a different measurement wearing the same units. The  │
- * │  table stands as taken and the re-run is the suite-style pass's own       │
- * │  (`renderer-treemap.test.ts` censuses). MEASURED on the mock's own        │
- * │  layout, at three real map boxes and Detail 3, AT SF MONO 6.6226:         │
+ * │  WAY, SO IT WAS RE-RUN. A tile count is a discrete re-choice of the       │
+ * │  clause ladder per tile, not a width times a ratio, and scaling it would  │
+ * │  be a different measurement wearing the same units. MEASURED on the       │
+ * │  mock's own layout, at three real map boxes and Detail 3, at BOTH faces   │
+ * │  — the retired column re-run rather than copied, because a replay that    │
+ * │  cannot reproduce the old record is not entitled to publish a new one:    │
  * │                                                                          │
- * │      map box     tiles with a third line   drawn   DROPPED ON WIDTH       │
- * │      904 x 689             13                2          11               │
- * │      1176 x 778           16                0          16               │
- * │      1600 x 1000          37                5          32               │
+ * │                      tiles with a    drawn / DROPPED ON WIDTH             │
+ * │      map box          third line    SF Mono      Space Mono               │
+ * │      904 x 689             13        2 / 11       2 / 11                  │
+ * │      1176 x 778            16        0 / 16       0 / 16                  │
+ * │      1600 x 1000           37        5 / 32       4 / 33                  │
  * │                                                                          │
- * │  `[verified: run 2026-08-18]`. The sentence the design mock puts on four  │
- * │  large tiles was reaching two of them.                                   │
+ * │  `[verified: run 2026-08-18 (SF Mono, reproduced exactly 2026-08-23) and  │
+ * │  run 2026-08-23 (Space Mono)]`. The sentence the design mock puts on      │
+ * │  four large tiles was reaching two of them.                               │
+ * │                                                                          │
+ * │  ⚠️ ONE CELL OF THAT TABLE MOVED WITH THE FACE AND FIVE DID NOT, WHICH    │
+ * │  IS THE ARGUMENT FOR RE-RUNNING, MADE OUT LOUD. A uniform +1.65% predicts │
+ * │  a uniform effect; the effect is one tile at one box, because every       │
+ * │  other tile was already comfortably on one side of its own interior.      │
+ * │  ⚠️ AND THE COUNTED POPULATION IS `node` AND `hidden` TILES, NOT folds —  │
+ * │  a `'smaller'` tile's third line is a different mechanism (its clauses    │
+ * │  fold into the NAME when `showSize` is false), and counting it here       │
+ * │  would report a number the finding was never about. Gotcha 17's sixth     │
+ * │  shape, named rather than left to be rediscovered by the next re-run.     │
  * │                                                                          │
  * │  ⚠️ IT IS NOT A GEOMETRY BUG AND NO `LABEL_MIN_HEIGHT_*` FIXES IT. The     │
  * │  height gate blocks 3, 8 and 5 of those tiles respectively, and every one │
@@ -2131,11 +2153,15 @@ export function fitOrDrop(
  * │  LINE: this is COMPOSED COPY, written by `lib/scan-copy.ts` for this      │
  * │  rectangle, so it can be asked for a SHORTER SPELLING instead of being    │
  * │  cut or dropped. `{n} items` is 8 to 11 characters — 54 to 74px at Space  │
- * │  Mono's 6.7320, 53 to 73px at the SF Mono the census above was taken at,  │
- * │  and it fits every one of those tiles either way: the drop count goes     │
- * │  11 -> 1, 16 -> 1 and 32 -> 0 `[verified: run 2026-08-18]`. The one that  │
- * │  stays silent at the two smaller boxes is the HIDDEN tile, whose third    │
- * │  line (`{n} folders unreadable`) has no shorter spelling — see            │
+ * │  Mono's 6.7320, 53 to 73px at the SF Mono the census's first column was   │
+ * │  taken at, and it fits every one of those tiles either way: the drop      │
+ * │  count goes 11 -> 1, 16 -> 1 and 33 -> 0 at the shipped face (32 -> 0 at  │
+ * │  SF Mono, the one cell the swap moved) `[verified: run 2026-08-18, re-run │
+ * │  2026-08-23]`. ⚠️ THE POST-FIX COLUMN IS THE SAME AT BOTH FACES — 12, 15  │
+ * │  and 37 drawn — which is the point of the shorter rung: it fits with so   │
+ * │  much room to spare that a 1.65% wider face cannot reach it. The one      │
+ * │  that stays silent at the two smaller boxes is the HIDDEN tile, whose     │
+ * │  third line (`{n} folders unreadable`) has no shorter spelling — see      │
  * │  `labelExtra`.                                                            │
  * │                                                                          │
  * │  ⚠️ WHY THIS AND NOT `fitComposedName`. That function's last rung         │

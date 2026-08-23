@@ -3829,9 +3829,13 @@ describe('labelModeForKind — a rotated tile must still be saying a quantity', 
     // │  ⚠️ THE COPY ARGUMENT IS NOT OVERRULED, IT IS COMPLETED. `hidden       │
     // │  space` alone is still a category and still says nothing the hatch     │
     // │  did not. `hidden space · 71.0 GB` is a category AND its quantity —    │
-    // │  and it measures 124.09px in the rotated face against 132.1px of room  │
-    // │  at that window [verified: run 2026-08-18, Blink `measureText` at      │
-    // │  `600 11px -apple-system`]. Whether a clause fits is a MEASUREMENT,    │
+    // │  and it measures 116.85px in the rotated face against 132.1px of room  │
+    // │  at that window [verified: run 2026-08-23, `measureText` at            │
+    // │  `600 11px --font-ui` — vendored Geist. ⚠️ IT READ 124.09px AT         │
+    // │  `-apple-system`, the face this stack led with until the suite-style   │
+    // │  pass; Geist is 5.8% narrower on this string, so the clause fits by a  │
+    // │  wider margin than the finding claimed and the argument is unchanged]. │
+    // │  Whether a clause fits is a MEASUREMENT,                               │
     // │  which is precisely what this function cannot make — so the flag is a  │
     // │  promise about the caller rather than a rule about the geometry.       │
     // └───────────────────────────────────────────────────────────────────────┘
@@ -3893,7 +3897,9 @@ describe('labelModeForKind — a rotated tile must still be saying a quantity', 
     expect(labelModeForKind('rot-name', tile.kind, tile.foldedCount, true)).toBe('rot-name');
     // ⚠️ AND THE ROOM IS WHAT THE LINE IS MEASURED AGAINST — `labelBox` makes
     // `maxWidth` the tile's HEIGHT in this mode, less `LABEL_ROT_PAD` twice.
-    // 132.1px, against 124.09px for `hidden space · 71.0 GB`.
+    // 132.1px, against 116.85px for `hidden space · 71.0 GB` at the shipped
+    // `--font-ui` (124.09px at the retired `-apple-system`)
+    // `[verified: run 2026-08-23]`. The room is geometry and did not move.
     const box = labelBox(
       tile.x,
       tile.y,
@@ -3936,9 +3942,14 @@ describe('labelModeForKind — a rotated tile must still be saying a quantity', 
     // RULE — that the composed line keeps its clause while there is room and
     // that the head alone is then refused — which is measure-agnostic. The real
     // widths are recorded where they were measured: `hidden space · 71.0 GB` is
-    // 124.09px and `hidden space` alone is 73.07px in the rotated face
-    // [verified: run 2026-08-18, Blink `measureText` at `600 11px
-    // -apple-system`], against 132.1px of room at the 980 x 720 window.
+    // 116.85px and `hidden space` alone is 70.27px in the rotated face
+    // [verified: run 2026-08-23, `measureText` at `600 11px --font-ui` —
+    // vendored Geist], against 132.1px of room at the 980 x 720 window.
+    // ⚠️ 124.09 AND 73.07 AT `-apple-system`, the retired face. Both shrank
+    // and the ROOM did not (it is geometry), so the case this test is about —
+    // room for the size and not for the cause — is if anything more comfortably
+    // reached than when it was found. The stand-in below is unchanged: it never
+    // modelled either face, which is the whole reason it is a stand-in.
     const measure = (s: string): number => s.length * 5.6;
     const head = 'hidden space';
     const clauses = ['71.0 GB', '3 folders unreadable'];
@@ -4106,10 +4117,23 @@ describe('the ratchet pin 16 asks for: no unlabelled tile above 40px on its shor
   // │  nine tiles get a BOX here; whether each prints anything depends on a     │
   // │  measurement no font-free sweep can make. It was checked separately and   │
   // │  the answer is all nine: their rotated room runs 135.5 to 180.8px         │
-  // │  [verified: run 2026-08-18] against 124.09px for                          │
-  // │  `hidden space · 71.0 GB` and 133.57px for the widest realistic byte      │
-  // │  string, `hidden space · 999.9 GB` [verified: run 2026-08-18, Blink       │
-  // │  `measureText`]. The clause ladder and its floor are pinned by            │
+  // │  [verified: run 2026-08-18 — GEOMETRY, and so untouched by the face       │
+  // │  swap below] against 116.85px for `hidden space · 71.0 GB` and 125.81px   │
+  // │  for the widest realistic byte string, `hidden space · 999.9 GB`          │
+  // │  [verified: run 2026-08-23, `measureText` at `600 11px --font-ui` —       │
+  // │  vendored Geist]. ⚠️ 124.09 AND 133.57 AT `-apple-system`, the face this  │
+  // │  stack led with until the suite-style pass. On the record's own figures   │
+  // │  the "all nine" answer had 135.5 − 133.57 ≈ 2px of margin; at Geist it    │
+  // │  has 135.5 − 125.81 ≈ 10px. Same answer, five times the headroom.         │
+  // │  ⚠️ AT 2px IT WAS ONE FACE SWAP AWAY FROM BEING FALSE, and nothing here   │
+  // │  would have said so — this is a NARRATION, not an assertion, and the      │
+  // │  suite would have stayed green either way. ⚠️ AND THE RETIRED 133.57      │
+  // │  DID NOT REPRODUCE: re-measured on the retired stack it comes out         │
+  // │  134.05, while 124.09 and 73.07 reproduce to the digit                    │
+  // │  `[verified: run 2026-08-23]`. Recorded rather than corrected — it is a   │
+  // │  figure about a face this app no longer sets, and the margin it is        │
+  // │  quoted for is smaller still at 134.05. The clause ladder and its floor   │
+  // │  are pinned by                                                            │
   // │  `rotatedLineSaysEnough`'s own tests above.                                │
   // └───────────────────────────────────────────────────────────────────────────┘
   const VIEW = openMockSnapshot();
@@ -4217,8 +4241,10 @@ describe('the ratchet pin 16 asks for: no unlabelled tile above 40px on its shor
     // │  73.9 x 138.1px rectangle holding the whole shortfall and saying       │
     // │  nothing [verified: run 2026-08-18]. The category argument is answered │
     // │  by giving the category its quantity back — `hidden space · 71.0 GB`   │
-    // │  is 124.09px against 132.1px of room there — and by refusing the line  │
-    // │  when only the bare category fits (`rotatedLineSaysEnough`).           │
+    // │  is 116.85px against 132.1px of room there — 124.09px at the retired   │
+    // │  `-apple-system`, and the ROOM is geometry and did not move            │
+    // │  `[verified: run 2026-08-23]` — and by refusing the line when only the │
+    // │  bare category fits (`rotatedLineSaysEnough`).                         │
     // │                                                                       │
     // │  ⚠️ AN EQUALITY RATHER THAN A RATCHET, for the reason the fold's class │
     // │  is one: the class is empty BY CONSTRUCTION now, so a reappearance is  │
@@ -4462,25 +4488,63 @@ describe('fitLongestOrDrop — the third line asks for a shorter spelling before
     // ┌───────────────────────────────────────────────────────────────────────┐
     // │  ⚠️ THE MEASUREMENT THAT MOTIVATED THIS, IN THE FACE THAT DRAWS IT.    │
     // │  The third line is `--font-num` at `LABEL_EXTRA_PX`, which advances    │
-    // │  6.6226 px per character [verified: run 2026-08-18, Chrome, the        │
-    // │  shipped `--font-num` stack]. So `213 items, none over 12.4 GB` needs  │
-    // │  185.4px of TEXT width — a tile about 205px wide once `padForDepth`    │
-    // │  has taken its inset — while `213 items` needs 59.6px.                 │
+    // │  6.7320 px per character [verified: run 2026-08-23, headless Chrome    │
+    // │  over the vendored woff2 AND the running app over CDP, agreeing to     │
+    // │  the last bit — the twin of `renderer-gate.test.ts`'s                  │
+    // │  `MONO_ADVANCE_PX`, whose box carries the instruments in full]. So     │
+    // │  `213 items, none over 12.4 GB` needs 188.5px of TEXT width — a tile   │
+    // │  about 204px wide once `padForDepth` has taken its inset — while       │
+    // │  `213 items` needs 60.6px.                                             │
+    // │                                                                       │
+    // │  ⚠️ IT WAS 6.6226 (SF Mono, through `ui-monospace`) FOR FOUR PASSES,   │
+    // │  and the suite-style pass put vendored Space Mono in front of the      │
+    // │  stack — +1.65%, constant, both faces being fixed-advance. The two     │
+    // │  WIDTHS above are re-derived at the new advance; the CENSUS below is   │
+    // │  not, and may not be: a drawn/dropped count is a discrete re-choice    │
+    // │  of the clause ladder per tile, so it was RE-RUN through this file's   │
+    // │  own machinery at both advances `[verified: run 2026-08-23]`.          │
     // │                                                                       │
     // │  On the mock's own layout at Detail 3 that is the difference between   │
     // │  2 of 13 third lines drawn and 12 of 13 (904 x 689), 0 of 16 and       │
-    // │  15 of 16 (1176 x 778), and 5 of 37 and 37 of 37 (1600 x 1000)         │
-    // │  [verified: run 2026-08-18].                                           │
+    // │  15 of 16 (1176 x 778), and 4 of 37 and 37 of 37 (1600 x 1000).        │
+    // │                                                                       │
+    // │  ⚠️ ONE NUMBER IN THAT LINE MOVED WITH THE FACE AND FIVE DID NOT, AND  │
+    // │  THAT IS THE ARGUMENT FOR RE-RUNNING RATHER THAN SCALING, MADE OUT     │
+    // │  LOUD. At SF Mono the third box read `5 of 37`; one tile's sentence    │
+    // │  no longer clears its interior at the 1.65% wider face, so it reads    │
+    // │  `4 of 37` — while the two smaller boxes are unchanged and the         │
+    // │  post-fix column is 12/15/37 either way. A uniform 1.65% would have    │
+    // │  predicted a uniform effect, and the effect is one tile at one box     │
+    // │  `[verified: run 2026-08-23, this file's `labelBox`/`labelExtra`/      │
+    // │  `fitOrDrop` replay at both advances; the SF Mono column reproduced    │
+    // │  the 2026-08-18 record exactly, which is what licenses the new one]`.  │
+    // │                                                                       │
+    // │  ⚠️⚠️ NEGATIVE CONTROL, AND IT CAME BACK GREEN, WHICH IS RECORDED       │
+    // │  RATHER THAN QUIETLY ACCEPTED (Gotcha 19). Perturbing `MONO_ADVANCE`   │
+    // │  by ONE digit — 6.7320 to 6.7321, one occurrence counted, sha256       │
+    // │  confirmed changed — turns NOTHING in this file red. The constant is   │
+    // │  not unspent, but it is a BRACKET rather than an equality: the         │
+    // │  assertions below hold for any advance in roughly 6.714 to 6.778, and  │
+    // │  the retired 6.6226 IS outside it — putting it back reddens            │
+    // │  `mono(long) > 188` `[verified: run 2026-08-23]`. So this pin catches  │
+    // │  a face swap and will not catch a drift. `renderer-gate.test.ts`'s     │
+    // │  `calibrates` is the equality; this one is the behaviour around it.    │
     // └───────────────────────────────────────────────────────────────────────┘
-    const MONO_ADVANCE = 6.6226;
+    const MONO_ADVANCE = 6.7320;
     const mono = (text: string): number => text.length * MONO_ADVANCE;
     const cell = { kind: 'node', closedCount: 213, closedLargestBytes: 12_400_000_000 };
     const long = labelExtra(cell, formatBytes);
     const short = labelExtraShort(cell);
     expect(long).toBe('213 items, none over 12.4 GB');
     expect(short).toBe('213 items');
-    expect(mono(long)).toBeGreaterThan(185);
-    expect(mono(short)).toBeLessThan(60);
+    // ⚠️ BOTH BOUNDS MOVED WITH THE FACE, AND THE SECOND ONE WOULD HAVE GONE
+    // RED. `213 items` is 9 characters: 59.60px at SF Mono, 60.59px at Space
+    // Mono — so `toBeLessThan(60)` was a true statement about a retired face
+    // and a false one about the shipped one. The only assertion in either file
+    // that the swap broke outright, and it is the cheap kind: a bound that
+    // brackets a measurement rather than a bound that states a rule.
+    expect(mono(long)).toBeGreaterThan(188);
+    expect(mono(short)).toBeLessThan(61);
 
     // A tile 130px of text wide: the sentence cannot fit and the count can.
     expect(fitOrDrop(mono, long, 130)).toBe('');
@@ -5599,20 +5663,43 @@ describe('paintLabel', () => {
   it('the arithmetic the defect was made of: the name is the widest line on the hatch', () => {
     // ┌───────────────────────────────────────────────────────────────────────┐
     // │  ⚠️ THE THREE WIDTHS, MEASURED IN BLINK AT THE FACES `labelFonts` SETS │
-    // │  `[verified: run 2026-08-18, Blink measureText]`. They are what makes  │
-    // │  the ordering of the drops the OPPOSITE of the ordering of importance, │
-    // │  and they are why silence was the answer rather than a wider tile:     │
-    // │  every interior between 50.57 and 95.77px printed subordinates and     │
-    // │  lost its subject.                                                     │
+    // │  `[verified: run 2026-08-23, headless Chrome over the vendored woff2   │
+    // │  and the running app over CDP, agreeing to the last bit]`. They are    │
+    // │  what makes the ordering of the drops the OPPOSITE of the ordering of  │
+    // │  importance, and they are why silence was the answer rather than a     │
+    // │  wider tile: every interior between 51.41 and 95.82px printed          │
+    // │  subordinates and lost its subject.                                    │
     // │                                                                       │
     // │  ⚠️ RECORDED AS AN INEQUALITY, NOT AS THREE PINNED CONSTANTS. A font   │
     // │  stack is a platform fact and these are not this repo's to freeze; the │
     // │  RELATION between them is the finding, and it is what has to hold for  │
     // │  the rule above to be load-bearing rather than decorative.             │
+    // │                                                                       │
+    // │  ⚠️⚠️ AND THAT PARAGRAPH JUST EARNED ITSELF, WHICH IS WHY IT IS WORTH  │
+    // │  SAYING TWICE. The suite-style pass replaced BOTH faces — `-apple-     │
+    // │  system` → vendored Geist, SF Mono → vendored Space Mono — and all     │
+    // │  three numbers moved, in two directions:                               │
+    // │                                                                       │
+    // │      line          retired face   shipped face   change               │
+    // │      name  15/600     95.7715        95.8202     +0.05%  (Geist)      │
+    // │      action 11/600    71.5788        69.2275     −3.29%  (Geist)      │
+    // │      size   12        50.5723        51.4080     +1.65%  (Space Mono) │
+    // │                                                                       │
+    // │  The RELATION survived — name > action > size, which is the finding —  │
+    // │  but two of the three gaps changed by more than a percent and the      │
+    // │  action line lost 3.3%. Had this been three pinned equalities it       │
+    // │  would have gone red on a change that did not touch the mechanism at   │
+    // │  all `[verified: run 2026-08-23]`.                                     │
+    // │                                                                       │
+    // │  ⚠️ NEGATIVE CONTROL (Gotcha 19, mutation asserted by occurrence count │
+    // │  and sha256): a one-digit change to `NAME_HIDDEN_SPACE` reddens        │
+    // │  nothing, and dropping it below `ACTION_GRANT` reddens the ordering.   │
+    // │  Exactly what an inequality should do, confirmed rather than assumed   │
+    // │  `[verified: run 2026-08-23]`.                                         │
     // └───────────────────────────────────────────────────────────────────────┘
-    const NAME_HIDDEN_SPACE = 95.7715; // `hidden space`  at `600 15px --font-ui`
-    const SIZE_34_9_GB = 50.5723; //      `34.9 GB`       at `12px --font-num`
-    const ACTION_GRANT = 71.5788; //      `Grant access`  at `600 11px --font-ui`
+    const NAME_HIDDEN_SPACE = 95.8202; // `hidden space`  at `600 15px --font-ui`
+    const SIZE_34_9_GB = 51.4080; //      `34.9 GB`       at `12px --font-num`
+    const ACTION_GRANT = 69.2275; //      `Grant access`  at `600 11px --font-ui`
     expect(NAME_HIDDEN_SPACE).toBeGreaterThan(ACTION_GRANT);
     expect(ACTION_GRANT).toBeGreaterThan(SIZE_34_9_GB);
     // The tile QA photographed: ~105px wide at depth 1, so `labelBox` allowed
@@ -5695,16 +5782,49 @@ describe('gate assertion 3’s missing half — never a line under a name that w
    * measuring it). It is derived from the one string this defect was about, so
    * `hidden space` at `600 15px` is EXACT by construction and everything else
    * is within a few percent — measured against it, `Grant access` at 11px comes
-   * out 70.23 against Blink's 71.5788.
+   * out 70.27 against Blink's 69.2275.
+   *
+   * ⚠️ BOTH FACES WERE REPLACED AT THE SUITE-STYLE PASS AND BOTH NUMBERS ARE
+   * RE-MEASURED, NOT RESCALED. `--font-num` went SF Mono → vendored Space Mono
+   * (6.6226 → 6.7320 px/char at 11px, +1.65%) and `--font-ui` went
+   * `-apple-system` → vendored Geist (`hidden space` at `600 15px`,
+   * 95.7715 → 95.8202).
+   *
+   * ⚠️ AND THE MODEL'S ERROR CHANGED SIGN, WHICH IS THE PART WORTH KNOWING.
+   * Against the retired face it UNDER-estimated the action line by 1.8%
+   * (70.23 modelled, 71.5788 drawn); against Geist it OVER-estimates it by
+   * 1.50% (70.27 modelled, 69.2275 drawn). So where the sweep used to be a
+   * shade optimistic about what fits, it is now a shade pessimistic — it
+   * exercises the rule on marginally MORE tiles, never fewer, which is the
+   * harmless direction for an instrument whose job is to find offenders.
+   *
+   * ⚠️ AND `EXACT BY CONSTRUCTION` TURNS OUT TO HOLD AT EVERY SIZE IN GEIST,
+   * WHICH IT DID NOT HAVE TO. The model predicts `hidden space` at 11px as
+   * 95.8202 × 11/15 = 70.2682; Blink draws it at 70.2681, so the face scales
+   * linearly and the derivation is not just exact at the size it was taken at.
+   * That is a property of this face, not a guarantee — it is recorded so the
+   * next swap knows to re-check it rather than inherit it.
    *
    * ⚠️ AND THE ASSERTION BELOW DOES NOT DEPEND ON EITHER. "Nothing is drawn
    * under a name that was not" is true for ANY measure; the model decides only
    * WHICH tiles exercise it, which is what the non-vacuity check is for.
-   * `[verified: run 2026-08-18, Blink measureText at the faces `labelFonts`
-   * sets]`
+   *
+   * ⚠️ WHICH THE NEGATIVE CONTROLS CONFIRM, AND THEY ALSO SHOW THE GUARD IS
+   * ONE-SIDED (Gotcha 19; each mutation had its occurrence count asserted and
+   * its sha256 checked before and after). A one-digit change to either
+   * constant reddens nothing — as designed. HALVING `UI_PER_PX` reddens `the
+   * rule is EXERCISED` (`suppressed.hidden` falls to 0: names start fitting
+   * everywhere and the sweep goes vacuous). DOUBLING it reddens nothing at
+   * all. That asymmetry is the right way round — the guard catches the
+   * direction that makes the instrument silent, which is Gotcha 17's whole
+   * subject — but it means an OVER-estimating model is uncaught here, and the
+   * shipped model over-estimates by 1.5% `[verified: run 2026-08-23]`.
+   * `[verified: run 2026-08-23, headless Chrome over the vendored woff2 and
+   * the running app over CDP, at the faces `labelFonts` sets — the two
+   * instruments agreeing to the last bit of the double]`
    */
-  const MONO_PER_PX = 6.6226 / 11;
-  const UI_PER_PX = 95.7715 / 'hidden space'.length / LABEL_NAME_PX;
+  const MONO_PER_PX = 6.7320 / 11;
+  const UI_PER_PX = 95.8202 / 'hidden space'.length / LABEL_NAME_PX;
   const at = (perPx: number, px: number) => (text: string) => text.length * perPx * px;
 
   /** The count `AppState.deniedCount` holds on a volume the scanner was refused. */

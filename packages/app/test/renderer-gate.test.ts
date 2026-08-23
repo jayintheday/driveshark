@@ -98,16 +98,66 @@ function mapAt(width: number, height: number, depth: number): TreemapWire {
  * ⚠️ A CONSTANT, BECAUSE THE FACE IS MONOSPACE AND THERE IS NO CANVAS HERE.
  * `labelFonts` sets the third line in `${LABEL_EXTRA_PX}px ${fontNum}`, and
  * `--font-num` is a fixed-advance stack — so one number is the whole metric
- * rather than a model of one. The value is the visual-target pass's own live
- * measurement over CDP against the running app
- * (`docs/briefs/visualtarget-context.md`, pin 8) `[verified: run 2026-08-18]`.
+ * rather than a model of one.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️⚠️ THE FACE CHANGED UNDER THIS CONSTANT AND EVERY TEST IN THIS FILE     │
+ * │  STAYED GREEN, WHICH IS WHY IT IS RE-MEASURED AND NOT RE-DERIVED.        │
+ * │                                                                          │
+ * │  `--font-num` led with `ui-monospace` — SF Mono on this platform — until  │
+ * │  the suite-style pass vendored Space Mono in front of it (user decision   │
+ * │  D1, `docs/briefs/suite-style-context.md`). Nothing in this file          │
+ * │  mentions a family, so the stylesheet moved and the model did not: a      │
+ * │  green suite measuring a product that no longer exists, which is Gotcha   │
+ * │  17's first shape arriving through a stylesheet rather than through a     │
+ * │  test.                                                                    │
+ * │                                                                          │
+ * │      6.6226  `ui-monospace` / SF Mono  `[verified: run 2026-08-18]`       │
+ * │              — the visual-target pass's pin, which this replaces          │
+ * │      6.7320  `'Space Mono'`, vendored  `[verified: run 2026-08-23]`       │
+ * │                                                                          │
+ * │  +1.65%, and CONSTANT: Space Mono is fixed-advance too, so the shift is   │
+ * │  ONE RATIO rather than a per-string re-measurement — legitimate here      │
+ * │  only because both faces are monospace. It is still a MEASUREMENT and     │
+ * │  not a scaling: both numbers below were taken, not computed.              │
+ * │                                                                          │
+ * │  ⚠️ MEASURED TWICE, BY TWO INSTRUMENTS, AND THEY AGREE TO THE LAST BIT    │
+ * │  OF THE DOUBLE — 6.73199462890625 from each:                             │
+ * │    · headless Chrome 151 over the REAL vendored file                      │
+ * │      (`../src/renderer/assets/fonts/space-mono-400.woff2`), with          │
+ * │      `document.fonts.load` awaited before anything was measured;          │
+ * │    · the RUNNING APP over CDP (Electron 43.4.0 / Chromium 150): the       │
+ * │      `--font-num` stack read off `:root` and measured on a canvas in the  │
+ * │      renderer, with `document.fonts` reporting all four faces `loaded`    │
+ * │      rather than merely NAMED in a stack — the check that separates "the  │
+ * │      woff2 arrived" from "the stack falls back and looks fine".           │
+ * │  Fixed advance confirmed rather than assumed: every character of          │
+ * │  `0123456789iWM. ·%` returns the same width, spread 0                     │
+ * │  `[verified: run 2026-08-23]`.                                            │
+ * │                                                                          │
+ * │  ⚠️ AND THE TWO INSTRUMENTS RAN AT DIFFERENT DEVICE PIXEL RATIOS — dpr 1  │
+ * │  headless, dpr 2 in the app — WHICH IS WHY THE AGREEMENT IS THE PROOF     │
+ * │  THAT THIS IS A CSS PIXEL. Gotcha 21 is a design document measured in     │
+ * │  device pixels off a 2x screenshot; a figure taken on one machine at one  │
+ * │  ratio cannot tell the two apart on its own, and two ratios returning     │
+ * │  the same double can.                                                     │
+ * │                                                                          │
+ * │  ⚠️ NEGATIVE CONTROL, WITH ITS MUTATION ASSERTED (Gotcha 19): replacing   │
+ * │  6.7320 with 6.7321 — ONE digit, 1 occurrence counted, sha256 confirmed   │
+ * │  changed — turns `calibrates` RED and NOTHING ELSE IN THIS FILE, and so   │
+ * │  does putting 6.6226 back `[verified: run 2026-08-23]`. That is worth     │
+ * │  knowing rather than reassuring: every census and every ratchet below is  │
+ * │  INSENSITIVE to a 1.65% face change, because the clause ladder's short    │
+ * │  rung fits with margin to spare. `calibrates` is the ONLY thing in this   │
+ * │  file holding the face, which is why its provenance is this long.         │
+ * └───────────────────────────────────────────────────────────────────────────┘
  *
  * ⚠️ AND IT IS PINNED TO THE SIZE IT WAS MEASURED AT. An advance is px/char AT
  * A TYPE SIZE; if `LABEL_EXTRA_PX` moves and this does not, this file would be
  * measuring a face the app no longer sets — Gotcha 14's units failure, one
  * layer up. `calibrates` asserts the pair.
  */
-const MONO_ADVANCE_PX = 6.6226;
+const MONO_ADVANCE_PX = 6.7320;
 const EXTRA_PX_WHEN_MEASURED = 11;
 const measure = (text: string): number => text.length * MONO_ADVANCE_PX;
 
@@ -328,18 +378,34 @@ describe('gate assertion 3 — never a label over nothing', () => {
 
   it('calibrates: the advance is pinned to the type size it was measured at', () => {
     // Gotcha 14 (a): the quantity you TEST must be the quantity you PROMISE.
-    // 6.6226 px/char is an advance AT 11px. If the line's size moves, this file
+    // 6.7320 px/char is an advance AT 11px. If the line's size moves, this file
     // is measuring a face the app does not set, and every count below is a
-    // number about a different product.
+    // number about a different product. ⚠️ THE OTHER HALF OF THAT PAIR IS THE
+    // FAMILY, AND NOTHING CAN ASSERT IT HERE: `--font-num` lives in a
+    // stylesheet this file never loads, so the day the stack changes again
+    // this constant goes stale silently. That is exactly what happened at the
+    // suite-style pass; `renderer-styles.test.ts` pins the stack's own text.
     expect(LABEL_EXTRA_PX).toBe(EXTRA_PX_WHEN_MEASURED);
 
-    // The sentence pin 8 was about: 28 characters, so 185.4px of mono, against
-    // the ~200px of TILE width it needs once the depth padding comes off both
+    // The sentence pin 8 was about: 28 characters, so 188.5px of mono, against
+    // the ~204px of TILE width it needs once the depth padding comes off both
     // sides. That is the whole mechanism of the finding, in three numbers.
     const sentence = closedLeafSubtitle(108, '28.7 GB');
     expect(sentence).toBe('108 items, none over 28.7 GB');
     expect(sentence).toHaveLength(28);
-    expect(measure(sentence)).toBeCloseTo(185.43, 2);
+    // ⚠️ THE EXPECTED VALUE IS BLINK'S, NOT THE MODEL'S OWN PRODUCT, which is
+    // what makes this a cross-check rather than a restatement: 28 × 6.7320 =
+    // 188.496 against a measured 188.495849609375 — the same string, in the
+    // real face, in both instruments `[verified: run 2026-08-23]`. Three
+    // decimals rather than the two this line used to carry, because at two the
+    // model sits 0.004 from a 0.005 tolerance and reads as nearly-failing when
+    // it is in fact exact. The suite-style ledger's "188.50" is this, rounded.
+    // ⚠️ IT WAS 185.43 (28 × 6.6226) UNTIL SPACE MONO — see `MONO_ADVANCE_PX`.
+    expect(measure(sentence)).toBeCloseTo(188.4958, 3);
+    // 188.496 + 2 × 8 = 204.496. The bounds are unchanged and deliberately
+    // loose: they are the finding's claim ("about 200px of tile"), and a face
+    // swap that moved the sentence OUT of them would be a design event rather
+    // than a re-pin. It did not `[verified: run 2026-08-23]`.
     const tileWidthNeeded = measure(sentence) + 2 * enginePadForDepth(3);
     expect(tileWidthNeeded).toBeGreaterThan(195);
     expect(tileWidthNeeded).toBeLessThan(210);

@@ -274,6 +274,24 @@ until Wave 2.
   Four asserted-mutation negative controls; gotcha 19's guard fired twice for
   real (2x and 0x search strings caught before a silent non-mutation).
 
+- **A3 (Wave 2b, C4)**: renderer-gate.test.ts + renderer-treemap.test.ts
+  metric re-pins from live measurement, plus the two treemap.ts census/figure
+  comments. Two instruments — headless Chrome over the vendored woff2, and
+  the built app over CDP with `document.fonts` confirmed loaded — agreeing
+  to the last bit of the double at different dpr (which is the CSS-pixel
+  proof, gotcha 21). Every spike prediction confirmed: mono 6.7320 px/char
+  at 11px, gate sentence 188.4958, name/action/size 95.8202 / 69.2275 /
+  51.4080. The drawn/dropped census re-run through the file's own machinery
+  reproduced the 2026-08-18 record exactly at SF Mono before producing the
+  Space Mono column (one cell of six moved — the discrete-re-choice
+  argument demonstrated). Found beyond the ledger: `mono(short) < 60` would
+  have gone red at Space Mono (60.59) — re-pinned < 61; three more
+  retired-face figures at five narration sites; one recorded figure
+  (133.57) that does not reproduce even on the retired stack, recorded not
+  corrected; the treemap MONO pin characterised as bracketing a ≈ (6.714,
+  6.778) — catches a face swap, not a one-digit drift — and the UI_PER_PX
+  guard as one-sided, both written into the files.
+
 ## §Rulings, wave 2
 
 - **P13: the Geist OFL notice is the Google Fonts distribution's**
