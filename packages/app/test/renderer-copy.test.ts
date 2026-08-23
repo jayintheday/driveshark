@@ -765,13 +765,23 @@ const settingsSource = codeOnly(readFileSync(join(VIEWS, 'settings.ts'), 'utf8')
  * would have quietly stopped being made. They are the two knobs most likely to
  * be reintroduced by somebody restoring a feature from the sunburst era, so the
  * absence is worth going on checking after the fields are gone.
+ *
+ * ⚠️ `colourMode` JOINS THEM ON EXACTLY THAT CONVENTION (2026-08-23). It is no
+ * longer a field of `Prefs` — the Kind colour mode is removed by user decision —
+ * and it is MARKED RETIRED rather than deleted, because a restoration is a
+ * `git revert` of one commit and the sheet must not have grown a control for it
+ * in the meantime.
  */
 const PREFS_FIELDS: readonly { field: string; where: string }[] = [
   { field: 'rings', where: 'nowhere — deleted with the sunburst, not a field of `Prefs` at all' },
   { field: 'minSweepDeg', where: 'the same' },
   { field: 'expandSmaller', where: 'a per-view gesture on the fold, not a global switch' },
   { field: 'depth', where: 'the toolbar (treemap-context.md ruling 5)' },
-  { field: 'colourMode', where: 'the toolbar, and keys 1 and 2 (ruling 5)' },
+  {
+    field: 'colourMode',
+    where:
+      'nowhere — RETIRED 2026-08-23 with the Kind colour mode; it was the toolbar, and keys 1 and 2 (ruling 5)',
+  },
   { field: 'minTilePx', where: 'nowhere — the honesty floor is design-owned (ruling 7)' },
 ];
 

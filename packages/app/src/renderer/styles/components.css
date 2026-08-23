@@ -996,8 +996,9 @@ main {
 
    `margin-left: auto` and NOT a second auto margin anywhere else in the row. Two
    auto margins in a flex row split the free space rather than stacking, which
-   would strand the crumbs in the middle — the same trap `.toolbar__modes`
-   documents, one strip over. */
+   would strand the crumbs in the middle — the same trap the toolbar documents
+   one strip over, at `.toolbar__filter`. (It was documented at `.toolbar__modes`
+   until that control was removed with the Kind colour mode, 2026-08-23.) */
 .crumb-row__context {
   flex: 0 0 auto;
   margin-left: auto;
@@ -1275,135 +1276,64 @@ main {
   color: var(--text);
 }
 
-/* The colour-mode control — Size / Kind, keys 1 and 2.
+/* ---- the colour-mode control, REMOVED 2026-08-23 --------------------------
+   `.toolbar__modes`, `.toolbar__mode`, its hover rule and `.toolbar__mode--active`
+   stood here and are gone with the Kind colour mode (user decision; ruling K4 in
+   docs/briefs/kind-removal-context.md). A segmented control with one segment is
+   not a control, so the whole thing went rather than one segment of it.
+   Restoration is `git revert` of the single removal commit.
 
-   ⚠️⚠️ A RECORDED REVERSAL. IT WAS A SEGMENTED PAIR, THEN TWO QUIET TEXT TABS,
-   AND IT IS A SEGMENTED PAIR AGAIN — BY USER DECISION ON THE DESIGN REVIEW,
-   2026-08-17. Both arguments are kept, because an argument that lost is worth
-   more than a missing one and this one has now lost in both directions.
+   FOUR THINGS IT DECIDED THAT STILL BIND THIS BAR, kept because the elements they
+   bind are still here:
 
-   THE RETIRED ARGUMENT, VERBATIM IN SUBSTANCE (it shipped, and it is what a
-   reader will re-derive): "a well, a 1px gap and a 1px pad make the two halves
-   read as one machined object, which was true and was the wrong object to build.
-   A segmented control is a piece of FURNITURE: it draws a filled well, a raised
-   ground and a hard edge in the chrome, five pixels from a map whose entire
-   subject is filled rectangles of different colours. A tab says which of two
-   READINGS of the same map you are looking at, and it says it with two words and
-   a line rather than with a box."
+   1. ⚠️⚠️ THE AUTO MARGIN MUST BE ON EXACTLY ONE CHILD OF THE BAR, and this rule
+      is where that was learned, twice. Two auto margins in a flex row SPLIT the
+      free space between them rather than stacking, so a second one does not "also
+      push right" — it strands whatever carries it. The margin has been on this
+      control, then on `.toolbar__depth`, and is on `.toolbar__filter`; each move
+      was about WHERE THE GAP FALLS, and each wrong position put a window's width
+      of empty titlebar inside one sentence. The grouping the mock states is
+      configuration together at the left, the query alone at the right.
+      ⚠️ THE BAR IS NOW `volume · depth · filter`, which is one element shorter,
+      and the argument is unchanged: `.toolbar__filter` carries it.
 
-   WHY IT WAS REVERSED: the review found the shipped chrome under-stated rather
-   than over-stated — two 12px words with a 2px rule under one of them do not read
-   as a CONTROL at all, so the one thing on the bar that changes what the map
-   means looked like a caption. The furniture argument was answered by the same
-   pass from the other end: the map got quieter (nesting moved off lightness onto
-   a hairline, the branch family halved), so a small raised control beside it is
-   no longer competing with a wall of saturated rectangles.
+   2. THE THREE CONTROL CONTAINERS ON THIS BAR ARE ONE FAMILY: `--surface-2` PLUS
+      `1px solid var(--line)` (base.css). This control was the one that took the
+      fill and omitted the hairline, and the consequence was measured in the
+      running app — `--surface-2` is **1.157:1** against a `--surface-chrome`
+      titlebar, LOWER than `--line` itself at **1.302:1**, the most recessive
+      border token the app has — so the well was a boundary nothing could see.
+      ⚠️ AND THE RULE WAS NEVER THE PROBLEM, which is the half worth recording: the
+      class matched, the declaration landed, `getComputedStyle` returned exactly
+      what was written. It was a fill doing a job a fill cannot do at that ramp
+      position — NOT gotcha 17's "assertion can never fire" shape.
+      ⚠️ That 1.302 figure read **1.530:1** for two passes and named the wrong
+      token (1.530 is `--line-strong` against `--surface-chrome`). The conclusion
+      never depended on it, which is exactly why nobody caught it.
 
-   ⚠️ AND THE ACCENT FILL DOES NOT BREACH RULING 8. The firewall's sentence binds
-   TILE FILLS — "no TILE fill is ever the accent or the selection colour; hover
-   and selection land ON TILES as edges, never fills". A segment in the chrome is
-   not a tile: it is not on the canvas, it is not painted from `--tm-*`, and no
-   `getComputedStyle` read by `views/treemap.ts` can reach it. What the accent IS
-   doing here is job 1 of its three — "this is what the next keystroke on 1/2 acts
-   on" — which is a SELECTION, and the fill is the selection. The clause the
-   styles test holds is unchanged and still binds: nothing in the `--tm-*` family
-   may resolve a role colour, and nothing painting a treemap SURFACE may either.
+   3. AN ACTIVE STATE CHANGES NOTHING THAT OCCUPIES SPACE. A `border-bottom` would
+      have made the inactive segment 2px shorter than the active one, moving both
+      labels on every switch — the thing §1's button tiers forbid. The fill met the
+      same obligation the same way: `background`, `color` and `font-weight` only.
+      And WEIGHT was a second, independent channel, so the live state was never
+      identified by colour alone. That is an accessibility requirement, not a
+      stylistic one, and it binds the next stateful control on this bar.
 
-   THE FURNITURE, AND THE THREE NUMBERS THAT MAKE IT ONE OBJECT: `--surface-2` is
-   the well the pair sits in; the 1px pad and the 1px seam are the hairline-scale
-   geometry exemption tokens.css's header enumerates, and they are what make two
-   segments read as one control rather than as two buttons; `--radius-control` is
-   the shape every other control on this bar already has, so the pair lines up
-   with the depth select and the filter field beside it.
+   4. ⚠️ AN ACCENT FILL IN THE CHROME DOES NOT BREACH RULING 8. The firewall binds
+      TILE fills — nothing on the canvas, nothing painted from `--tm-*`, nothing
+      `getComputedStyle` in `views/treemap.ts` can reach. The clause the styles
+      test holds is unchanged and still binds.
 
-   ⚠️⚠️ THE `margin-left: auto` HAS MOVED OFF THIS RULE, AND THAT IS THE OTHER
-   HALF OF THE SEGMENTED REVERSAL. It went to `.toolbar__depth` first and is now
-   on `.toolbar__filter`; this rule is the history of all three positions,
-   because it is the one that has been wrong twice.
-
-   THE RULE THAT HAS NEVER CHANGED: the auto margin must be on EXACTLY ONE child
-   of the bar. Two auto margins in a flex row SPLIT the free space between them
-   rather than stacking, so a second one does not "also push right" — it strands
-   whatever carries it. What moves is WHICH child holds it, and that decides
-   where the row breaks.
-
-   IT WAS HERE, AND THE ARGUMENT WAS "the volume's name at the left end,
-   everything that changes how the map is drawn at the right end, and the
-   window's drag surface in between". That treated the three controls as one
-   group, which was true of the two quiet text tabs it was written for and is not
-   true of a filled segmented control: the review's finding 10 is that the mode
-   switch is a statement about what the map MEANS, so it belongs beside the thing
-   it describes — hard against the volume name at the left. Holding the margin
-   here pushed the mode switch across a window's width of empty titlebar, away
-   from the only other thing on the bar it has anything to do with.
-
-   ⚠️ THE FIX FOR THAT OVERSHOT BY ONE CONTROL, WHICH IS WHY THIS COMMENT NOW
-   RECORDS THREE POSITIONS AND NOT TWO. The margin went to `.toolbar__depth`, on
-   the sentence "the depth cap and the filter are adjustments and belong at the
-   far end" — and that regrouping was the same mistake in the other direction. It
-   put the gap between the mode switch and the depth cap, which reads "Size" and
-   then a window's width of nothing and then "Detail: 3 levels", separating two
-   halves of one sentence about how the map is drawn. The mock groups them:
-   configuration together at the left, the query alone at the right.
-
-   So the bar reads: volume name, mode switch, detail label, depth, [drag
-   surface], filter. The source order in `index.html` already puts them in that
-   order — `renderer-element-contract.test.ts` pins it — and the only thing that
-   decides where the gap falls is which of them carries the margin. It is
-   `.toolbar__filter`; the argument for that grouping is written there. */
-/* ⚠️⚠️ THE HAIRLINE IS NEW, AND IT IS THE BAR'S OWN RECIPE RATHER THAN A NEW
-   TREATMENT. Measured in the running app, this container was `--surface-2`
-   (`rgb(25, 27, 33)`) with `border-width: 0px` on a `--surface-chrome`
-   (`rgb(8, 9, 11)`) titlebar `[verified: launching 2026-08-18]`. That fill is
-   **1.157:1** against the strip behind it — LOWER than `--line` (1.302:1), the
-   most recessive border token the app has — so the well was a boundary nothing
-   could see, and the inactive segment (`background: transparent`) read as bare
-   toolbar text with no container round it at all. Four independent screenshots
-   said so before anything was measured; the measurement says why.
-
-   ⚠️ THE RULE WAS NEVER THE PROBLEM, WHICH IS THE HALF WORTH RECORDING. The
-   class matches the shipping node, the declaration lands, and `getComputedStyle`
-   returns exactly what is written here — so this is not the "assertion can never
-   fire" shape of Gotcha 17. It is a fill doing a job a fill cannot do at this
-   ramp position.
-
-   WHAT FIXES IT IS CONSISTENCY, NOT EMPHASIS. `.toolbar__select` and
-   `.toolbar__input` — the two controls either side of this one on the same bar —
-   are `--surface-2` PLUS `1px solid var(--line)` (base.css). This container took
-   the fill and omitted the hairline, so one of the three control containers on
-   the bar drew no edge. It now takes both, which makes the bar one family and
-   adds no token, no colour and no mechanism.
-
-   ⚠️ THE GEOMETRY IS PRESERVED EXACTLY, AND THE PADDING IS WHAT PAYS FOR THE
-   BORDER. `box-sizing: border-box` (base.css) means the outer box is
-   1 + 26 + 1 = 28px = `--control-h-sm`, which is what it was as 1 + 26 + 1 with
-   the pad — so this control still lines up with the select and the filter beside
-   it, and `.toolbar__mode`'s `calc(var(--control-h-sm) - 2px)` is untouched. The
-   1px SEAM (`gap`) survives, and it is the term that actually makes two segments
-   read as one object; the 1px PAD was a well ring that was never visible, and a
-   drawn hairline does that job at 1.302:1 instead of 1.157:1.
-
-   ⚠️ THAT FIGURE READ 1.530:1 UNTIL THE VISUAL-TARGET PASS AND IT NAMED THE
-   WRONG TOKEN. 1.530:1 is `--line-strong` against `--surface-chrome`; this rule
-   declares `--line`, which measures **1.302:1** `[verified: run 2026-08-18]`.
-   The conclusion is unchanged — 1.302 still beats the fill's 1.157, which is the
-   whole of the argument — but a number quoted beside a token it does not belong
-   to is the shape AGENTS.md is about, and the same figure is quoted again in
-   `renderer-styles.test.ts`'s copy of this argument.
-
-   ⚠️ AND IT DOES NOT OUTSHOUT THE ACTIVE SEGMENT, WHICH WAS THE CONSTRAINT. The
-   accent fill measures 5.34:1 against the same titlebar — the loudest thing on
-   the bar before this change and after it. The hairline is a boundary, not a
-   second emphasis. */
-.toolbar__modes {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-2);
-}
+   ⚠️ AND ONE ARGUMENT DIES WITH THE CONTROL RATHER THAN SURVIVING IT, recorded
+   because it lost in both directions and somebody will re-derive one half of it.
+   It was a segmented pair, then two quiet text tabs, then a segmented pair again
+   (user decision, design review 2026-08-17). AGAINST THE BOX: "a segmented control
+   is a piece of FURNITURE — a filled well, a raised ground and a hard edge in the
+   chrome, five pixels from a map whose entire subject is filled rectangles of
+   different colours." AGAINST THE TABS: two 12px words with a 2px rule under one
+   of them do not read as a control at all, so the one thing on the bar that
+   changed what the map MEANT looked like a caption. Neither side has a control
+   left to argue about. */
 
 /* ⚠️ `.toolbar__label` IS GONE WITH THE `<select>` IT NAMED, and this note
    stands in for it because the argument that PUT it there was a design-review
@@ -1416,69 +1346,14 @@ main {
    the control in `views/toolbar.ts`. */
 
 
-/* One segment. `views/toolbar.ts` builds the buttons and carries their
-   `aria-pressed`, so the active state is a MODIFIER here rather than an
-   attribute selector — one source of truth for "which mode is on", and it is the
-   view's.
-
-   ⚠️⚠️ THE ACTIVE SEGMENT IS ACCENT-FILLED AGAIN, AND THE RETIRED UNDERLINE
-   ARGUMENT IS KEPT AT `.toolbar__modes` WITH THE REST OF THE REVERSAL. The short
-   form of what is unchanged across all three versions of this control: "which
-   mode the map is drawn in" is a SELECTION — it is what the next keystroke on
-   `1`/`2` acts on — so the accent belongs on it, and that is job 1 of the
-   accent's three rather than a fourth job. What has moved twice is how much of
-   the control the accent covers, and the answer is now "the segment".
-
-   ⚠️ THE UNDERLINE'S ONE STRUCTURAL POINT SURVIVES ITS ARGUMENT, WHICH IS WHY
-   THIS RULE STILL CHANGES NO GEOMETRY BETWEEN STATES. It read: a `border-bottom`
-   would make the inactive tab 2px shorter than the active one, so switching modes
-   would move both labels — the thing §1's button tiers forbid ("nothing here may
-   ever change `border-width`"). A fill has the same obligation and meets it the
-   same way: `--active` changes `background`, `color` and `font-weight` and
-   nothing that occupies space. The two segments are identical rectangles in
-   either state.
-
-   ⚠️ `--text-on-accent` AND NOT `--text`. The ink on an accent fill is its own
-   token for a measured reason recorded at it — 5.27:1, and a neutral near-black
-   reads faintly green on violet at small sizes. A segment set in `--text` on
-   `--accent` measures 3.0:1 and is the one place on this bar where the label
-   would be harder to read than the one beside it.
-
-   THE INLINE PADDING GOES BACK TO `--space-3`. 12px either side was the segmented
-   control's internal margin and it is a segmented control again; at `--space-2`
-   the fill hugs a four-letter word closely enough to read as a chip rather than
-   as half of a pair.
-
-   Weight is the second, independent channel, so the live mode is not identified
-   by colour alone — which is the same requirement it met when the accent was a
-   2px line, and it is an accessibility one rather than a stylistic one. */
-.toolbar__mode {
-  display: inline-flex;
-  align-items: center;
-  height: calc(var(--control-h-sm) - 2px);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-size: var(--fs-sm);
-  line-height: var(--leading-sm);
-  font-weight: var(--fw-medium);
-  color: var(--text-muted);
-  white-space: nowrap;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.toolbar__mode:hover:not(.toolbar__mode--active) {
-  background: var(--wash-hover);
-  color: var(--text);
-}
-
-.toolbar__mode--active {
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-weight: var(--fw-semibold);
-}
+/* ⚠️ `--text-on-accent` AND NOT `--text` ON AN ACCENT FILL, and this is where
+   that was measured. The segment rules that stood here are removed with the Kind
+   colour mode (2026-08-23); the ink rule is not about them. The accent's own
+   on-colour is its own token for a measured reason recorded at it — 5.27:1 — and
+   a neutral near-black reads faintly green on violet at small sizes: a label set
+   in `--text` on `--accent` measures **3.0:1**, which would be the one place on
+   this bar where a label was harder to read than the one beside it. The next
+   accent-filled control in the chrome inherits that number. */
 
 /* The depth cap and its visible label, as one group.
 
@@ -1519,9 +1394,11 @@ main {
    `[verified: launching 2026-08-18 — the label sits outside the select's box]`
 
    THE CHROME MOVES OUT ONE ELEMENT: the fill, the hairline and the radius come
-   off the select and land here, exactly as `.toolbar__modes` holds them for its
-   two segments. That is the established "several interactive children, one visual
-   boundary" shape in this file, and this control now uses it.
+   off the select and land here. That is the established "several interactive
+   children, one visual boundary" shape in this file, and this control now uses
+   it. (`.toolbar__modes` held them for its two segments the same way, until that
+   control was removed with the Kind colour mode on 2026-08-23; this pill is now
+   the shape's example on this bar.)
 
    ⚠️ THE ACCESSIBILITY PAIR IS UNTOUCHED AND MUST STAY UNTOUCHED. The `for`/`id`
    association IS the select's accessible name — there is no `aria-label` and
@@ -1557,14 +1434,17 @@ main {
    │  control has had all along, not by adding the fill. Its own words: "a     │
    │  drawn hairline does that job at 1.530:1 instead of 1.157:1". Nothing in  │
    │  this pill has ever read as disabled: it holds a `<select>` whose text is │
-   │  `--text` at 16.27:1 plus a chevron.                                      │
+   │  `--text` at 16.27:1 plus a chevron. ⚠️ THAT CONTROL IS REMOVED with the  │
+   │  Kind colour mode (2026-08-23) and the distinction it drew is kept        │
+   │  immediately below, because it is the rule for the NEXT one.              │
    │                                                                          │
-   │  ⚠️ `.toolbar__modes` KEEPS ITS FILL AND THE BAR IS STILL ONE FAMILY,     │
-   │  because a TRACK is a different object from a control. The segmented pair │
-   │  holds a flush `--accent` chip that has to be flush AGAINST something;    │
-   │  a ground is what makes the active segment read as sunk into a track      │
-   │  rather than as a coloured word floating on chrome. This pill and the     │
-   │  filter beside it hold no chip and need no ground — they need an edge.    │
+   │  ⚠️ A TRACK IS A DIFFERENT OBJECT FROM A CONTROL, WHICH IS WHY THIS PILL   │
+   │  AND `.toolbar__modes` CORRECTLY DISAGREED ABOUT THE FILL. The segmented  │
+   │  pair held a flush `--accent` chip that has to be flush AGAINST something;│
+   │  a ground is what makes a chosen segment read as sunk into a track rather │
+   │  than as a coloured word floating on chrome. This pill and the filter     │
+   │  beside it hold no chip and need no ground — they need an edge. The bar   │
+   │  was one family with both recipes on it, and the family is the hairline.  │
    │                                                                          │
    │  ⚠️ THE HOVER IS UNCHANGED AND GETS LOUDER, NOT QUIETER: `--surface-3`    │
    │  now arrives over transparent instead of over `--surface-2`, so the       │
@@ -1637,12 +1517,13 @@ main {
 }
 
 /* ┌───────────────────────────────────────────────────────────────────────────┐
-   │  ⚠️⚠️ THE READ-OUT, AND NOTHING IN THIS CONTROL IS EVER TINTED. That is   │
-   │  the whole differentiation from `.toolbar__modes`, which sits two elements │
-   │  away wearing an `--accent` fill on its chosen segment. An accent cell     │
-   │  means "this one of N is chosen" everywhere else in this window; the       │
+   │  ⚠️⚠️ THE READ-OUT, AND NOTHING IN THIS CONTROL IS EVER TINTED. An accent │
+   │  cell means "this one of N is chosen" everywhere else in this window; the  │
    │  stepper has no chosen cell to mark, so lighting one would say the one     │
-   │  thing this control does not mean, one gap away from a control that does.  │
+   │  thing this control does not mean. It used to say it one gap away from a   │
+   │  control that DID — `.toolbar__modes`, which wore an `--accent` fill on    │
+   │  its chosen segment and was removed with the Kind colour mode on           │
+   │  2026-08-23. The neighbour is gone; the rule is the stepper's own.         │
    │  BooksyBear's `.zoom` carries the identical argument against the identical │
    │  neighbour.                                                               │
    │                                                                          │
@@ -1679,18 +1560,20 @@ main {
    MOVED: it must be on EXACTLY ONE of them. Two auto margins in a flex row SPLIT
    the free space rather than stacking, so a second one does not "also push
    right" — it strands whatever carries it. `.toolbar__modes` held it, then
-   `.toolbar__depth`, and it is here now. What changes is only WHERE THE BAR
-   BREAKS, and the full history is at `.toolbar__modes`.
+   `.toolbar__depth`, and it is here now; that first holder is removed with the
+   Kind colour mode (2026-08-23) and the history moved here with the margin,
+   because this rule is the one that has to keep it. What changes is only WHERE
+   THE BAR BREAKS.
 
    IT ENDED UP HERE BECAUSE THE FILTER IS THE ONE CONTROL ON THE BAR THAT IS NOT
-   ABOUT THE MAP'S STANDING STATE. The volume name says which disk, the mode
-   switch says what the colours mean, the depth cap says how far down it is
-   drawn — three facts that are true of the picture whether or not anybody is
-   looking at them, and all three persist. ⌘F is a question somebody is asking
-   right now, and it is empty the rest of the time. So the gap falls between the
-   configuration and the query, and the bar reads:
+   ABOUT THE MAP'S STANDING STATE. The volume name says which disk and the depth
+   cap says how far down it is drawn — facts that are true of the picture whether
+   or not anybody is looking at them, and both persist. (There was a third, the
+   mode switch, saying what the colours meant.) ⌘F is a question somebody is
+   asking right now, and it is empty the rest of the time. So the gap falls
+   between the configuration and the query, and the bar reads:
 
-     Macintosh HD | Size Kind | Detail: 3 levels | <-- drag surface --> | Filter
+     Macintosh HD | Detail: 3 levels | <-- drag surface --> | Filter
 
    ⚠️ AND THE GAP IS ALSO THE WINDOW'S DRAG SURFACE, which is why moving the
    margin is not purely cosmetic. `#titlebar` is draggable and base.css `no-drag`s
@@ -2680,6 +2563,11 @@ button.crumb:hover {
    the accessibility surface — which this rail IS (ruling 9). The class word joined
    the spoken sentence in the same commit as the deletion. **A decoration may be
    removed silently; a fact may not.**
+   ⚠️ THE FACT ITSELF IS GONE NOW: the Kind colour mode is removed (2026-08-23) and
+   there is no class to speak. That does not retire the rule — it is the rule the
+   removal had to obey, and the one surface where the same shape recurs is the
+   `regenerates` BADGE, whose fact survives the mode because it is re-sourced from
+   the engine rather than from the wire. See ruling K3.
 
    THE RETIRED GEOMETRY ARGUMENT, one line, because it is a real pattern: the box
    was this rule's alone, and the view's inline width/height/radius were deleted

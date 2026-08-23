@@ -76,7 +76,7 @@ import {
   type NavDirection,
   type TreemapLayout,
 } from '@driveshark/engine';
-import type { AppActions, ColourMode, HoverFrame, View } from './views/contracts.js';
+import type { AppActions, HoverFrame, View } from './views/contracts.js';
 import type { CommandResult, Result } from '../shared/ipc.js';
 
 const api = window.driveshark;
@@ -412,12 +412,6 @@ const actions: AppActions = {
 
   // --- The treemap's chrome (additive era: persisted, not yet re-requesting) --
 
-  setColourMode(mode: ColourMode): void {
-    void (async () => {
-      const prefs = await unwrap('Saving the colour mode', () => api.setPrefs({ colourMode: mode }));
-      if (prefs !== null) store.setPrefs(prefs);
-    })();
-  },
   setFilter(text: string): void {
     store.setFilter(text);
   },
@@ -770,7 +764,12 @@ const views: View[] = [
   createStatusBarView({ formatBytes }),
   createBreadcrumbView({ actions }),
   treemap,
-  createInspectorView({ actions, extras: inspectorExtras }),
+  // The risk rule, injected on the confirm sheet's own precedent (see
+  // `createConfirmSheet` above): one claim, one source — the engine table the
+  // confirm chip already asks. Optional in `InspectorDeps`; wired here so the
+  // rail's `regenerates` badge and the sheet's amber chip cannot disagree
+  // about what a cache is (ruling K3, docs/briefs/kind-removal-context.md).
+  createInspectorView({ actions, regenerates, extras: inspectorExtras }),
   collector,
   preview,
   confirm,
@@ -1053,12 +1052,6 @@ async function boot(): Promise<void> {
         break;
       case 'descend-largest':
         descendLargest();
-        break;
-      case 'colour-size':
-        actions.setColourMode('size');
-        break;
-      case 'colour-kind':
-        actions.setColourMode('kind');
         break;
       case 'focus-filter':
         toolbar.focusFilter();

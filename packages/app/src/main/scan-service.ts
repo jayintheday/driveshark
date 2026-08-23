@@ -47,14 +47,11 @@
 
 import {
   HOIST_MAX_LINKS,
-  KIND_ORDER,
-  computeKindIndex,
   hoistChain,
   layoutTreemap,
   nodeFlags,
   openMockSnapshot,
   type Cell,
-  type KindIndex,
   type MockSnapshotOptions,
   type SnapshotView,
   type TreemapLayout,
@@ -316,43 +313,6 @@ export class ScanService {
    * and the snapshot store's business is the descriptor, not the message.
    */
   #lastReady: ScanReady | null = null;
-  /**
-   * The Kind classification of every node, computed at most once per scan.
-   *
-   * ┌───────────────────────────────────────────────────────────────────────┐
-   * │  ⚠️ LAZY, BECAUSE MOST SESSIONS NEVER ASK. `computeKindIndex` is one   │
-   * │  DFS over the whole arena, and the Kind colour mode is a toolbar       │
-   * │  choice a user may never make. Paying for it inside `scan:ready` would │
-   * │  put the cost on the one moment the app is expected to be instant, for │
-   * │  a picture most scans never draw. Paying for it per REQUEST would put  │
-   * │  it on every re-root and every window resize, which is the same walk   │
-   * │  repeated for an answer that cannot have changed — the snapshot is     │
-   * │  immutable.                                                            │
-   * │                                                                       │
-   * │  ⚠️ AND IT IS A `WeakMap` KEYED ON THE HELD SCAN RATHER THAN A FIELD   │
-   * │  ON IT. Two `Uint8Array`s of `nodeCount` is 16 MB on an eight-million- │
-   * │  node volume, which is small while the scan is open and a leak the     │
-   * │  moment it is not. Keying on the object `snapshot-store.ts` hands out  │
-   * │  means the entry becomes unreachable at exactly the moment the scan    │
-   * │  does — no invalidation call to forget, and nothing to get out of step │
-   * │  with the store's own lifecycle. (The brief asked for a field ON       │
-   * │  `HeldScan`; `snapshot-store.ts` is outside this change's scope, and   │
-   * │  the semantics asked for — computed once, dropped with the scan — are  │
-   * │  what a `WeakMap` gives without editing it. Reported.)                 │
-   * └───────────────────────────────────────────────────────────────────────┘
-   */
-  readonly #kindIndexes = new WeakMap<HeldScan, KindIndex>();
-  /**
-   * How many times the Kind index has actually been computed.
-   *
-   * ⚠️ A TEST SEAM, ON THE INTERFACE RATHER THAN IN IT — the `SnapshotStore`
-   * `opened`/`closed` precedent, and for the same reason. "It was computed
-   * once" cannot be asserted by inspecting state, because a cached index and a
-   * freshly recomputed one are indistinguishable from the outside; counting is
-   * the only way to see the difference. A timing assertion would be the other
-   * option and would be flaky on a loaded CI box.
-   */
-  kindIndexBuilds = 0;
 
   constructor(private readonly deps: ScanServiceDeps) {
     this.#schedule =
@@ -645,12 +605,6 @@ export class ScanService {
       return refuse('There is nothing to draw here.', 'treemap produced no cells');
     }
 
-    // ⚠️ COMPUTED HERE RATHER THAN INSIDE `#cellToWire`, so the whole map is
-    // classified against ONE index. Resolving it per cell would be the same
-    // answer at a hundred times the lookups, and — worse — would put a
-    // `WeakMap` miss on a path that runs once per tile.
-    const kinds = this.#kindIndex(held);
-
     const isVolumeRoot = rootId === held.view.rootIndex;
     let cells: CellWire[];
     let exploded: ExplodedFacts | undefined;
@@ -661,7 +615,7 @@ export class ScanService {
       // exploded fold is the one whose tail belongs to a folder the root cell
       // records and no tile draws (`CellWire.contextName`), and the ordinary
       // fold beside it is told apart from that one by the root's own node id.
-      cells = layout.cells.map((cell) => this.#cellToWire(held, cell, kinds, rootCell));
+      cells = layout.cells.map((cell) => this.#cellToWire(held, cell, rootCell));
       exploded = this.#explodedFacts(held, rootCell);
       rootChainNames = this.#rootChainNames(held, rootId, rootCell, cells[0]?.hoistedNames);
     } catch (err) {
@@ -929,12 +883,6 @@ export class ScanService {
     }
     try {
       const parent = held.view.node(nodeId);
-      // ⚠️ THE INDEX IS THE MAP'S OWN, AND ASKING FOR IT HERE COSTS NOTHING IN
-      // THE APP. `treemap()` builds it unconditionally for every map, so by the
-      // time a pointer has settled on a tile the `WeakMap` is warm; the lazy
-      // build only fires for a caller that asks for children before it asks for
-      // a picture, which is the CLI. See `#kindIndexes`.
-      const kinds = this.#kindIndex(held);
       const rows: ChildRowWire[] = held.view
         .children(nodeId, limit)
         .map((child) => ({
@@ -947,8 +895,6 @@ export class ScanService {
           name: this.#displayName(held, child.index),
           sizeBytes: toWireBytes(child.size, 'childSizeBytes'),
           isDir: nodeFlags.isDirectory(child.flags),
-          kindClass: kindClassOf(kinds, child.index),
-          kindShare: kinds.sharePct[child.index] ?? 0,
         }));
       return { ok: true, data: { total: parent.childCount, rows } };
     } catch (err) {
@@ -1353,7 +1299,7 @@ export class ScanService {
    * and the treemap's marquee turns one forgotten `kind` check into a hundred
    * mis-staged directories rather than one.
    */
-  #cellToWire(held: HeldScan, cell: Cell, kinds: KindIndex, root: Cell): CellWire {
+  #cellToWire(held: HeldScan, cell: Cell, root: Cell): CellWire {
     // ⚠️ ASSIGNED THROUGH A WIDENED LOCAL RATHER THAN COMPARED IN PLACE, AND
     // IT IS INHERITED FROM THE SUNBURST'S `#toWire` BECAUSE IT EARNED ITS KEEP
     // THERE. That one was written while the engine's `Arc['kind']` was still
@@ -1399,16 +1345,6 @@ export class ScanService {
       foldedCount: cell.foldedCount,
       foldedBytes: toWireBytes(cell.foldedBytes, 'cell.foldedBytes'),
       branch: cell.branch,
-      // ⚠️ SYNTHETIC TILES ARE `other` AT A SHARE OF ZERO, WHICH IS A CLAIM
-      // RATHER THAN A PLACEHOLDER. A fold and hidden space are bytes nobody
-      // classified — the fold's contents were never read closely enough and
-      // hidden space was never read at all — so painting them in the dominant
-      // class of the parent they sit in would colour "we could not tell" as
-      // though we could. Zero share is drawn as an uncoloured tile, which is
-      // the honest picture and the same rule `kind.ts` applies to a denied
-      // subtree.
-      kindClass: isNode ? kindClassOf(kinds, cell.nodeId) : 'other',
-      kindShare: isNode ? (kinds.sharePct[cell.nodeId] ?? 0) : 0,
       // ⚠️ READ FROM THE FLAG BITS RATHER THAN INFERRED FROM THE LAYOUT, AND
       // THE DIFFERENCE ONLY SHOWS AT THE BOTTOM OF THE MAP. "It has children
       // drawn under it" is true of most folders and false of every folder on
@@ -1549,29 +1485,6 @@ export class ScanService {
   }
 
   /**
-   * The Kind index for this scan, computed on first use and cached with it.
-   *
-   * See `#kindIndexes` for why it is lazy and why it is a `WeakMap`.
-   */
-  #kindIndex(held: HeldScan): KindIndex {
-    const cached = this.#kindIndexes.get(held);
-    if (cached !== undefined) return cached;
-    const start = Date.now();
-    const index = computeKindIndex(held.view);
-    this.#kindIndexes.set(held, index);
-    this.kindIndexBuilds += 1;
-    // Logged rather than measured in a test alone: this is the one O(nodes)
-    // walk that happens outside a scan, so if the Kind mode ever feels slow on
-    // a real volume, the number is already in the log next to the node count.
-    logInfo(
-      'scan',
-      `${held.scanId}: classified ${held.view.nodeCount} nodes for the Kind colour mode ` +
-        `in ${Date.now() - start}ms`,
-    );
-    return index;
-  }
-
-  /**
    * A node's name, with the root's empty one substituted.
    *
    * ⚠️ THE ROOT'S NAME IS EMPTY BY FROZEN DECISION, so this is not a defensive
@@ -1679,32 +1592,6 @@ export function labelForKind(kind: CellWire['kind']): string {
   // precedent `main/prefs.ts` set for the depth default.
   if (kind === 'smaller') return 'smaller items';
   return kind;
-}
-
-/**
- * Read one node's class out of the engine's `Uint8` index.
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ `KIND_ORDER` IS THE ONLY `Uint8` → CLASS MAPPING, AND THIS IS THE     │
- * │  ONLY PLACE THE APP READS IT. `kind.ts` says so in as many words, and the │
- * │  reason it matters here is that the wire union in `shared/ipc.ts` is a    │
- * │  SECOND spelling of the same six members. This assignment is what ties    │
- * │  them together: a member added to `KIND_ORDER` and not to `CellWire`      │
- * │  fails to compile RIGHT HERE, which is the intended failure and the whole │
- * │  argument for not just widening the wire type to `string`.                │
- * │                                                                          │
- * │  ⚠️ AND THE FALLBACK IS `'other'` RATHER THAN A THROW. An index outside   │
- * │  the table means the arrays and the snapshot disagree about how many      │
- * │  nodes there are, which is a bug — but the map is a picture of somebody's │
- * │  disk and refusing to draw it over one uncolourable tile would be a       │
- * │  worse answer than drawing that tile grey. `other` at a share of 0 is     │
- * │  exactly what `kind.ts` itself uses for "nobody could attribute this".    │
- * └───────────────────────────────────────────────────────────────────────────┘
- */
-function kindClassOf(kinds: KindIndex, nodeId: number): CellWire['kindClass'] {
-  const slot = kinds.kindOf[nodeId];
-  if (slot === undefined) return 'other';
-  return KIND_ORDER[slot] ?? 'other';
 }
 
 /**

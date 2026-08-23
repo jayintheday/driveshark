@@ -29,26 +29,21 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Store } from '../src/renderer/store.js';
 import {
-  COLOUR_MODES,
   DEPTH_DEFAULT,
   DEPTH_MAX,
   DEPTH_MIN,
-  MODE_LABELS,
   activeDepth,
-  activeMode,
   depthLabel,
   depthValues,
   escapeInFilter,
   canDeepen,
   canShallow,
   stepDepth,
-  modePressed,
   volumeName,
 } from '../src/renderer/views/toolbar.js';
 import {
   isFormField,
   mapKey,
-  mapKeyInNativeControl,
   type KeyContext,
 } from '../src/renderer/lib/keymap.js';
 import {
@@ -133,8 +128,6 @@ function cell(over: Partial<CellWire> = {}): CellWire {
     foldedCount: 0,
     foldedBytes: 0,
     branch: -1,
-    kindClass: 'other',
-    kindShare: 0,
     isDir: false,
     name: 'root',
     ...over,
@@ -163,42 +156,33 @@ function onResult(): Store {
   return store;
 }
 
-// --- The colour modes -------------------------------------------------------
+// --- The colour modes, REMOVED 2026-08-23 -----------------------------------
+//
+// `the colour-mode buttons` describe stood here and is removed with the mode
+// (user decision; ruling K4). It covered `COLOUR_MODES`, `MODE_LABELS`,
+// `activeMode`, `modePressed` and the store's first-paint default.
+//
+// ⚠️ ONE OF ITS ASSERTIONS IS AN ABSENCE AND IT SURVIVES ELSEWHERE. It read
+// "never names an age mode anywhere in the toolbar" — `docs/briefs/
+// treemap-context.md` decision 2 defers Age because the frozen `.dsks` record
+// carries no mtime, so a control for it could only ever colour the map wrong.
+// The toolbar has no colour control at all now, which makes that vacuous here;
+// the live version of the refusal is `Prefs` having no colour field for one to
+// be written into, which `renderer-copy.test.ts`'s PREFS_FIELDS pins.
 
-describe('the colour-mode buttons', () => {
-  it('offers Size and Kind, and nothing else', () => {
-    // ⚠️ THE ABSENCE IS THE ASSERTION. `docs/briefs/treemap-context.md`
-    // decision 2 defers the Age mode because the frozen record carries no
-    // mtime, so a third button here would be a control that could only ever
-    // colour the map wrong.
-    expect([...COLOUR_MODES]).toEqual(['size', 'kind']);
-    expect(Object.keys(MODE_LABELS).sort()).toEqual(['kind', 'size']);
-  });
-
-  it('never names an age mode anywhere in the toolbar', () => {
+describe('the toolbar names no colour mode at all', () => {
+  it('has no Size, Kind or Age anywhere in the view', () => {
+    // ⚠️ NOT A FORMALITY. The Age refusal above was the one thing this file
+    // asserted about the modes that was about the PRODUCT rather than about the
+    // control, and it would be lost silently if the describe simply went. This
+    // is the same claim widened: the toolbar decides no colour at all.
     const source = stripComments(
       readFileSync(path.join(rendererDir, 'views', 'toolbar.ts'), 'utf8'),
     );
     expect(source).not.toContain("'age'");
-  });
-
-  it('pressed follows prefs, and exactly one is pressed at a time', () => {
-    expect(modePressed({ colourMode: 'kind' }, 'kind')).toBe(true);
-    expect(modePressed({ colourMode: 'kind' }, 'size')).toBe(false);
-    expect(modePressed({ colourMode: 'size' }, 'size')).toBe(true);
-  });
-
-  it('falls back to Size when prefs has no colour mode at all', () => {
-    // Not defensive: `Prefs.colourMode` is optional on the wire (ruling 7, no
-    // migration), so a prefs file written before the treemap goes through this
-    // line on its first paint after an upgrade.
-    expect(activeMode({})).toBe('size');
-    expect(modePressed({}, 'size')).toBe(true);
-    expect(modePressed({}, 'kind')).toBe(false);
-  });
-
-  it('agrees with the store"s own first-paint default', () => {
-    expect(activeMode(new Store().get().prefs)).toBe('size');
+    expect(source).not.toContain("'kind'");
+    expect(source).not.toContain('colourMode');
+    expect(source).not.toContain('setColourMode');
   });
 });
 
@@ -567,17 +551,17 @@ describe('the Detail stepper cannot eat the keys the app claims', () => {
     expect(isFormField({ tagName: 'INPUT' })).toBe(true);
   });
 
-  it('leaves both digits reaching the map, which is what the old bug stole', () => {
-    // PREMISE 2. With a stepper button focused, these resolve through the
-    // ordinary document handler. The old control turned the second one into a
-    // silent, persisted relayout.
-    expect(mapKey({ key: '1' }, CHART)).toBe('colour-size');
-    expect(mapKey({ key: '2' }, CHART)).toBe('colour-kind');
-    // ⚠️ AND `3`–`6` STAY UNCLAIMED. The `<select>` needed them for type-ahead;
-    // the stepper needs nothing, so they are free — but a map that started
-    // claiming them would be claiming keys with no announced meaning.
-    for (const key of ['3', '4', '5', '6']) {
-      expect(mapKey({ key }, CHART)).toBeNull();
+  it('claims no digit at all, so there is nothing left for a control to eat', () => {
+    // PREMISE 2, AND IT INVERTED ON 2026-08-23. It read: `1` and `2` resolve
+    // through the ordinary document handler with a stepper button focused, and
+    // the old `<select>` turned the second into a silent, persisted relayout.
+    // The Kind colour mode is removed, so both digits are UNCLAIMED — which
+    // closes the whole class from the other end rather than defending against it.
+    // ⚠️ THE ROW IS KEPT RATHER THAN DELETED because the premise it guards is
+    // still live: the stepper's buttons are what make `mapKey` willing to answer
+    // at all, and the day this map claims a digit again the geometry has to hold.
+    for (const key of ['1', '2', '3', '4', '5', '6']) {
+      expect(mapKey({ key }, CHART), `${key} must reach nobody`).toBeNull();
     }
   });
 
@@ -587,6 +571,11 @@ describe('the Detail stepper cannot eat the keys the app claims', () => {
     const source = stripComments(
       readFileSync(path.join(rendererDir, 'views', 'toolbar.ts'), 'utf8'),
     );
+    // ⚠️ `mapKeyInNativeControl` IS ITSELF DELETED NOW (2026-08-23): its table
+    // was the two colour-mode digits and they are retired with the mode, so it
+    // answered `null` for everything and had no caller but its own tests. This
+    // row therefore passes for a second reason, which is worth saying out loud —
+    // an absence with two causes is an absence one of them can stop providing.
     expect(source).not.toContain('mapKeyInNativeControl');
     expect(source).not.toContain("from '../lib/keymap.js'");
     // ⚠️ EXACTLY ONE `keydown` SURVIVES ON THIS BAR AND IT IS THE FILTER'S
@@ -649,17 +638,23 @@ describe('the volume name', () => {
   });
 
   it('is built by the view rather than placed in the markup', () => {
-    // ⚠️ THE SAME ARGUMENT `#colour-mode` MAKES. It is a READ-OUT of
-    // `state.crumbs[0]`, so markup holding it would be markup holding an empty
-    // volume name at boot and a stale one for the whole of the first paint
-    // after every scan — a second place the answer to "which disk is this" is
-    // decided. `renderer-element-contract.test.ts` asserts the other half: no
-    // such element in `index.html`.
+    // ⚠️ IT IS A READ-OUT of `state.crumbs[0]`, so markup holding it would be
+    // markup holding an empty volume name at boot and a stale one for the whole
+    // of the first paint after every scan — a second place the answer to "which
+    // disk is this" is decided. `renderer-element-contract.test.ts` asserts the
+    // other half: no such element in `index.html`. (`#colour-mode` was built by
+    // the view for the same reason, until it was removed with the Kind colour
+    // mode on 2026-08-23.)
     const source = readFileSync(path.join(rendererDir, 'views', 'toolbar.ts'), 'utf8');
     expect(source).toContain("volume.className = 'toolbar__volume'");
-    // Before the modes group, because source order in this bar IS reading order
-    // AND visual order — index.html forbids a CSS `order` that would split them.
-    expect(source).toContain('bar.insertBefore(volume, modes)');
+    // ⚠️ FIRST IN THE BAR, AND THE SPELLING IS THE ASSERTION. It was
+    // `bar.insertBefore(volume, modes)`, which put the name first only because
+    // `#colour-mode` happened to lead the markup; that element is gone and the
+    // anchor went with it. `prepend` states the invariant the code always wanted,
+    // because source order in this bar IS reading order AND visual order —
+    // index.html forbids a CSS `order` that would split them.
+    expect(source).toContain('bar.prepend(volume)');
+    expect(source).not.toContain('bar.insertBefore(');
     // Through `setText`, which is a no-op when nothing changed. `render` runs on
     // every store notification; the volume changes when a scan lands.
     expect(source).toContain('setText(volume, volumeName(state.crumbs))');
@@ -1757,8 +1752,10 @@ describe('the chrome decides no colour of its own', () => {
 // --- The voice --------------------------------------------------------------
 
 describe('the copy the chrome composes', () => {
+  // ⚠️ `MODE_LABELS`'s two words were the first rows of this sweep and they are
+  // gone with the Kind colour mode (2026-08-23). The sweep is the same rule over
+  // a shorter list.
   const strings = [
-    ...Object.values(MODE_LABELS),
     ...depthValues().map(depthLabel),
     statusText({ kind: 'in-view', bytes: 1_000 }, formatBytes),
     statusText({ kind: 'selection', count: 2, bytes: 2_000 }, formatBytes),
@@ -1869,10 +1866,10 @@ describe('a non-default preference announces itself at boot', () => {
 
   it('covers every field of DEFAULT_PREFS, not just the one that bit us', () => {
     // ⚠️ GOTCHA 17'S SIXTH SHAPE, PRE-EMPTED: a guard scoped to `depth` would be
-    // a claim that the other three fields are covered by something else, and
-    // nothing covers them. `colourMode` in particular persists and re-colours
-    // the whole map.
-    bootWith({ expandSmaller: true, depth: 5, minTilePx: 6, colourMode: 'kind' });
+    // a claim that the other fields are covered by something else, and nothing
+    // covers them. (There were four; `colourMode` was the fourth and is removed
+    // with the Kind mode on 2026-08-23.)
+    bootWith({ expandSmaller: true, depth: 5, minTilePx: 6 });
     const said = lines.filter((l) => l.includes('[prefs]'));
     expect(said).toHaveLength(1);
     // ⚠️ THE DEPTH CLAUSE IS DERIVED AND THE OTHER THREE ARE NOT, deliberately:
@@ -1882,7 +1879,6 @@ describe('a non-default preference announces itself at boot', () => {
       'expandSmaller=true (default false)',
       `depth=5 (default ${DEFAULT_PREFS.depth})`,
       'minTilePx=6 (default 3)',
-      'colourMode=kind (default size)',
     ]) {
       expect(said[0]).toContain(clause);
     }
@@ -1890,10 +1886,10 @@ describe('a non-default preference announces itself at boot', () => {
 
   it('prints preferences and nothing that could describe a disk', () => {
     // `AGENTS.md`: a log may carry a path only where a path explains a failure.
-    // Every field here is a number, a boolean or one of two mode names, so the
-    // guard cannot leak one — but a field added later could, and this is where
-    // that would be caught.
-    bootWith({ depth: 6, colourMode: 'kind' });
+    // Every field here is a number or a boolean, so the guard cannot leak one —
+    // but a field added later could, and this is where that would be caught.
+    // (One was a mode NAME until 2026-08-23, which was already path-free.)
+    bootWith({ depth: 6 });
     const said = lines.filter((l) => l.includes('[prefs]')).join('\n');
     expect(said).not.toMatch(/\//);
     expect(said).not.toMatch(/\p{Extended_Pictographic}/u);

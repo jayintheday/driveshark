@@ -42,7 +42,6 @@ import {
   escapeMeans,
   isFormField,
   mapKey,
-  mapKeyInNativeControl,
   type KeyAction,
   type KeyContext,
 } from '../src/renderer/lib/keymap.js';
@@ -82,8 +81,6 @@ describe('the keyboard map — the documented table', () => {
     // trash" chord and the tree has answered to it since Phase 2.
     ['⌘⌫ stages too, the platform chord', { key: 'Backspace', metaKey: true }, 'collect'],
     ['⌥⌫ takes it back out of the bin', { key: 'Backspace', altKey: true }, 'uncollect'],
-    ['1 colours by size', { key: '1' }, 'colour-size'],
-    ['2 colours by kind', { key: '2' }, 'colour-kind'],
     ['⌘F goes to the filter field', { key: 'f', metaKey: true }, 'focus-filter'],
     ['⌘R rescans', { key: 'r', metaKey: true }, 'rescan'],
     ['⌘O scans a folder', { key: 'o', metaKey: true }, 'scan-folder'],
@@ -165,8 +162,6 @@ describe('the keyboard map — the documented table', () => {
       'enclosing-folder',
       'collect',
       'uncollect',
-      'colour-size',
-      'colour-kind',
       'focus-filter',
       'context-menu',
       'rescan',
@@ -388,7 +383,6 @@ describe('the keyboard map — the form-field rule', () => {
     // is correct by saying nothing — the same absent-means-false contract the
     // three modal flags landed under.
     expect(mapKey({ key: 'Backspace' }, RESULT)).toBe('collect');
-    expect(mapKey({ key: '1' }, RESULT)).toBe('colour-size');
     expect(mapKey({ key: 'Backspace' }, { ...RESULT, inFormField: false })).toBe('collect');
   });
 
@@ -508,26 +502,46 @@ describe('the keyboard map — the bin keys', () => {
   });
 });
 
-describe('the keyboard map — the colour modes', () => {
-  it('takes the digits bare, in the order the toolbar shows them', () => {
-    expect(mapKey({ key: '1' }, RESULT)).toBe('colour-size');
-    expect(mapKey({ key: '2' }, RESULT)).toBe('colour-kind');
-    expect(mapKey({ key: '1' }, CHART)).toBe('colour-size');
-    expect(mapKey({ key: '2' }, CHART)).toBe('colour-kind');
-  });
+describe('the keyboard map — the digits are retired, and stay unclaimed', () => {
+  // ⚠️⚠️ THIS DESCRIBE WAS `the colour modes` AND IT ASSERTED THE OPPOSITE. It
+  // pinned `1` -> `colour-size` and `2` -> `colour-kind` on the result screen and
+  // over the chart, `3`-`9` unclaimed, and neither digit reaching anything on the
+  // picker. The Kind colour mode is removed by user decision 2026-08-23, so both
+  // digits are unclaimed too.
+  //
+  // ⚠️ ITS SPIRIT IS WHAT IS REWRITTEN HERE, NOT ITS LETTER. The row it carried
+  // was called `claims no other digit, because there is no third mode`, and its
+  // argument was that **a key bound to a mode that does not exist is how the mode
+  // gets re-added by whoever finds the key** — written about `3` and the deferred
+  // Age mode. That argument now covers `1` and `2` as well, and it is the reason
+  // they are left free rather than reassigned to something else in passing.
 
-  it('claims no other digit, because there is no third mode', () => {
-    // ⚠️ `3` IS LEFT FREE ON PURPOSE. The spec's Age mode is deferred — the
-    // frozen `.dsks` record carries no mtime — and a key bound to a mode that
-    // does not exist is how the mode gets re-added by whoever finds the key.
-    for (const key of ['0', '3', '4', '5', '9']) {
-      expect(mapKey({ key }, RESULT), `${key} should be unmapped`).toBeNull();
+  it('gives 1 and 2 back to nobody, on every screen', () => {
+    for (const key of ['1', '2']) {
+      expect(mapKey({ key }, RESULT), `${key} on the result screen`).toBeNull();
+      expect(mapKey({ key }, CHART), `${key} over the chart`).toBeNull();
+      expect(mapKey({ key }, PICKER), `${key} on the picker`).toBeNull();
     }
   });
 
-  it('has no map to colour on the picker', () => {
-    expect(mapKey({ key: '1' }, PICKER)).toBeNull();
-    expect(mapKey({ key: '2' }, PICKER)).toBeNull();
+  it('claims no digit at all, which is the whole range and not a sample', () => {
+    for (const key of ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) {
+      expect(mapKey({ key }, RESULT), `${key} should be unmapped`).toBeNull();
+      expect(mapKey({ key }, CHART), `${key} should be unmapped`).toBeNull();
+    }
+  });
+
+  it('names no colour action anywhere in the key map', () => {
+    // ⚠️ THE SOURCE HALF, because a `KeyAction` union member that survived with
+    // no chord reaching it would be an action `main.ts` could still dispatch.
+    const source = readFileSync(
+      path.join(here, '..', 'src', 'renderer', 'lib', 'keymap.ts'),
+      'utf8',
+    );
+    expect(source.match(/return 'colour-size';/g) ?? []).toHaveLength(0);
+    expect(source.match(/return 'colour-kind';/g) ?? []).toHaveLength(0);
+    expect(source).not.toContain("| 'colour-size'");
+    expect(source).not.toContain("| 'colour-kind'");
   });
 });
 
@@ -567,77 +581,40 @@ describe('the keyboard map — the keys a native control has to hand back', () =
     String.fromCharCode(0x20 + i),
   );
 
-  it('claims exactly three bare printable keys, and the sweep is what says so', () => {
-    // ⚠️ THE ENUMERATION IS THE POINT. A test that asked about `1`, `2` and
-    // space would be a test that already knew the answer; this one would go
-    // red the day a fourth bare printable key joined the map without anybody
-    // asking what the toolbar's controls do with it.
+  it('claims exactly ONE bare printable key, and the sweep is what says so', () => {
+    // ⚠️ THE ENUMERATION IS THE POINT. A test that asked about space would be a
+    // test that already knew the answer; this one goes red the day a second bare
+    // printable key joins the map without anybody asking what the toolbar's
+    // controls do with it.
+    // ⚠️ IT WAS THREE UNTIL 2026-08-23 — space, `1` and `2` — and the two digits
+    // are retired with the Kind colour mode. The SHRINKAGE is the assertion here
+    // as much as the survivor is: a sweep whose expected set gets smaller and is
+    // not re-pinned is a sweep that has stopped being able to fire.
     const claimed = PRINTABLE.filter((key) => mapKey({ key }, CHART) !== null);
-    expect(claimed).toEqual([' ', '1', '2']);
+    expect(claimed).toEqual([' ']);
   });
 
-  it('hands back the two digits and deliberately not space', () => {
-    expect(mapKeyInNativeControl({ key: '1' })).toBe('colour-size');
-    expect(mapKeyInNativeControl({ key: '2' })).toBe('colour-kind');
-    // ⚠️ THE NEGATIVE HALF, AND IT IS A DECISION RATHER THAN AN OMISSION.
-    // Space on a focused `<select>` opens the popup — the platform's universal
-    // "activate this control" — and its native outcome is VISIBLE and undone
-    // by one Escape, where the digits' was a silent, persisted relayout.
-    expect(mapKeyInNativeControl({ key: ' ' })).toBeNull();
-  });
-
-  it('never claims a key the map itself does not, and never a different meaning', () => {
-    for (const key of PRINTABLE) {
-      const inControl = mapKeyInNativeControl({ key });
-      if (inControl === null) continue;
-      // Same key, same meaning, everywhere in the app. A control that handed
-      // back `2` as something other than Kind would be a second key map.
-      expect(mapKey({ key }, CHART), `${key} in a native control`).toBe(inControl);
-    }
-  });
-
-  it('refuses every modified digit, because nothing upstream filtered them', () => {
-    // ⚠️ IT IS CALLED STRAIGHT FROM A KEYDOWN HANDLER, so `mapKey`'s own top-of-
-    // function modifier guards have not run. ⌘2 is a platform tab chord, ⇧2 is
-    // a character on every layout, ⌥2 likewise, ⌃2 is a control code.
-    const modified: ReadonlyArray<readonly [string, Parameters<typeof mapKeyInNativeControl>[0]]> =
-      [
-        ['⌘1', { key: '1', metaKey: true }],
-        ['⌘2', { key: '2', metaKey: true }],
-        ['⌃1', { key: '1', ctrlKey: true }],
-        ['⌃2', { key: '2', ctrlKey: true }],
-        ['⌥1', { key: '1', altKey: true }],
-        ['⌥2', { key: '2', altKey: true }],
-        ['⇧1', { key: '1', shiftKey: true }],
-        ['⇧2', { key: '2', shiftKey: true }],
-      ];
-    for (const [name, chord] of modified) {
-      expect(mapKeyInNativeControl(chord), name).toBeNull();
-    }
-  });
-
-  it('leaves every other printable key to the control, including the other digits', () => {
-    // The depth control's own options are `2 levels` … `6 levels`, and `3`–`6`
-    // keep their type-ahead. That asymmetry is the whole trade: the rule is
-    // "the map's keys keep the map's meaning outside a TEXT field", not
-    // "digits belong to the depth control" — and `3`–`6` are not the map's.
-    for (const key of ['0', '3', '4', '5', '6', '7', '8', '9', 'a', 'z', '.']) {
-      expect(mapKeyInNativeControl({ key }), `${key} belongs to the control`).toBeNull();
-    }
-  });
-
-  it('is the one place the digits are written down', () => {
-    // ⚠️ `mapKey` DELEGATES ITS `1`/`2` CASES HERE. Two copies of a two-entry
-    // table is how the toolbar and the key map would come to disagree about
-    // which digit means Kind — the failure this whole block is about, one
-    // level up. If the delegation is ever unpicked, this row is the tripwire.
-    const source = readFileSync(
-      path.join(here, '..', 'src', 'renderer', 'lib', 'keymap.ts'),
-      'utf8',
-    );
-    expect(source.match(/return 'colour-size';/g) ?? []).toHaveLength(1);
-    expect(source.match(/return 'colour-kind';/g) ?? []).toHaveLength(1);
-  });
+  // ⚠️⚠️ FIVE ROWS STOOD HERE AND THEY WERE `mapKeyInNativeControl`'S WHOLE
+  // CONTRACT: it handed back the two digits and deliberately NOT space; it never
+  // claimed a key the map itself did not, nor gave one a different meaning; it
+  // refused every modified digit because it is called straight from a keydown
+  // handler with nothing upstream filtered; it left `3`-`6` to the control's own
+  // type-ahead; and one row read the source to prove the pair was written down
+  // exactly once.
+  //
+  // THE FUNCTION IS DELETED (2026-08-23). Its table was those two digits, they
+  // are retired with the Kind colour mode, and `mapKey`'s delegating arms went
+  // with them — so it answered `null` for every input and its only callers were
+  // these rows. `views/toolbar.ts` already carries the note that a helper kept
+  // alive by its own tests is dead code, from the last time this repo caught it.
+  //
+  // ⚠️ WHAT THE SWEEP ABOVE STILL PROVES IS THE PART THAT MATTERED: the map now
+  // claims ONE bare printable key outside a form field, and the enumeration is
+  // what says so rather than a sentence. The line was drawn at "silent and
+  // stateful" — space was excluded because its native outcome on a `<select>` is
+  // VISIBLE and one Escape puts it back, where the digits' was a silent,
+  // persisted relayout. That reasoning is kept at `isFormField` in `keymap.ts`,
+  // which is the live half of the mechanism and the thing nobody may narrow.
 });
 
 describe('the keyboard map — Escape is ordered', () => {

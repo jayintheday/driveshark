@@ -88,35 +88,40 @@
  * │                                                                          │
  * │  ③ THE ROW DOT BECAME A KIND-MODE ELEMENT. In Size mode every row under   │
  * │  one parent shares that parent's branch hue, so a column of identical     │
- * │  violet discs was a colour where a datum should be.                      │
+ * │  violet discs was a colour where a datum should be. ⚠️ SUPERSEDED TWICE:  │
+ * │  ruling 20 deleted the disc; the Kind-removal pass deleted the mode. Kept │
+ * │  as history — the box below is what became of it.                         │
  * └───────────────────────────────────────────────────────────────────────────┘
  *
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ AND THE STYLE-REFERENCE PASS FINISHED ③ BY DELETING THE DOT — "no    │
- * │  coloured bullet dots; the bar is the visual" (ruling 20). THE HALF THAT   │
- * │  MATTERS IS THE OTHER ONE.                                                │
- * │                                                                          │
- * │  The dot was `aria-hidden`, so at first reading a listener lost nothing.  │
- * │  That reading is wrong: the CLASS WORD WAS NOT SPOKEN ANYWHERE, and       │
- * │  `writeRow` had no `kindClass` argument at all — the class reached a      │
- * │  token name, a `cache`→`regenerates` boolean and a fill, and NOTHING      │
- * │  ELSE. So the decoration was the only carrier the fact had, and deleting  │
- * │  it alone would have taken a fact off the accessibility surface — which   │
- * │  this rail IS (ruling 9: the canvas is one `role="img"` sentence and no   │
- * │  tile publishes anything).                                               │
- * │                                                                          │
- * │  So the word joins the row's spoken sentence in the same commit, in the   │
- * │  type-word slot the `folder` claim already uses. See `rowTypeWord` for    │
- * │  the composition and `speaksKind` for the mode rule — which is `③`'s own  │
- * │  argument, surviving the element it was written about: the mode still     │
- * │  decides whether the class is a datum, it just decides it about a WORD    │
- * │  now instead of about a disc.                                            │
- * │                                                                          │
- * │  ⚠️ THE BAR IS WHY THE SIGHTED HALF LOSES NOTHING. It already paints in   │
- * │  the row's Kind fill in Kind mode and its branch fill in Size mode, so    │
- * │  the colour key survives the disc — and unlike the disc it also carries   │
- * │  a length, which is the channel the dot never had and the reason it       │
- * │  could be deleted while the bar could not.                               │
+ * │  ⚠️⚠️ THE STYLE-REFERENCE PASS FINISHED ③ BY DELETING THE DOT — "no       │
+ * │  coloured bullet dots; the bar is the visual" (ruling 20) — AND THE       │
+ * │  KIND-REMOVAL PASS THEN DELETED THE FACT THE DOT HAD BEEN CARRYING.       │
+ * │                                                                           │
+ * │  The history matters because its wreckage is what a reader finds here.    │
+ * │  The disc was `aria-hidden`, so at first reading a listener lost nothing  │
+ * │  by its deletion. That reading was wrong: the CLASS WORD WAS SPOKEN       │
+ * │  NOWHERE and `writeRow` had no `kindClass` argument at all, so the        │
+ * │  decoration was the only carrier the fact had — and deleting it alone     │
+ * │  would have taken a fact off the accessibility surface, which this rail   │
+ * │  IS (ruling 9: the canvas is one `role="img"` sentence and no tile        │
+ * │  publishes anything). So ruling 20 moved the word into the row's spoken   │
+ * │  sentence in the same commit, in the type-word slot `folder` already had. │
+ * │                                                                           │
+ * │  ⚠️ THE KIND COLOUR MODE IS NOW GONE (user decision, 2026-08-23; brief    │
+ * │  ruling K3), SO THE FACT HAS NO SOURCE AND NO JOB. `CellWire.kindClass`   │
+ * │  and `kindShare` are off the wire, `speaksKind` and `KIND_WORDS` are      │
+ * │  deleted, and `rowTypeWord` is the folder-word-or-silence slot it was     │
+ * │  before ruling 20. Nothing leaves the accessibility surface by that: the  │
+ * │  class was spoken only because the MAP was painting it, and the map is    │
+ * │  not. Restoration is one revert of one commit — see                       │
+ * │  `docs/briefs/kind-removal-context.md`.                                   │
+ * │                                                                           │
+ * │  ⚠️ WHAT DOES NOT MOVE IS THE BAR. It keeps its Size-mode behaviour       │
+ * │  exactly — the row's branch fill at `--tm-bar-alpha` — and it carries a   │
+ * │  LENGTH as well as a hue, which is the channel the dot never had and the  │
+ * │  reason the disc could be deleted while the bar could not. The rail does  │
+ * │  NOT revert to any pre-Kind shape its older comments describe.            │
  * └───────────────────────────────────────────────────────────────────────────┘
  *
  * ┌───────────────────────────────────────────────────────────────────────────┐
@@ -179,12 +184,13 @@ import {
   foldTitle,
 } from '../lib/scan-copy.js';
 import { mapKey, type KeyContext } from '../lib/keymap.js';
-// ⚠️ THE MAP'S KIND FLOOR, IMPORTED RATHER THAN MATCHED. It is one constant
-// because it is one rule (`docs/tasks.md` item 11, closed) — see
-// `MIN_ROW_FILL_ALPHA` for what is shared and what deliberately is not. A view
-// importing from a view is otherwise unusual here; the alternative is two
-// spellings of a number whose whole job is that the rail and the tile agree.
-import { kindAlpha } from './treemap.js';
+// ⚠️ THE ONE VIEW-TO-VIEW IMPORT THIS FILE EVER HAD IS GONE, AND IT EXISTED FOR
+// KIND ALONE. `views/treemap.ts`'s `kindAlpha` was imported here rather than
+// respelled, closing `docs/tasks.md` item 11 — the rail and the tile drawing one
+// datum by two formulas. The Kind-removal pass deletes the formula, the item's
+// subject and the edge together; a row's fill is `branchColor` and reads only
+// `tokens.css`. Recorded because "a view importing a view" is otherwise unusual
+// here, and the next person should know it was tried, why, and that it left.
 import { el, setClass, setText } from './dom.js';
 import type { AppActions, HoverFrame, View } from './contracts.js';
 
@@ -430,187 +436,55 @@ export function branchToken(branch: number, isLeaf: boolean): string {
   return isLeaf ? `--tm-branch-${branch}-leaf` : `--tm-branch-${branch}`;
 }
 
-/** What a row says about its class, in the two positions the slot can be in. */
-interface KindWords {
-  /** The row is not known to be a folder: `media`. */
-  readonly alone: string;
-  /** It is: `media folder`. */
-  readonly withFolder: string;
-}
-
 /**
- * The six Kind-mode classes, as the wire spells them, and as a listener hears
- * them.
+ * The type-word slot for one row: `folder`, or silence.
+ *
+ * `rowTypeWord(true)`  → `folder`
+ * `rowTypeWord(false)` → ``
  *
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ ONE TABLE, BECAUSE "A CLASS THE STYLESHEET DECLARES" AND "A CLASS THE │
- * │  RAIL CAN SAY" MUST BE THE SAME SET.                                      │
- * │                                                                          │
- * │  `kindToken` reads these keys, and so does `rowTypeWord`. Two tables      │
- * │  would let a class be painted and not spoken, or spoken and not painted,  │
- * │  and each of those is a silent divergence between the picture and the     │
- * │  panel that is supposed to be its whole accessible form.                  │
- * │                                                                          │
- * │  ⚠️ BOTH SPELLINGS ARE WRITTEN OUT RATHER THAN COMPOSED, for the reason    │
- * │  everything else on this path is: `writeRow` runs twenty-seven times per  │
- * │  hovered tile, and a template literal per row is the small, frequent,     │
- * │  plausible-looking allocation P0.5's flat-heap criterion is about. The    │
- * │  cost is that `folder` is spelled twice per row — `renderer-inspector.    │
- * │  test.ts` compares every `withFolder` against `PANEL.folder.spoken` as    │
- * │  the price of that, which is the same instrument the separator's copy     │
- * │  was held to before `lib/scan-copy.ts` exported it.                       │
- * └───────────────────────────────────────────────────────────────────────────┘
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ `other` IS SILENT, AND THAT IS A DECLINE WITH A COST RATHER THAN AN  │
- * │  OVERSIGHT.                                                               │
- * │                                                                          │
- * │  It is the classifier's FALLBACK — `engine/src/layout/kind.ts` calls it   │
- * │  "a real answer, not a null" and gives it real bytes — so the tile is     │
- * │  painted `--tm-kind-other` and a row could say something. Three reasons   │
- * │  it does not:                                                            │
- * │                                                                          │
- * │  ① `other folder` IS AMBIGUOUS IN SPEECH, and speech is the only place    │
- * │  this string lives. A listener sweeping a list hears "the other folder".  │
- * │  ② THE OBVIOUS REPLACEMENT WORD IS TAKEN. `unclassified` is the engine's  │
- * │  name for a DIFFERENT quantity — the bucket of bytes nobody may           │
- * │  attribute, which dilutes every share and is never a `KindClass` — so     │
- * │  saying it here would collide two facts under one word.                  │
- * │  ③ THE COLOUR AGREES. `--tm-kind-other` is the one Kind fill with no hue: │
- * │  a grey in a palette where every real class has a colour. Ruling 15       │
- * │  lightened it so the tile is VISIBLE, not so it makes a claim. No hue,    │
- * │  no word.                                                                 │
- * │                                                                          │
- * │  ⚠️ THE COST, NOT HIDDEN: a listener cannot tell "90% files I do not      │
- * │  recognise" from "no class reached 1%". A sighted user can — grey versus  │
- * │  the branch hue. That is the one place the word and the fill disagree,    │
- * │  and it is the exemption `rowTypeWord`'s test names.                      │
- * └───────────────────────────────────────────────────────────────────────────┘
- */
-const KIND_WORDS: ReadonlyMap<string, KindWords> = new Map<string, KindWords>([
-  ['media', { alone: 'media', withFolder: 'media folder' }],
-  ['archive', { alone: 'archive', withFolder: 'archive folder' }],
-  ['code', { alone: 'code', withFolder: 'code folder' }],
-  ['cache', { alone: 'cache', withFolder: 'cache folder' }],
-  ['document', { alone: 'document', withFolder: 'document folder' }],
-  ['other', { alone: '', withFolder: '' }],
-]);
-
-/**
- * The Kind-mode token for a class: `--tm-kind-cache`.
- *
- * ⚠️ EMPTY FOR A CLASS NOBODY DECLARED, WHICH IS THE FORWARD-COMPATIBILITY RULE
- * `CellWire.kind` states for tiles, one field over. A member added to the wire's
- * union and not to the stylesheet must fall back to the branch colour rather
- * than resolve to nothing and paint the row's bar with the page background.
- */
-export function kindToken(kindClass: string): string {
-  return KIND_WORDS.has(kindClass) ? `--tm-kind-${kindClass}` : '';
-}
-
-/**
- * The type-word slot for one row: the class, `folder`, both, or silence.
- *
- * `rowTypeWord(true, 'media', 96, true)`  → `media folder`
- * `rowTypeWord(true, 'media', 96, false)` → `media`
- * `rowTypeWord(false, 'media', 96, true)` → `folder`
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ IT IS THE SLOT `folder` ALREADY OCCUPIES, NOT A CLAUSE APPENDED AFTER │
- * │  IT, AND THAT IS WHY THE ROW'S SHAPE IS UNCHANGED.                        │
- * │                                                                          │
+ * │  ⚠️ IT IS A SLOT RATHER THAN A CLAUSE APPENDED AFTER ONE, AND THAT IS WHY │
+ * │  THE ROW'S SHAPE SURVIVED BOTH OF ITS REVISIONS.                          │
+ * │                                                                           │
  * │  `docs/accessibility.md` fixes a row as name, what-it-is, size, share —   │
- * │  `Users, folder, 128.5 gigabytes, 41 percent of Macintosh HD`. The class  │
- * │  is an answer to "what is it", so it goes where that answer goes, and a   │
- * │  listener sweeping the list still finds the size and the share exactly    │
- * │  where they were. A fifth clause on the end would have moved them.        │
+ * │  `Users, folder, 128.5 gigabytes, 41 percent of Macintosh HD`. Whatever   │
+ * │  answers "what is it" goes where that answer goes, so a listener sweeping │
+ * │  the list finds the size and the share exactly where they were before.    │
  * └───────────────────────────────────────────────────────────────────────────┘
  *
- * ⚠️ THE EVIDENCE RULE IS THE FILL'S, ASKED IN THE SAME TWO PARTS. `rowFill`
- * paints a class colour only for a class the palette declares and only at
- * `kindShare >= 1`, because a fill drawn in media at 0.4% is a claim about a
- * tile that is mostly something else — and a WORD said on weaker evidence than
- * the colour would be a rail asserting what the map declines to. `other` is the
- * one deliberate divergence and its box is at `KIND_WORDS`.
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️⚠️ IT CARRIED A KIND-CLASS WORD FROM RULING 20 UNTIL THE KIND-REMOVAL  │
+ * │  PASS, AND WHAT IS LEFT IS EXACTLY WHAT IT WAS BEFORE RULING 20 — NOT A   │
+ * │  NEW, QUIETER RULE SOMEBODY CHOSE.                                        │
+ * │                                                                           │
+ * │  The four-argument spelling was `rowTypeWord(saysKind, kindClass,         │
+ * │  kindShare, isFolder)`: in Kind mode a row said `media folder` or         │
+ * │  `media`, gated at `kindShare >= 1` so the word could not claim more than │
+ * │  the fill did, with `other` deliberately silent. Every input to that has  │
+ * │  gone — `speaksKind` had one mode left to answer about,                   │
+ * │  `CellWire.kindClass` and `kindShare` are off the wire, and `KIND_WORDS`  │
+ * │  was the single table both the word and the `--tm-kind-*` token were read │
+ * │  from, so that a class could not be painted without being sayable.        │
+ * │                                                                           │
+ * │  ⚠️ NOTHING LEAVES THE ACCESSIBILITY SURFACE WITH IT, WHICH IS THE ONLY   │
+ * │  REASON THE DELETION IS ALLOWED. Ruling 20 could delete the disc only     │
+ * │  because the fact moved into this slot in the same commit; the fact is    │
+ * │  now unpainted and unpaintable, so there is no picture left for the rail  │
+ * │  to be the accessible form of (ruling 9). Restoration is one revert of    │
+ * │  one commit — `docs/briefs/kind-removal-context.md`.                      │
+ * └───────────────────────────────────────────────────────────────────────────┘
  *
- * ⚠️ AND THE FALLBACK IS ALWAYS THE FOLDER WORD RATHER THAN SILENCE. Dropping
- * `folder` in Kind mode would make the SAME row say less about its shape than
- * it says in Size mode, which is a colour preference deciding what a listener
- * is told.
+ * ⚠️ THE WORD IS `PANEL.folder.spoken` AND IS NEVER SPELLED HERE. The badge strip
+ * reads the same entry, so the chip and the sentence cannot come to describe one
+ * tile with two words.
+ *
+ * ⚠️ AND SILENCE IS NEVER THE WORD `file`. A folder at the deepest drawn level
+ * has no child tiles to prove it is one, so an absent word is "not known" rather
+ * than a claim made from exactly the evidence that is missing. There is no such
+ * key in `PANEL` to spell it with.
  */
-export function rowTypeWord(
-  saysKind: boolean,
-  kindClass: string,
-  kindShare: number,
-  isFolder: boolean,
-): string {
-  const folder = isFolder ? PANEL.folder.spoken : '';
-  if (!saysKind || !(kindShare >= 1)) return folder;
-  const words = KIND_WORDS.get(kindClass);
-  if (words === undefined) return folder;
-  const word = isFolder ? words.withFolder : words.alone;
-  return word === '' ? folder : word;
-}
-
-/* ┌─────────────────────────────────────────────────────────────────────────────┐
-   │  ⚠️⚠️ THE RAIL'S OWN `kindAlpha` IS GONE, AND `docs/tasks.md` ITEM 11 CLOSES │
-   │  BY THE FIX ITS OWN COMMENT NAMED RATHER THAN BY A THIRD TEST.              │
-   │                                                                            │
-   │  The rule was spelled TWICE — once inline in `views/treemap.ts`'s           │
-   │  `cellFill`, once as a function here — and held together by                 │
-   │  `renderer-inspector.test.ts` reading the OTHER FILE AS SOURCE TEXT and     │
-   │  comparing the two expressions. That instrument was right, and the comment  │
-   │  beside it named the better fix: "an exported helper, proposed rather than  │
-   │  reached for across a pathspec." The 2026-08-18 ruling rewrote the rule     │
-   │  (share-driven ramp -> two states), which is the pass that gets to apply    │
-   │  it: `treemap.ts` exports `kindAlpha` and this file imports it.            │
-   │                                                                            │
-   │  ⚠️ THE GROUNDS ARE STILL DIFFERENT AND STILL DELIBERATE. The tile          │
-   │  composites over `--tm-kind-base`; a row composites over the panel's own    │
-   │  near-black and is attenuated again by `--tm-bar-alpha`. What is shared is  │
-   │  the ALPHA RULE — the half that encodes the datum — never the pixel.       │
-   │                                                                            │
-   │  ⚠️ AND ONE REFUSAL REMAINS THE RAIL'S ALONE. `rowFill` declines to paint a │
-   │  class at all below `kindShare >= 1`, and that is the same gate the SPOKEN  │
-   │  class word is held to (`rowTypeWord`), so the colour and the sentence      │
-   │  cannot disagree. The tile holds the identical gate through                 │
-   │  `KIND_SHARE_MIN`; what differs is only which surface states it.           │
-   └─────────────────────────────────────────────────────────────────────────────┘ */
-
-
-/**
- * `#8B6FF0` at 62% → `rgb(139 111 240 / 0.62)`.
- *
- * ⚠️ THE ALPHA IS DATA. In Kind mode a folder is drawn in its dominant class's
- * colour at exactly that class's BYTE SHARE (`CellWire.kindShare`), so a
- * directory that is a genuine mixture reads as a wash and one that is all video
- * reads as video.
- *
- * ⚠️ COMPOSITED INTO THE COLOUR RATHER THAN APPLIED AS A CSS `opacity`, AND THE
- * REASON MOVED WITH THE ELEMENT. It used to be that an `opacity` would have
- * changed the dot's box and therefore the row's layout. The disc is gone and the
- * bar's own `opacity` is now the STRENGTH RAMP (`barAlpha`), so a share applied
- * that way would multiply two independent encodings — "how much of this folder
- * is video" and "how far down the list this row is" — into one number neither of
- * them can be read back out of.
- *
- * Returns the colour unchanged when it is not a hex literal: a token that
- * resolved to something else is still a colour, and an unparsed one at full
- * strength is a better failure than an invalid declaration the browser drops.
- */
-export function withAlpha(color: string, alpha: number): string {
-  const text = color.trim();
-  const hex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(text);
-  if (hex === null) return text;
-
-  const digits = hex[1] ?? '';
-  const wide = digits.length === 6;
-  const r = Number.parseInt(wide ? digits.slice(0, 2) : `${digits[0]}${digits[0]}`, 16);
-  const g = Number.parseInt(wide ? digits.slice(2, 4) : `${digits[1]}${digits[1]}`, 16);
-  const b = Number.parseInt(wide ? digits.slice(4, 6) : `${digits[2]}${digits[2]}`, 16);
-
-  const a = !Number.isFinite(alpha) || alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
-  return `rgb(${r} ${g} ${b} / ${Math.round(a * 1000) / 1000})`;
+export function rowTypeWord(isFolder: boolean): string {
+  return isFolder ? PANEL.folder.spoken : '';
 }
 
 /**
@@ -630,9 +504,60 @@ export function badgeFolder(kind: string, hasChildren: boolean, isDirectory: boo
   return isDirectory ?? hasChildren;
 }
 
-/** `regenerates`: the confirm sheet's own rule, from the same classifier that colours the tile. */
-export function badgeRegenerates(kind: string, kindClass: string): boolean {
-  return kind === 'node' && kindClass === 'cache';
+/**
+ * The engine's `regenerates`, as this rail takes it.
+ *
+ * Declared here rather than imported from `views/confirm.ts` for the reason that
+ * file's own copy exists — a view importing a view is an edge this pass has just
+ * spent a commit deleting — and `lib/risk.ts` spells the same signature inline in
+ * `RiskDeps`. All three name one engine function.
+ */
+export type RegeneratesRule = (name: string, isDir: boolean) => boolean;
+
+/**
+ * `regenerates`: the confirm sheet's own rule, asked of this tile's own name.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️⚠️ IT READ `CellWire.kindClass === 'cache'` UNTIL THE KIND-REMOVAL PASS│
+ * │  (brief ruling K3), AND THAT FIELD WAS THE COLOUR MODE'S RATHER THAN THE  │
+ * │  SAFETY RULE'S. THE BADGE WOULD OTHERWISE HAVE DIED SILENTLY WITH IT.     │
+ * │                                                                           │
+ * │  This badge is a DELETION-SAFETY surface: it, and the `regenerates` a     │
+ * │  screen reader hears on the subject, are what warn that a hovered         │
+ * │  folder's contents come back on their own. The confirm sheet makes the    │
+ * │  identical claim from the engine's `regenerates(name, isDir)` —           │
+ * │  `lib/risk.ts` carries the argument for injecting rather than importing   │
+ * │  it — while this badge inferred it from the tile's DOMINANT KIND, with    │
+ * │  no share gate at all. Two mechanisms for one claim, and they came apart  │
+ * │  in both directions: a folder whose mere PLURALITY was cache wore the     │
+ * │  badge, and a folder named `Caches` holding one enormous video did not.   │
+ * │                                                                           │
+ * │  So the claim is re-sourced rather than lost, and "one claim from one     │
+ * │  rule table" is MORE true after this pass than before it: one table       │
+ * │  (`engine/src/layout/kind.ts`), one question, asked of two fields         │
+ * │  `CellWire` already carries.                                              │
+ * └───────────────────────────────────────────────────────────────────────────┘
+ *
+ * ⚠️ AN ABSENT RULE IS SILENCE RATHER THAN A GUESS, WHICH IS THE CORRECT
+ * DIRECTION TO FAIL: a missing badge UNDERSTATES how recoverable a deletion is,
+ * where telling somebody a folder comes back when nothing knows that is the
+ * sentence this product must never print.
+ *
+ * ⚠️ THE PARAMETER IS REQUIRED EVEN THOUGH IT MAY BE `undefined`, so a call site
+ * has to decide rather than quietly omit it. That is exactly the gap this
+ * function shipped in before: nothing anywhere went red when the badge lost the
+ * ability to answer. `renderer-inspector.test.ts` drives it with the ENGINE's own
+ * rule, on `renderer-risk.test.ts`'s precedent, so the day somebody moves a row
+ * in that table it is this badge's promise that goes red.
+ */
+export function badgeRegenerates(
+  kind: string,
+  name: string,
+  isDir: boolean,
+  rule: RegeneratesRule | undefined,
+): boolean {
+  if (kind !== 'node' || rule === undefined) return false;
+  return rule(name, isDir);
 }
 
 /** `unreadable`: the hidden-space residual, and only ever that. */
@@ -918,7 +843,8 @@ export function alphaToken(raw: string): number {
  * arithmetic to the answer, which is how the caller is told to leave the
  * stylesheet alone. Nothing here decides what a bar's strength is.
  *
- * Rounded to three places on `withAlpha`'s precedent and for `barWidth`'s
+ * Rounded to three places on `lib/rects.ts`'s `withAlpha` precedent and for
+ * `barWidth`'s
  * reason: this is written as an inline custom property on every visible row on
  * every subject change, and a value differing in its fifteenth digit is a style
  * invalidation for no visible difference.
@@ -1128,49 +1054,20 @@ export function packStats(
   return n;
 }
 
-/**
- * Does a row in this colour mode say its class?
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ KIND MODE ONLY, AND THE ARGUMENT IS THE ONE THIS PREDICATE WAS BORN   │
- * │  WITH — IT OUTLIVED THE ELEMENT IT WAS WRITTEN ABOUT.                     │
- * │                                                                          │
- * │  It used to answer "does this row carry a dot?", and the reason was that  │
- * │  a colour without a job is worse than no colour: the dot's stated job is  │
- * │  "how you jump your eye between list and map"                             │
- * │  (the teardown research), which needs the colour to VARY down the         │
- * │  list. In Size mode it cannot — every row in this panel is a child of one │
- * │  parent, branch hue is inherited from that parent, and the whole column   │
- * │  came out one violet (the design review's finding 8, verbatim: "every     │
- * │  bullet dot is the same violet, so the dots carry no information").       │
- * │                                                                          │
- * │  Ruling 20 then deleted the disc outright. What that leaves is the SAME   │
- * │  question about a different carrier: in Kind mode the class is the datum  │
- * │  and varies row to row, so it is worth a word in the row's sentence; in   │
- * │  Size mode the row's colour encodes its PARENT, which the tree's          │
- * │  structure already tells a listener, and a word for it would be one more  │
- * │  thing said on every row of every sweep for no fact gained.               │
- * │                                                                          │
- * │  ⚠️ SO A LISTENER'S SENTENCE CHANGES WITH THE COLOUR MODE, WHICH LOOKS    │
- * │  WRONG AND IS THE POINT. The mode is what the user chose the map to       │
- * │  ENCODE; ruling 9 makes this rail the accessible form of that map. A rail │
- * │  that said the class while the map was drawing branches would be          │
- * │  describing a picture nobody is looking at.                              │
- * │                                                                          │
- * │  ⚠️ AND THE TWO SYNTHETIC ROWS ARE UNAFFECTED, WHICH IS WHY THEY ARE NOT  │
- * │  MENTIONED IN THE RULE. A fold and the hidden residual have no class at   │
- * │  all (`kindShare` is `0` on both, by the wire's own rule), and their      │
- * │  sentences are `spokenFold`'s and `spokenHidden`'s rather than this       │
- * │  slot's. Nothing here can reach them.                                     │
- * └───────────────────────────────────────────────────────────────────────────┘
- *
- * Anything that is not `kind` is Size mode, including a mode string from a
- * future preference this view has not been taught — the forward-compatibility
- * rule `kindToken` states one field over.
- */
-export function speaksKind(mode: string): boolean {
-  return mode === 'kind';
-}
+/* ⚠️⚠️ `speaksKind` WAS HERE, AND THE KIND-REMOVAL PASS DELETED IT WITH THE MODE
+   IT ASKED ABOUT. Recorded rather than silently dropped, because it is the
+   second half of a deletion whose first half this file still carries.
+
+   It answered "does a row in this colour mode say its class?", and it was born
+   answering "does this row carry a dot?" — a colour without a job being worse
+   than no colour, since in Size mode every row in this panel is a child of ONE
+   parent, branch hue is inherited from that parent, and the whole column came
+   out one violet (the design review's finding 8, verbatim: "every bullet dot is
+   the same violet, so the dots carry no information"). Ruling 20 deleted the
+   disc and moved the question onto the WORD; the Kind-removal pass deleted the
+   mode, so there is no longer a question to ask. See `rowTypeWord`, and
+   `docs/briefs/kind-removal-context.md` for the one-commit restoration. */
+
 
 /**
  * The badges the bar carries, in the order it draws them.
@@ -1677,6 +1574,16 @@ export interface InspectorDeps {
    * when the palette can meaningfully differ.
    */
   readToken?: (name: string) => string;
+  /**
+   * `@driveshark/engine`'s `regenerates(name, isDir)`, wired in by main.
+   *
+   * ⚠️ OPTIONAL, AND THE ABSENT CASE IS SILENCE — see `badgeRegenerates`, and
+   * `views/confirm.ts`'s `RegeneratesRule` box for the full argument. `main.ts`
+   * is one of the five orchestrator-owned files (AGENTS.md), so a REQUIRED dep
+   * here would be a compile error in a file this agent may not edit; the wiring
+   * is one line and is proposed in this agent's report.
+   */
+  regenerates?: RegeneratesRule;
   extras?: Partial<InspectorExtras>;
 }
 
@@ -1701,7 +1608,19 @@ interface HeaderFacts {
   bytes: number;
   nodeId: number;
   kind: string;
-  kindClass: string;
+  /**
+   * Is the subject a directory? The cell's own `CellWire.isDir` — the snapshot's
+   * flag bit rather than "the map drew children under it", which is false of
+   * every tile on the deepest drawn level.
+   *
+   * ⚠️ IT IS THE `regenerates` BADGE'S SECOND ARGUMENT AND NOT `badgeFolder`'s.
+   * The folder badge prefers `tree:details`' authoritative answer when it has
+   * one and falls back to the drawn children; this field is what the ENGINE's
+   * name rule is asked with, and that rule wants the flag rather than the
+   * evidence ladder. It replaced `kindClass`, which was the colour mode's field
+   * and is off the wire since the Kind-removal pass.
+   */
+  isDir: boolean;
   /** The map index of the parent, or `-1` at the root. */
   parent: number;
   parentName: string;
@@ -1743,6 +1662,13 @@ export function createInspectorView(deps: InspectorDeps): View {
   const readToken =
     deps.readToken ??
     ((name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+
+  // ⚠️ READ ONCE AT MOUNT, NOT PER PAINT. `paintBadges` runs whenever the
+  // hovered tile changes, which during a sweep is many times a second, and a
+  // property lookup on the deps object per paint is the kind of small, frequent
+  // cost the flat-heap criterion (P0.5) is about. Held as `undefined` when main
+  // has not wired it — see `badgeRegenerates` for why that direction is safe.
+  const regeneratesRule = deps.regenerates;
 
   const panel = el(IDS.inspector);
   const nameEl = el(IDS.inspectorName);
@@ -1884,10 +1810,12 @@ export function createInspectorView(deps: InspectorDeps): View {
 
     // ⚠️ THE COLOUR-KEY DISC IS GONE FROM THIS POOL (ruling 20: "no coloured
     // bullet dots — the bar is the visual"), and what replaced it is not
-    // nothing: the fact it carried is in the row's spoken sentence now. See the
-    // box at the top of this file, `rowTypeWord`, and `speaksKind`. The
-    // `.inspector__dot` rule in `components.css` goes with it — that file is
-    // agent B's this pass and the deletion is in this agent's report.
+    // nothing: the fact it carried moved into the row's spoken sentence. ⚠️ AND
+    // THEN THE FACT ITSELF WENT — the Kind-removal pass deleted the colour mode
+    // that was the only thing painting it, so `speaksKind` and the class word
+    // are gone too. See the box at the top of this file and `rowTypeWord`. The
+    // `.inspector__dot` rule in `components.css` went with the disc — that file
+    // is another agent's, and the deletion was in that pass's report.
 
     const name = document.createElement('span');
     // Two classes: `__value` is the existing rule that flexes, truncates and
@@ -2407,14 +2335,13 @@ export function createInspectorView(deps: InspectorDeps): View {
   const statBuf: string[] = new Array<string>(STAT_CLAUSES).fill('');
 
   /**
-   * Resolved row-fill colours, by branch-and-depth and by kind class.
+   * Resolved row-fill colours, by branch and by container-or-leaf.
    *
    * ⚠️ READ ONCE PER TOKEN PER MAP, NEVER PER ROW. See `deps.readToken` — this
    * is the cache that promise rests on. Cleared when the map changes, which is
    * the moment a theme change could have landed with it.
    */
   const branchColors: (string | undefined)[] = [];
-  const kindColors = new Map<string, string>();
 
   /**
    * The two ends of the bar's strength ramp, resolved with the rest.
@@ -2432,7 +2359,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     bytes: 0,
     nodeId: -1,
     kind: 'node',
-    kindClass: 'other',
+    isDir: false,
     parent: -1,
     parentName: '',
     parentBytes: 0,
@@ -2851,7 +2778,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     head.bytes = atRoot ? rootSubjectBytes(treemap) : (cell?.sizeBytes ?? 0);
     head.nodeId = atRoot ? rootSubjectId(treemap) : (cell?.nodeId ?? -1);
     head.kind = cell?.kind ?? 'node';
-    head.kindClass = cell?.kindClass ?? 'other';
+    head.isDir = cell?.isDir ?? false;
     head.exploded = atRoot && hasExplodedRoot(treemap);
 
     // What the child rows are a share of, AND what they sum to. Identical to the
@@ -2911,7 +2838,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     // there without a line here paints somebody else's word — which is why the
     // test asserts the tuple's exact contents and not only its length.
     const on0 = isFolder;
-    const on1 = badgeRegenerates(head.kind, head.kindClass);
+    const on1 = badgeRegenerates(head.kind, head.name, head.isDir, regeneratesRule);
     const on2 = badgeUnreadable(head.kind);
 
     const folder = badges[0];
@@ -3104,8 +3031,6 @@ export function createInspectorView(deps: InspectorDeps): View {
       finishRows(0);
       return 0;
     }
-    const mode = state.prefs.colourMode ?? 'size';
-
     // ┌─────────────────────────────────────────────────────────────────────┐
     // │  ⚠️ THE MAP FIRST, ALWAYS, AND THE WIRE ONLY WHERE THE MAP DREW      │
     // │  NOTHING. THE TWO LISTS ARE NOT INTERCHANGEABLE.                     │
@@ -3130,10 +3055,10 @@ export function createInspectorView(deps: InspectorDeps): View {
     // its refusals matter and none of them is plumbing — see its box.
     const wire = state.children;
     if (useWireList(wire, head.kind, head.nodeId, target === rootCell, hasChildren(target))) {
-      return fillRowsFromWire(treemap, target, wire, mode);
+      return fillRowsFromWire(treemap, target, wire);
     }
     listedFromWire = false;
-    return fillRowsFromCells(treemap, target, mode);
+    return fillRowsFromCells(treemap, target);
   }
 
   /**
@@ -3151,13 +3076,7 @@ export function createInspectorView(deps: InspectorDeps): View {
    * another is the failure launch QA's finding 3 recorded, and `ChildListWire`
    * carries the reason `total` is not the tile's own `closedCount` either.
    */
-  function fillRowsFromWire(
-    treemap: Treemap,
-    target: number,
-    wire: ChildList,
-    mode: string,
-  ): number {
-    const saysKind = speaksKind(mode);
+  function fillRowsFromWire(treemap: Treemap, target: number, wire: ChildList): number {
     // ⚠️ THE BRANCH IS THE SUBJECT'S OWN, WHICH IS EXACT RATHER THAN A GUESS.
     // `CellWire.branch` is inherited from the depth-1 ancestor, so every
     // descendant of this tile carries the palette index this tile carries —
@@ -3169,7 +3088,7 @@ export function createInspectorView(deps: InspectorDeps): View {
     for (let i = 0; i < written; i += 1) {
       const row = wire.rows[i];
       if (row === undefined) continue;
-      writeChildRow(out, row, fillFor(row.kindClass, row.kindShare, branch, !row.isDir, mode), saysKind);
+      writeChildRow(out, row, branchColor(branch, !row.isDir));
       out += 1;
     }
 
@@ -3193,12 +3112,8 @@ export function createInspectorView(deps: InspectorDeps): View {
     return wire.total;
   }
 
-  function fillRowsFromCells(treemap: Treemap, target: number, mode: string): number {
+  function fillRowsFromCells(treemap: Treemap, target: number): number {
     const cells = treemap.cells;
-    // Asked once per paint rather than once per row: it is a fact about the
-    // MODE, and twenty-seven identical answers is twenty-six too many on a path
-    // that runs whenever the pointer crosses a tile boundary.
-    const saysKind = speaksKind(mode);
     scanChildren(cells, treemap.depthOffsets, target, childBuf, aggBuf);
 
     const total = aggBuf[AGG_TOTAL] ?? 0;
@@ -3214,9 +3129,10 @@ export function createInspectorView(deps: InspectorDeps): View {
       // ⚠️ ONE COLOUR, ONE WRITE, SINCE RULING 20. The dot and the bar behind
       // the name were the same fact ("which tile on the map is this row") and
       // resolved one token between them; the disc is gone and the bar is the
-      // whole of that fact now, in both modes.
-      const color = rowFill(cell, mode, !hasChildren(index));
-      writeRow(out, index, cell, color, saysKind);
+      // whole of that fact now — and since the Kind-removal pass there is one
+      // rule behind it rather than two.
+      const color = rowFill(cell, !hasChildren(index));
+      writeRow(out, index, cell, color);
       out += 1;
     }
 
@@ -3338,14 +3254,13 @@ export function createInspectorView(deps: InspectorDeps): View {
    * same-typed arguments in a row, on the one path where a swap is invisible:
    * the panel would still paint, in the wrong colour, saying the wrong word.
    * The cell is a reference the caller already holds, so this allocates nothing.
+   *
+   * ⚠️ THE TWO FIELDS THAT ARGUMENT WAS ABOUT ARE OFF THE WIRE SINCE THE
+   * KIND-REMOVAL PASS, AND THE `saysKind` FLAG WENT WITH THEM. The reasoning
+   * stays because it is the reason this writer takes a CELL rather than a
+   * widening list of scalars, and the deletion did not reverse that.
    */
-  function writeRow(
-    index: number,
-    cellIndex: number,
-    cell: Cell,
-    color: string,
-    saysKind: boolean,
-  ): void {
+  function writeRow(index: number, cellIndex: number, cell: Cell, color: string): void {
     const row = rows[index];
     if (row === undefined) return;
 
@@ -3382,17 +3297,12 @@ export function createInspectorView(deps: InspectorDeps): View {
           ? spokenHidden(bytes, percent, head.rowOfName, deniedCount)
           : spokenRow(
               cellName(cell),
-              // ⚠️ THE TYPE-WORD SLOT CARRIES THE CLASS AS WELL AS THE SHAPE,
-              // AND THIS LINE IS THE WHOLE OF WHAT RULING 20's DELETION COST
-              // AND GAVE BACK. The folder word is still said on exactly the
-              // evidence the badge was shown on; the class word is said on
-              // exactly the evidence `rowFill` paints from. See `rowTypeWord`.
-              rowTypeWord(
-                saysKind,
-                cell.kindClass,
-                cell.kindShare,
-                badgeFolder(kind, hasChildren(cellIndex), null),
-              ),
+              // ⚠️ THE TYPE-WORD SLOT IS THE SHAPE CLAIM ALONE AGAIN, AND THAT
+              // IS WHAT RULING 20's ADDITION COST WHEN THE MODE UNDER IT WENT.
+              // The folder word is still said on exactly the evidence the badge
+              // is shown on; the class word had exactly one source — the Kind
+              // colour mode — and left with it. See `rowTypeWord`.
+              rowTypeWord(badgeFolder(kind, hasChildren(cellIndex), null)),
               bytes,
               percent,
               head.rowOfName,
@@ -3446,7 +3356,7 @@ export function createInspectorView(deps: InspectorDeps): View {
    * only evidence there is. It is also the BETTER evidence: `badgeFolder`
    * itself prefers `tree:details`' `isDirectory` whenever it has one.
    */
-  function writeChildRow(index: number, child: ChildRow, color: string, saysKind: boolean): void {
+  function writeChildRow(index: number, child: ChildRow, color: string): void {
     const row = rows[index];
     if (row === undefined) return;
 
@@ -3465,7 +3375,7 @@ export function createInspectorView(deps: InspectorDeps): View {
       'aria-label',
       spokenRow(
         child.name,
-        rowTypeWord(saysKind, child.kindClass, child.kindShare, child.isDir),
+        rowTypeWord(child.isDir),
         bytes,
         percent,
         head.rowOfName,
@@ -3484,12 +3394,13 @@ export function createInspectorView(deps: InspectorDeps): View {
    * `hidden space` the first time somebody reuses it, so the parameter goes.
    *
    * ⚠️ IT TOOK A `dot` FLAG UNTIL RULING 20 AND TAKES NONE NOW. The argument it
-   * carried is recorded at `speaksKind`: this row's colour IS a data identity
-   * rather than a ramp step, so a disc on it would have been informative in
-   * either mode — and a dotted row in an otherwise dotless list indents one name
-   * and leaves the rest flush, which is a ragged column bought to restate what
-   * `hidden space` already says in words. The bar paints the same identity in
-   * full width and carries no such cost.
+   * carried was `speaksKind`'s, and the Kind-removal pass deleted that predicate
+   * along with the mode it asked about: this row's colour IS a data identity
+   * rather than a ramp step, so a disc on it would have been informative whatever
+   * the map was coloured by — and a dotted row in an otherwise dotless list
+   * indents one name and leaves the rest flush, which is a ragged column bought
+   * to restate what `hidden space` already says in words. The bar paints the same
+   * identity in full width and carries no such cost.
    */
   function writeHiddenRow(index: number, bytes: number, color: string): void {
     const row = rows[index];
@@ -3655,7 +3566,6 @@ export function createInspectorView(deps: InspectorDeps): View {
     // stylesheet reads, and `getComputedStyle` on the per-frame path is the one
     // thing this panel cannot afford (see `deps.readToken`).
     branchColors.length = 0;
-    kindColors.clear();
     barFirst = alphaToken(readToken('--tm-bar-alpha'));
     barLast = alphaToken(readToken('--tm-bar-alpha-min'));
 
@@ -3986,9 +3896,17 @@ export function createInspectorView(deps: InspectorDeps): View {
    *
    * ⚠️ IT MUST BE THE TILE'S OWN COLOUR, WHICH IS THIS COLOUR'S ENTIRE JOB —
    * "how you jump your eye between list and map" (the teardown research).
-   * So it resolves the same `--tm-*` tokens the map paints from and applies the
-   * same two rules: Size mode takes the branch's container or leaf fill, Kind
-   * mode takes the dominant class at its byte share.
+   * So it resolves the same `--tm-*` tokens the map paints from, by the same
+   * rule the map applies: the branch's container fill, or its leaf fill.
+   *
+   * ⚠️ IT TOOK A `mode` AND DISPATCHED THROUGH A `fillFor` UNTIL THE
+   * KIND-REMOVAL PASS, AND BOTH WENT WITH THE MODE THEY EXISTED FOR. Kind mode
+   * painted the dominant class at its byte share, which needed a second entry
+   * point a WIRE ROW could reach — a child the map never drew has a class, a
+   * share and its parent's branch, and no cell — so the two rules were split out
+   * of here rather than spelled twice. One rule needs no split:
+   * `fillRowsFromWire` asks `branchColor` directly, and the test that pinned both
+   * call sites to `fillFor` pins both to `branchColor`.
    *
    * ⚠️ IT WAS `cellDot` AND ONE ELEMENT HAS GONE FROM UNDER IT (ruling 20), NOT
    * TWO. The disc and the bar always resolved one token between them; the bar
@@ -3998,53 +3916,10 @@ export function createInspectorView(deps: InspectorDeps): View {
    * inverted — which is exactly the distinction `tokens.css` draws between
    * `--tm-branch-<b>` and `--tm-branch-<b>-leaf`. See `branchToken`.
    */
-  function rowFill(cell: Cell, mode: string, isLeaf: boolean): string {
+  function rowFill(cell: Cell, isLeaf: boolean): string {
     if (cell.kind === 'smaller') return SMALLER_FILL;
     if (cell.kind === 'hidden') return HIDDEN_FILL;
-    return fillFor(cell.kindClass, cell.kindShare, cell.branch, isLeaf, mode);
-  }
-
-  /**
-   * The same two rules, over the four facts they actually need.
-   *
-   * ⚠️ SPLIT OUT OF `rowFill` SO A WIRE ROW CANNOT GET A THIRD RULE. A child the
-   * map never drew has a class, a share and its parent's branch, and no cell —
-   * so it cannot go through the function above, and the alternative to this one
-   * is a second copy of the `>= 1` refusal, the `kindAlpha` remap and the
-   * container-versus-leaf choice, drifting apart the first time either is tuned.
-   * `rowFill` keeps the two SYNTHETIC answers, which are the only part of it a
-   * wire row can never need.
-   */
-  function fillFor(
-    kindClass: string,
-    kindShare: number,
-    branch: number,
-    isLeaf: boolean,
-    mode: string,
-  ): string {
-    if (mode === 'kind') {
-      const token = kindToken(kindClass);
-      // ⚠️ A SHARE UNDER ONE PERCENT FALLS BACK TO THE BRANCH COLOUR RATHER
-      // THAN PAINTING A CLASS NOBODY COULD CLAIM. `kindShare` is rounded DOWN by
-      // the engine and is `0` on anything it could not classify; a fill drawn in
-      // "media" at 0.4% is both invisible and a claim about a tile that is mostly
-      // something else. ⚠️ THE SPOKEN CLASS WORD IS HELD TO THIS SAME GATE
-      // (`rowTypeWord`), so the colour and the sentence cannot disagree.
-      if (token !== '' && kindShare >= 1) {
-        const base = kindColor(token);
-        if (base !== '') {
-          // ⚠️ AND THE ALPHA IS THE TILE'S OWN RULE, IMPORTED RATHER THAN
-          // RESTATED — `docs/tasks.md` item 11 closed by deletion of the copy.
-          // Since the 2026-08-18 ruling `kindAlpha` is TWO STATES rather than a
-          // remap: 1.00 at share >= 50, `KIND_ALPHA_PARTIAL` below it. Its box
-          // in `views/treemap.ts` carries the argument, what is deliberately
-          // NOT shared (this ground, and the `>= 1` refusal above), and the cost.
-          return withAlpha(base, kindAlpha(kindShare));
-        }
-      }
-    }
-
-    return branchColor(branch, isLeaf);
+    return branchColor(cell.branch, isLeaf);
   }
 
   /** The Size-mode colour for a branch, read once per token per map. Ten tokens, not twenty. */
@@ -4066,14 +3941,5 @@ export function createInspectorView(deps: InspectorDeps): View {
     const resolved = value === '' ? `var(${token}, ${SMALLER_FILL})` : value;
     branchColors[key] = resolved;
     return resolved;
-  }
-
-  /** The Kind-mode colour for a class. Empty when the stylesheet does not declare it. */
-  function kindColor(token: string): string {
-    const cached = kindColors.get(token);
-    if (cached !== undefined) return cached;
-    const value = readToken(token);
-    kindColors.set(token, value);
-    return value;
   }
 }

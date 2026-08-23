@@ -16,13 +16,14 @@
  * │  of the two things DriveShark is FOR. Free and correct beats bespoke     │
  * │  and nearly right.                                                       │
  * │                                                                          │
- * │  The colour modes are the one pair that is NOT a native control, because │
- * │  there is no native two-state pair. They are two real <button>s with     │
- * │  `aria-pressed`, which is the shape a screen reader already knows.       │
+ * │  The one pair that was NOT a native control was the colour modes — two    │
+ * │  real <button>s with `aria-pressed`, because there is no native two-state │
+ * │  pair — and that control is removed (2026-08-23). Every control left on   │
+ * │  this bar is native again.                                               │
  * └───────────────────────────────────────────────────────────────────────────┘
  *
  * ⚠️ THE DERIVATIONS ARE EXPORTED AND PURE. Everything that decides what the
- * bar SAYS — which mode is active, which depths exist, what Escape in the
+ * bar SAYS — which depths exist, what Escape in the
  * filter means — is a function above the factory, so `renderer-chrome.test.ts`
  * can exercise it in a Node process with no DOM. That is the same split
  * `views/collector.ts` uses for `shouldShowStrip`, and it is what keeps the
@@ -32,7 +33,7 @@
 import type { AppState } from '../store.js';
 import { IDS } from '../element-ids.js';
 import { el, setClass, setText } from './dom.js';
-import type { AppActions, ColourMode, View } from './contracts.js';
+import type { AppActions, View } from './contracts.js';
 // ⚠️ THIS FILE NO LONGER IMPORTS `lib/keymap.ts` AT ALL, AND THAT IS THE SHAPE
 // OF THE GOTCHA 22 FIX. It used to, for an ELEMENT-level stand-down: the depth
 // `<select>` asked the one key table what `1` and `2` meant so it could hand
@@ -42,31 +43,30 @@ import type { AppActions, ColourMode, View } from './contracts.js';
 // nothing for a view to hand back. `modeForKeyAction` went with it — it existed
 // only to turn that handler's `KeyAction` into a mode, and a helper kept alive
 // by its own tests is the dead code a Phase-4 audit already caught once here.
+// ⚠️ AND THAT SAME AUDIT APPLIES AGAIN: the digits themselves are retired with
+// the Kind colour mode (2026-08-23), so `mapKeyInNativeControl` — the last of
+// this chain — is deleted too rather than left answering `null` for everything.
 
-/**
- * The modes that exist, in the order they are shown.
- *
- * ⚠️ `'age'` IS ABSENT FROM THE UI BECAUSE IT IS ABSENT FROM THE FORMAT, and
- * this is the surface where somebody would otherwise add it back. The frozen
- * `.dsks` record carries no mtime, so an Age mode cannot be computed at all —
- * `docs/briefs/treemap-context.md` decision 2 defers it, and `views/contracts.ts`
- * and `main/prefs.ts` both spell out the same absence. A third button here would
- * be a control that could only ever colour the map wrong.
+/*
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️ THE SEGMENTED Size/Kind CONTROL STOOD HERE AND IS REMOVED (user       │
+ * │  decision, 2026-08-23, ruling K4). `COLOUR_MODES`, `MODE_LABELS`,         │
+ * │  `COLOUR_MODE_DEFAULT`, `activeMode` and `modePressed` went with it.      │
+ * │                                                                          │
+ * │  WHY THE WHOLE CONTROL RATHER THAN ONE SEGMENT: a segmented control with  │
+ * │  one segment is not a control, it is a label that looks pressable.        │
+ * │                                                                          │
+ * │  WHAT THIS SURFACE STILL HAS TO REFUSE, because it was written down here  │
+ * │  when the control existed and the reason has not changed: `'age'` IS      │
+ * │  ABSENT FROM THE UI BECAUSE IT IS ABSENT FROM THE FORMAT. The frozen      │
+ * │  `.dsks` record carries no mtime, so an Age mode cannot be computed at    │
+ * │  all — a button here would be a control that could only ever colour the   │
+ * │  map wrong. That was true with two segments and it is true with none.     │
+ * │                                                                          │
+ * │  Restoration is `git revert` of the single removal commit; see            │
+ * │  `docs/briefs/kind-removal-context.md`.                                  │
+ * └───────────────────────────────────────────────────────────────────────────┘
  */
-export const COLOUR_MODES: readonly ColourMode[] = ['size', 'kind'];
-
-/**
- * What each mode is called.
- *
- * Sentence case — one word, so it is also Title Case, but the rule is the
- * suite's and it is why "Size" is not "SIZE". `docs/design.md`: Title Case reads
- * as a marketing surface, and this is a utility somebody opened because their
- * disk is full.
- */
-export const MODE_LABELS: Readonly<Record<ColourMode, string>> = {
-  size: 'Size',
-  kind: 'Kind',
-};
 
 /**
  * The depth control's bounds.
@@ -137,9 +137,6 @@ export const DEPTH_MAX = 6;
  */
 export const DEPTH_DEFAULT = 2;
 
-/** The default colour mode, for prefs that have not got one yet. */
-export const COLOUR_MODE_DEFAULT: ColourMode = 'size';
-
 /**
  * What the toolbar reads out of `prefs`.
  *
@@ -147,29 +144,14 @@ export const COLOUR_MODE_DEFAULT: ColourMode = 'size';
  * `shared/ipc.ts`. That is the boundary rule `views/contracts.ts` states and
  * `renderer-element-contract.test.ts` enforces: a view that imports the IPC
  * contract is a view that can be handed a channel name. A real `Prefs`
- * satisfies this, and both fields are optional there for the same reason they
- * are optional here — an older prefs file simply has neither.
+ * satisfies this, and `depth` is optional there for the same reason it is
+ * optional here — an older prefs file simply has not got one.
+ *
+ * ⚠️ ONE FIELD RATHER THAN TWO SINCE 2026-08-23. `colourMode` was the other,
+ * and it is gone from `Prefs` as well as from here.
  */
 export interface ToolbarPrefs {
-  readonly colourMode?: ColourMode;
   readonly depth?: number;
-}
-
-/**
- * Which mode the buttons should show as pressed.
- *
- * ⚠️ `undefined` IS A REAL CASE RATHER THAN A DEFENSIVE ONE. `Prefs.colourMode`
- * is optional on the wire (ruling 7: no migration — the loader defaults new
- * fields), so a prefs file written by a build from before the treemap has no
- * such key, and the first paint after an upgrade goes through this line.
- */
-export function activeMode(prefs: ToolbarPrefs): ColourMode {
-  return prefs.colourMode ?? COLOUR_MODE_DEFAULT;
-}
-
-/** Is this button the pressed one? The whole of the two-button derivation. */
-export function modePressed(prefs: ToolbarPrefs, mode: ColourMode): boolean {
-  return activeMode(prefs) === mode;
 }
 
 /**
@@ -386,10 +368,9 @@ export interface Toolbar extends View {
 
 export function createToolbarView(deps: ToolbarDeps): Toolbar {
   const bar = el(IDS.toolbar);
-  const modes = el(IDS.colourMode);
-  // ⚠️ THE GROUP ITSELF IS NEVER READ OR WRITTEN, so it is not looked up. Its
-  // `aria-label` and `role` are static markup; the three elements below are the
-  // whole of this control's live surface.
+  // ⚠️ THE DEPTH GROUP ITSELF IS NEVER READ OR WRITTEN, so it is not looked up.
+  // Its `aria-label` and `role` are static markup; the three elements below are
+  // the whole of that control's live surface.
   const less = el<HTMLButtonElement>(IDS.depthLess);
   const more = el<HTMLButtonElement>(IDS.depthMore);
   const level = el(IDS.depthLevel);
@@ -406,39 +387,25 @@ export function createToolbarView(deps: ToolbarDeps): Toolbar {
   // │  for the whole of the first paint after every scan — which is a second  │
   // │  place the answer to "which disk is this" is decided.                   │
   // │                                                                         │
-  // │  ⚠️ INSERTED BEFORE THE MODES rather than appended, because source      │
-  // │  order in this bar IS reading order and IS visual order (index.html     │
-  // │  says why no CSS `order` may be added). The draggable gap the design    │
-  // │  spec puts between the name and the controls is a margin in `styles/`,  │
-  // │  not a spacer element — an empty <div> in a `role="toolbar"` is a node  │
-  // │  a screen reader has to step over for a gap it cannot perceive.         │
+  // │  ⚠️ PREPENDED rather than appended, because source order in this bar IS  │
+  // │  reading order and IS visual order (index.html says why no CSS `order`  │
+  // │  may be added), and the volume name is the first thing in the bar. The  │
+  // │  draggable gap the design spec puts between the name and the controls   │
+  // │  is a margin in `styles/`, not a spacer element — an empty <div> in a    │
+  // │  `role="toolbar"` is a node a screen reader has to step over for a gap  │
+  // │  it cannot perceive.                                                    │
+  // │                                                                         │
+  // │  ⚠️ IT USED TO BE `insertBefore(volume, modes)`, WHICH ONLY PUT IT FIRST │
+  // │  BECAUSE `#colour-mode` HAPPENED TO BE THE FIRST ELEMENT IN THE MARKUP.  │
+  // │  That control is gone (2026-08-23) and the anchor went with it. What the │
+  // │  code wanted was "first in the bar", and `prepend` says that directly    │
+  // │  rather than naming whichever control currently leads — which is exactly │
+  // │  the dependency that just had to be repaired. The bar's order is now     │
+  // │  volume · depth · filter.                                               │
   // └─────────────────────────────────────────────────────────────────────────┘
   const volume = document.createElement('span');
   volume.className = 'toolbar__volume';
-  bar.insertBefore(volume, modes);
-
-  // --- The colour modes -----------------------------------------------------
-
-  const modeButtons = new Map<ColourMode, HTMLButtonElement>();
-  for (const mode of COLOUR_MODES) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'toolbar__mode';
-    button.textContent = MODE_LABELS[mode];
-    // ⚠️ SET AT CREATION AS WELL AS ON EVERY RENDER, AND NOT FOR THE VALUE. A
-    // button with NO `aria-pressed` is a plain button in the accessibility
-    // tree, not a toggle in the off state — so between mount and the first
-    // render this pair would be announced as two ordinary buttons, and a
-    // screen-reader user reaching it in that window would be told the control
-    // has no state at all. The value here is corrected a moment later; the
-    // ATTRIBUTE existing is what makes the control the right kind of thing.
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', () => {
-      deps.actions.setColourMode(mode);
-    });
-    modes.append(button);
-    modeButtons.set(mode, button);
-  }
+  bar.prepend(volume);
 
   // --- The Detail stepper ---------------------------------------------------
 
@@ -498,9 +465,12 @@ export function createToolbarView(deps: ToolbarDeps): Toolbar {
   // │  no longer exists is a listener somebody will one day copy to a control │
   // │  where it does harm.                                                   │
   // │                                                                        │
-  // │  ⚠️ `mapKeyInNativeControl` ITSELF IS NOT DELETED and still has one     │
-  // │  caller — `mapKey`'s own `'1'`/`'2'` arms delegate to it so the pair is │
-  // │  written in exactly one place. Only this view stopped calling it.       │
+  // │  ⚠️ SUPERSEDED 2026-08-23: `mapKeyInNativeControl` IS NOW DELETED TOO.  │
+  // │  Its one remaining caller was `mapKey`'s own `'1'`/`'2'` arms, and     │
+  // │  those digits are retired with the Kind colour mode — leaving a        │
+  // │  function whose whole table was empty and whose only callers were its  │
+  // │  own tests. See the box on `isFormField` in `lib/keymap.ts`, which     │
+  // │  carries gotcha 22's history now.                                      │
   // │                                                                        │
   // │  ⚠️ WHAT THE PLATFORM STILL OWNS ON THESE BUTTONS, CHECKED RATHER THAN  │
   // │  ASSUMED: Enter and Space activate them. Both ARE in the app's key map  │
@@ -642,49 +612,24 @@ export function createToolbarView(deps: ToolbarDeps): Toolbar {
       // `textContent` destroys and re-creates a text node every time.
       setText(volume, volumeName(state.crumbs));
 
-      const mode = activeMode(state.prefs);
-      for (const [id, button] of modeButtons) {
-        const pressed = id === mode;
-        button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-        // ⚠️ A CLASS, NEVER AN INLINE STYLE. The active mode's treatment is
-        // token'd in `styles/`, and an inline style here would be a second
-        // place the accent is decided — which is how a design system ends up
-        // with two nearly-matching versions of one thing. It is also the one
-        // CSP relaxation this app makes (`style-src 'unsafe-inline'`), and
-        // spending it on something a class does is spending it for nothing.
-        //
-        // ┌─────────────────────────────────────────────────────────────────┐
-        // │  ⚠️⚠️ WHAT THAT TREATMENT IS HAS REVERSED — A SEGMENTED PAIR     │
-        // │  WITH AN ACCENT-FILLED ACTIVE SEGMENT, BY USER DECISION ON THE  │
-        // │  DESIGN REVIEW, 2026-08-17. This line is unchanged by it, which  │
-        // │  is the point of writing it as a class; the note is here so the  │
-        // │  argument is not lost with the pixels.                          │
-        // │                                                                 │
-        // │  THE RETIRED ARGUMENT, VERBATIM IN SUBSTANCE: "the active mode's │
-        // │  UNDERLINE is a token'd treatment — a segmented control is a     │
-        // │  piece of FURNITURE, drawing a filled well and a hard edge in    │
-        // │  the chrome five pixels from a map whose entire subject is       │
-        // │  filled rectangles of different colours. A tab says which of two │
-        // │  READINGS of the same map you are looking at, with two words and │
-        // │  a line rather than with a box."                                │
-        // │                                                                 │
-        // │  WHY IT WAS REVERSED: two 12px words with a 2px rule under one   │
-        // │  of them do not read as a control at all, so the one thing on    │
-        // │  the bar that changes what the map MEANS looked like a caption.  │
-        // │  The furniture objection was answered from the other end in the  │
-        // │  same pass — the map got quieter (nesting moved off lightness    │
-        // │  onto a hairline), so a small raised control beside it is no     │
-        // │  longer competing with a wall of saturated rectangles.           │
-        // │                                                                 │
-        // │  ⚠️ AND THE FILL DOES NOT BREACH RULING 8. The firewall binds    │
-        // │  TILE fills — "no tile fill is ever the accent or the selection  │
-        // │  colour" — and a segment in the chrome is not a tile: it is not  │
-        // │  on the canvas and `views/treemap.ts` cannot read it. The accent │
-        // │  here is doing job 1 of its three, "this is what the next        │
-        // │  keystroke on 1/2 acts on", which is a selection.                │
-        // └─────────────────────────────────────────────────────────────────┘
-        setClass(button, 'toolbar__mode--active', pressed);
-      }
+      // ┌─────────────────────────────────────────────────────────────────┐
+      // │  ⚠️ THE Size/Kind SEGMENTS WERE SYNCED HERE, AND ONE ARGUMENT FROM │
+      // │  THAT BLOCK IS WORTH KEEPING BECAUSE IT BINDS EVERY CONTROL ON    │
+      // │  THIS BAR: an active state is a CLASS, never an inline style. The │
+      // │  treatment is token'd in `styles/`, an inline style would be a    │
+      // │  second place the accent is decided, and it is also the one CSP   │
+      // │  relaxation this app makes (`style-src 'unsafe-inline'`) — spent  │
+      // │  on something a class does, it is spent for nothing.              │
+      // │                                                                   │
+      // │  The control's own history — the underline that was reversed to a │
+      // │  segmented pair with an accent-filled active segment (user        │
+      // │  decision, design review 2026-08-17) — is retired with it: the    │
+      // │  Kind colour mode is removed by user decision 2026-08-23, so      │
+      // │  there is no second reading of the map to switch between and a    │
+      // │  one-segment control would be a label that looks pressable. The   │
+      // │  fill never breached ruling 8 either way; the firewall binds TILE │
+      // │  fills and a segment in the chrome is not a tile.                 │
+      // └─────────────────────────────────────────────────────────────────┘
 
       // ⚠️ THE STORE IS THE AUTHORITY AND THE OPTIMISTIC COPY IS CORRECTED
       // HERE, not merely compared against. `shownDepth` is advanced at dispatch

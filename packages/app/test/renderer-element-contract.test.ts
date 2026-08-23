@@ -517,7 +517,8 @@ describe('the treemap"s chrome', () => {
     // ┌───────────────────────────────────────────────────────────────────────┐
     // │  ⚠️ THIS IS WHAT MAKES THE DRAGGABLE GAP A ONE-LINE CSS CHANGE.        │
     // │                                                                      │
-    // │  The bar reads volume / modes / Detail: + depth / [drag surface] /    │
+    // │  The bar reads volume / Detail: + depth / [drag surface] / filter —   │
+    // │  it had a `modes` segment between the first two until 2026-08-23 —    │
     // │  filter, and EXACTLY ONE child may carry `margin-left: auto` — two    │
     // │  auto margins in a flex row split the free space rather than          │
     // │  stacking, so a second one does not "also push right", it strands     │
@@ -532,12 +533,13 @@ describe('the treemap"s chrome', () => {
     // │  the rule was a comment and the gap was a guess.                      │
     // │                                                                      │
     // │  The volume name is not here because `views/toolbar.ts` builds it and │
-    // │  inserts it before the modes — `renderer-chrome.test.ts` pins that    │
-    // │  half, and the two together are the whole bar.                        │
+    // │  PREPENDS it — `renderer-chrome.test.ts` pins that half, and the two  │
+    // │  together are the whole bar. ⚠️ It used to be inserted BEFORE THE     │
+    // │  MODES, which put it first only because that control happened to lead │
+    // │  the markup; the control is removed with the Kind colour mode         │
+    // │  (2026-08-23) and the anchor went with it.                            │
     // └───────────────────────────────────────────────────────────────────────┘
-    const order = ['colour-mode', 'toolbar__depth', 'toolbar__filter'].map((hook) =>
-      toolbar.indexOf(hook),
-    );
+    const order = ['toolbar__depth', 'toolbar__filter'].map((hook) => toolbar.indexOf(hook));
     for (const at of order) expect(at).toBeGreaterThan(-1);
     expect(order, 'the toolbar"s controls are out of order').toEqual(
       [...order].sort((a, b) => a - b),
@@ -562,9 +564,17 @@ describe('the treemap"s chrome', () => {
     // The chrome class contract in docs/briefs/treemap-context.md. A renamed
     // hook here is a rule in `styles/` that matches nothing, which is the
     // silent half of the same failure this file exists for.
-    for (const hook of ['toolbar__modes', 'toolbar__depth', 'toolbar__filter']) {
+    // ⚠️ `toolbar__modes` WAS THE FIRST OF THREE AND IS REMOVED WITH THE KIND
+    // COLOUR MODE (2026-08-23). The hook going means the RULE must go with it —
+    // a rule in `styles/` that matches nothing is exactly the silent failure
+    // this row exists for, in the other direction — so its absence is asserted
+    // on both sides.
+    for (const hook of ['toolbar__depth', 'toolbar__filter']) {
       expect(toolbar, `the toolbar is missing .${hook}`).toContain(hook);
     }
+    expect(toolbar, 'the removed mode control left a class hook behind').not.toContain(
+      'toolbar__mode',
+    );
     for (const hook of ['status-bar__crumbs', 'status-bar__summary', 'status-bar__bin']) {
       expect(statusBar, `the status bar is missing .${hook}`).toContain(hook);
     }
@@ -598,11 +608,17 @@ describe('the treemap"s chrome', () => {
     expect(statusBar).not.toMatch(/<a[\s>][^>]*back-to-picker/);
   });
 
-  it('leaves the mode buttons to the view rather than to the markup', () => {
-    // `#colour-mode` is a container: `views/toolbar.ts` builds the two buttons
-    // so their labels and their `aria-pressed` come from one place. Markup
-    // buttons would be a second place, kept in step by hand.
-    expect(toolbar).toMatch(/<div id="colour-mode"[^>]*><\/div>/);
+  it('has no colour-mode control at all, in the markup or anywhere else', () => {
+    // ⚠️ THIS ROW INVERTED ON 2026-08-23 AND THE INVERSION IS THE ASSERTION. It
+    // read `#colour-mode` is a container: `views/toolbar.ts` builds the two
+    // buttons so their labels and their `aria-pressed` come from one place, and
+    // markup buttons would be a second place kept in step by hand. The Kind
+    // colour mode is removed by user decision, so the element is gone — and the
+    // `aria-pressed` clause is kept because it is now an absence with a SECOND
+    // meaning: nothing on this bar is a toggle, so an `aria-pressed` appearing
+    // here would be a control nobody has argued for.
+    expect(toolbar).not.toMatch(/id="colour-mode"/);
+    expect(toolbar).not.toMatch(/toolbar__modes/);
     expect(toolbar).not.toMatch(/aria-pressed/);
   });
 });

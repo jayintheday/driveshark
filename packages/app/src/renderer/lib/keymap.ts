@@ -70,8 +70,10 @@
  *                                  delete, and all three refuse a synthetic
  *                                  subject at the CALLER, which is the only
  *                                  place that knows what the subject is.
- *  - `colour-size` / `colour-kind` — the bare digits 1 and 2. The toolbar's two
- *                                  buttons, reachable without pointing at them.
+ *  - (the bare digits 1 and 2 were `colour-size` / `colour-kind`, the toolbar's
+ *    two colour-mode buttons reachable without pointing at them. The Kind mode
+ *    is removed by user decision 2026-08-23 and both digits are UNCLAIMED again.
+ *    See the box on `isFormField` — that pair is what gotcha 22 was about.)
  *  - `focus-filter`              — ⌘F. Moves focus into the toolbar's filter
  *                                  field; the field owns every key after that,
  *                                  including its own Escape.
@@ -116,8 +118,6 @@ export type KeyAction =
   | 'enclosing-folder'
   | 'collect'
   | 'uncollect'
-  | 'colour-size'
-  | 'colour-kind'
   | 'focus-filter'
   | 'context-menu'
   | 'rescan'
@@ -281,8 +281,57 @@ export interface FocusTarget {
  * ⚠️ EVERY `<input>`, NOT ONLY THE TEXT ONES. A focused checkbox or radio has
  * no text to type, but it has native Space and arrow behaviour, and a map that
  * claimed those would break a control the platform already got right. The
- * `<select>` is here for the same reason and it is not hypothetical — the
- * toolbar's depth control is one, and its arrow keys change the value.
+ * `<select>` is here for the same reason.
+ *
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️⚠️ GOTCHA 22 LIVES HERE, BECAUSE "LEFT TO THE FIELD" MEANS SOMETHING   │
+ * │  DIFFERENT IN A `<select>` THAN IN A TEXT INPUT, AND THE DIFFERENCE COST  │
+ * │  SIX DESIGN REVIEWS. The box moved onto this predicate on 2026-08-23      │
+ * │  because the function it used to sit on is deleted (see the end); the     │
+ * │  WARNING it carries is about this line and has not moved at all.          │
+ * │                                                                          │
+ * │  This predicate answers true for SELECT, so `mapKey` returns `null` and   │
+ * │  the key is left to the control. In a text input that is exactly right:   │
+ * │  a bare key there is a character somebody typed. A `<select>` has no      │
+ * │  character to type, so "left to the control" means Chromium's TYPE-AHEAD  │
+ * │  — which matches an option by its LEADING CHARACTERS and fires a trusted  │
+ * │  `change`. The toolbar's depth control was labelled `2 levels` …          │
+ * │  `6 levels`, so a press of `2` — then this map's shortcut for the Kind    │
+ * │  colour mode — silently set Detail to 2, persisted it to `prefs.json`     │
+ * │  and relaid the whole map. Every design review since was done against     │
+ * │  screenshots one level shallower than the product opens at.               │
+ * │  `[verified: run 2026-08-18 — reproduced in Chromium over CDP with        │
+ * │  trusted key events: bare `2` on a focused `<select>` fires `change`      │
+ * │  and moves the value; `4`, `5` and `6` do the same]`                      │
+ * │                                                                          │
+ * │  ⚠️⚠️ THE ANSWER IS NOT TO DROP SELECT FROM THIS LIST. Such a control     │
+ * │  must keep its arrows, Home/End, Return, Escape and its popup — and a     │
+ * │  bare ⌫ inside it must NOT stage a folder for deletion, which is exactly  │
+ * │  what narrowing this predicate would do.                                  │
+ * │                                                                          │
+ * │  ⚠️ WHAT WAS BUILT AT THE TIME, AND WHAT IS LEFT OF IT. The map stood     │
+ * │  down and the CONTROL was handed back the short list of keys it had to    │
+ * │  give up, through a function called `mapKeyInNativeControl`. Two things   │
+ * │  then retired it: the depth control became a `[-] [glyph] [+]` stepper    │
+ * │  of plain `<button>`s (2026-08-18), which have no type-ahead and are not  │
+ * │  form fields; and the two digits it handed back were `colour-size` and    │
+ * │  `colour-kind`, retired with the Kind colour mode (2026-08-23). Its       │
+ * │  table was then empty, so it is deleted rather than left answering        │
+ * │  `null` — a helper kept alive by its own tests is dead code, which this   │
+ * │  repo has already caught once, at `views/toolbar.ts`'s                    │
+ * │  `modeForKeyAction`.                                                     │
+ * │                                                                          │
+ * │  ⚠️ AND THE LINE THAT WAS DRAWN IS WORTH KEEPING EVEN WITH NOTHING ON     │
+ * │  EITHER SIDE OF IT. Space was a DELIBERATE OMISSION from that list, not   │
+ * │  an oversight: on a focused `<select>` it opens the popup — the           │
+ * │  platform's universal "activate the focused control" — and its native     │
+ * │  outcome is VISIBLE, a menu appears and one Escape puts it back, while    │
+ * │  the digits' native outcome was a silent, persisted relayout. The line    │
+ * │  is drawn at "silent and stateful", not at "printable". This map now      │
+ * │  claims exactly ONE bare printable key outside a form field — space —     │
+ * │  and `renderer-keymap.test.ts` ENUMERATES the whole printable range       │
+ * │  rather than trusting that sentence.                                     │
+ * └───────────────────────────────────────────────────────────────────────────┘
  */
 export function isFormField(target: FocusTarget | null | undefined): boolean {
   if (target === null || target === undefined) return false;
@@ -319,70 +368,6 @@ function surfaceOwnsFocus(context: KeyContext): boolean {
  */
 function isOptionBackspace(chord: KeyChord): boolean {
   return chord.key === 'Backspace' && chord.metaKey !== true;
-}
-
-/**
- * What a bare keystroke still means inside a NATIVE CONTROL that owns its keys.
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ THIS EXISTS BECAUSE "LEFT TO THE FIELD" MEANS SOMETHING DIFFERENT   │
- * │  IN A `<select>` THAN IN A TEXT INPUT, AND THE DIFFERENCE COST SIX        │
- * │  DESIGN REVIEWS.                                                         │
- * │                                                                          │
- * │  `isFormField` answers true for SELECT, so `mapKey` returns `null` and    │
- * │  the key is left to the control. In a text input that is exactly right:   │
- * │  a bare key there is a character somebody typed. A `<select>` has no      │
- * │  character to type, so "left to the control" means Chromium's TYPE-AHEAD  │
- * │  — which matches an option by its LEADING CHARACTERS and fires a trusted  │
- * │  `change`. The toolbar's depth control is labelled `2 levels` …           │
- * │  `6 levels`, so a press of `2` — this map's own shortcut for the Kind     │
- * │  colour mode — silently set Detail to 2, persisted it to `prefs.json`     │
- * │  and relaid the whole map. Every design review since was done against     │
- * │  screenshots one level shallower than the product opens at.               │
- * │  `[verified: run 2026-08-18 — reproduced in Chromium over CDP with        │
- * │  trusted key events: bare `2` on a focused `<select>` fires `change`      │
- * │  and moves the value; `4`, `5` and `6` do the same]`                      │
- * │                                                                          │
- * │  ⚠️ THE ANSWER IS NOT TO DROP SELECT FROM `isFormField`. That control     │
- * │  must keep its arrows, Home/End, Return, Escape and its popup — and a     │
- * │  bare ⌫ inside it must NOT stage a folder for deletion, which is exactly  │
- * │  what narrowing that predicate would do. The map still stands down; the   │
- * │  CONTROL is handed the short list of keys it has to give back.            │
- * │                                                                          │
- * │  ⚠️ THE LIST IS THE TWO DIGITS, AND SPACE IS A DELIBERATE OMISSION RATHER │
- * │  THAN AN OVERSIGHT. This map claims exactly three bare printable keys     │
- * │  outside a form field — space, `1` and `2` — and                          │
- * │  `renderer-keymap.test.ts` ENUMERATES the whole printable range rather    │
- * │  than trusting that sentence. Space on a focused `<select>` opens the     │
- * │  popup: it is the platform's universal "activate the focused control",    │
- * │  and claiming it would break the native behaviour this toolbar is built   │
- * │  out of. It is also the one whose native outcome is VISIBLE — a menu      │
- * │  appears and one Escape puts it back — while the digits' native outcome   │
- * │  is a silent, persisted relayout. The line is drawn at "silent and        │
- * │  stateful", not at "printable".                                          │
- * │                                                                          │
- * │  ⚠️ NEVER CALL THIS FROM A CONTROL THAT CAN RECEIVE TEXT. In the ⌘F       │
- * │  filter `2` is the character `2`, which is the whole point of the         │
- * │  form-field rule, and this function would undo it.                        │
- * └───────────────────────────────────────────────────────────────────────────┘
- */
-export function mapKeyInNativeControl(chord: KeyChord): KeyAction | null {
-  // ⚠️ ALL FOUR MODIFIERS REFUSED HERE TOO, RATHER THAN LEANING ON `mapKey`'S
-  // GUARDS. This is called DIRECTLY from a control's keydown handler, so
-  // nothing upstream has filtered anything: ⌘2 is a tab chord on the platform,
-  // ⇧2 is `"` on a UK layout and `@` on a US one, ⌥2 is a character too, and
-  // ⌃2 is a control code. A control that swallowed those would be stealing
-  // keys this map has never claimed.
-  if (chord.metaKey === true || chord.ctrlKey === true) return null;
-  if (chord.altKey === true || chord.shiftKey === true) return null;
-  switch (chord.key) {
-    case '1':
-      return 'colour-size';
-    case '2':
-      return 'colour-kind';
-    default:
-      return null;
-  }
 }
 
 /**
@@ -527,18 +512,11 @@ export function mapKey(chord: KeyChord, context: KeyContext): KeyAction | null {
     // to UNDO a ⌘⌫ before Phase 4.
     case 'Backspace':
       return chord.altKey === true ? 'uncollect' : 'collect';
-    // The two colour modes, as the toolbar shows them left to right. Bare
-    // digits, guarded by the form-field rule above: `1` typed into the ⌘F
-    // filter is the character `1`.
-    //
-    // ⚠️ DELEGATED SO THE PAIR IS WRITTEN IN EXACTLY ONE PLACE.
-    // `mapKeyInNativeControl` is what `views/toolbar.ts` asks on the depth
-    // control's own keydown, and a second copy of these two lines living over
-    // there is precisely how the two would drift — which is a longer way of
-    // describing the bug that made the function necessary.
-    case '1':
-    case '2':
-      return mapKeyInNativeControl(chord);
+    // ⚠️ `1` AND `2` ARE UNCLAIMED AGAIN (2026-08-23). They were the two colour
+    // modes, as the toolbar showed them left to right; the Kind mode is removed
+    // by user decision, so there is nothing for them to switch between. Left
+    // free rather than reassigned: a map that claims a key with no announced
+    // meaning is a map that steals one.
     // ⚠️ THE TWO KEYBOARD SPELLINGS OF A RIGHT-CLICK, AND BOTH ARE HERE BECAUSE
     // `docs/accessibility.md` NAMES BOTH: "nothing binds Shift+F10 or the
     // Context Menu key". Shift+F10 is the one every keyboard can produce;

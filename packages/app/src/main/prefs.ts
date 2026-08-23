@@ -8,14 +8,16 @@
  * scheme — is already decided by `docs/design.md` and is not the user's to
  * relitigate through a checkbox.
  *
- * ⚠️ NOT EVERY FIELD HERE IS A SETTING, AND THE TREEMAP ADDED THE FIRST TWO
- * THAT ARE NOT. `depth` and `colourMode` are toolbar controls rather than
- * Settings rows, and `minTilePx` has no control at all
+ * ⚠️ NOT EVERY FIELD HERE IS A SETTING, AND THE TREEMAP ADDED THE FIRST ONES
+ * THAT ARE NOT. `depth` is a toolbar control rather than a Settings row, and
+ * `minTilePx` has no control at all
  * (`docs/briefs/treemap-context.md`, rulings 5 and 7) — it is the honesty
  * floor, design-owned, and it lives here only because it must persist and
  * because the CLI and the app have to lay one snapshot out identically. What
  * they all share is that this file owns their BOUNDS, which is the property
- * `handlers.ts` depends on.
+ * `handlers.ts` depends on. (`colourMode` was the second toolbar control until
+ * the Kind mode was removed on 2026-08-23; it left this file entirely, and the
+ * allowlist that coerced an unknown mode back to `'size'` left with it.)
  *
  * ⚠️ AND THERE IS NO MIGRATION, BY RULING (ruling 7). A prefs file written by
  * an older build simply has no `depth` key and gets the default; the loader
@@ -108,7 +110,6 @@ export const DEFAULT_PREFS: NormalisedPrefs = {
   expandSmaller: false,
   depth: 2,
   minTilePx: 3,
-  colourMode: 'size',
 };
 
 /**
@@ -129,7 +130,7 @@ export const DEFAULT_PREFS: NormalisedPrefs = {
  * three.)
  */
 export type NormalisedPrefs = Prefs &
-  Required<Pick<Prefs, 'depth' | 'minTilePx' | 'colourMode'>>;
+  Required<Pick<Prefs, 'depth' | 'minTilePx'>>;
 
 /**
  * How many levels the treemap draws below its current root.
@@ -158,18 +159,6 @@ const DEPTH_MAX = 6;
  */
 const MIN_TILE_MIN = 2;
 const MIN_TILE_MAX = 8;
-
-/**
- * The colour modes that exist.
- *
- * ⚠️ `'age'` IS ABSENT ON PURPOSE AND AN UNKNOWN STRING FALLS BACK TO `'size'`
- * RATHER THAN BEING KEPT. `shared/ipc.ts`'s `Prefs.colourMode` carries the
- * argument: the frozen record has no mtime, so the mode cannot be computed at
- * all. A prefs file that has somehow acquired `colourMode: "age"` — a future
- * build downgraded, a hand edit — must not round-trip it, because a persisted
- * value nothing can render is a map that comes back blank with no explanation.
- */
-const COLOUR_MODES: ReadonlyArray<NonNullable<Prefs['colourMode']>> = ['size', 'kind'];
 
 export interface PrefsStorage {
   read(): unknown;
@@ -267,25 +256,18 @@ export function normalise(raw: unknown): NormalisedPrefs {
       typeof record['expandSmaller'] === 'boolean'
         ? record['expandSmaller']
         : DEFAULT_PREFS.expandSmaller,
-    // ⚠️ THE TREEMAP'S THREE, DEFAULTED RATHER THAN CARRIED FORWARD WHEN
+    // ⚠️ THE TREEMAP'S OWN KNOBS, DEFAULTED RATHER THAN CARRIED FORWARD WHEN
     // ABSENT. That is the whole of the migration story (ruling 7): a prefs file
     // written before these existed has no key for them, gets the default, and
-    // is rewritten without whatever old keys it had. Nothing versions anything.
+    // is rewritten without whatever old keys it had. Nothing versions anything —
+    // which is also why a file still carrying `colourMode` needs no handling: it
+    // is an unrecognised key now, exactly as `rings` and `minSweepDeg` are.
     depth: clampInt(record['depth'], DEFAULT_PREFS.depth, DEPTH_MIN, DEPTH_MAX),
     // An integer, not a float: the area floor is derived from it by squaring,
     // so a stored 2.7 would be a floor nobody can reason about from the number
     // in the file. Rounded rather than refused, like every other value here.
     minTilePx: clampInt(record['minTilePx'], DEFAULT_PREFS.minTilePx, MIN_TILE_MIN, MIN_TILE_MAX),
-    colourMode: isColourMode(record['colourMode']) ? record['colourMode'] : DEFAULT_PREFS.colourMode,
   };
-}
-
-/** ⚠️ AN ALLOWLIST, so `'age'` and every other unknown string become `'size'`. */
-function isColourMode(value: unknown): value is NonNullable<Prefs['colourMode']> {
-  return (
-    typeof value === 'string' &&
-    COLOUR_MODES.includes(value as NonNullable<Prefs['colourMode']>)
-  );
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {

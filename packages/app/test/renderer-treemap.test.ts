@@ -118,7 +118,6 @@ import {
 import {
   ACCENT_LITERAL,
   DEFAULT_DEPTH,
-  DEFAULT_MODE_MS,
   DEFAULT_SCAN_TICK_MS,
   DEFAULT_ZOOM_MS,
   DEFAULT_SELECT_CHIP_INK,
@@ -128,8 +127,6 @@ import {
   FALLBACK_FOLD_ALPHA,
   FALLBACK_FOLD_DOT,
   FALLBACK_FOLD_DOT_GAP,
-  FALLBACK_KIND,
-  FALLBACK_KIND_BASE,
   FALLBACK_SMALLER,
   FALLBACK_FONT_NUM,
   FALLBACK_FONT_UI,
@@ -140,10 +137,6 @@ import {
   HOIST_MAX_DRAWN_LINKS,
   HOIST_SEPARATOR,
   HOIST_TRAILER,
-  KIND_ALPHA_PARTIAL,
-  KIND_SHARE_FULL,
-  KIND_SHARE_MIN,
-  KIND_CLASSES,
   SELECTION_LITERAL,
   LABEL_EXTRA_PX,
   LABEL_NAME_LINE_H,
@@ -174,7 +167,6 @@ import {
   fitComposedName,
   fitLongestOrDrop,
   fitOrDrop,
-  fadeChannel,
   foldFill,
   foldFocusNode,
   foldGround,
@@ -244,7 +236,7 @@ const PALETTE: TreemapPalette = readTreemapPalette(tokens({}));
 
 /** A wire cell, hand-built. Only the fields a given test reads matter. */
 function cell(over: Partial<FillCell> = {}): FillCell {
-  return { kind: 'node', depth: 1, branch: 0, kindClass: 'other', kindShare: 0, ...over };
+  return { kind: 'node', depth: 1, branch: 0, ...over };
 }
 
 type PathCall = [string, ...number[]];
@@ -818,7 +810,6 @@ describe('readTreemapPalette', () => {
       expect(fill.base).toMatch(/^#[0-9a-fA-F]{6}$/);
       expect(fill.leaf).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
-    for (const name of KIND_CLASSES) expect(PALETTE.kind[name]).toBeTruthy();
   });
 
   it('gives every branch a leaf step LIGHTER than its container step', () => {
@@ -886,20 +877,18 @@ describe('readTreemapPalette', () => {
     expect(p.foldDotGap).toBe(7);
   });
 
-  it('falls back to the Kind ground, which is NOT the canvas', () => {
-    // ⚠️ THE TWO WERE ONE TOKEN AND ARE NOW TWO, WHICH IS THE WHOLE OF THE
-    // RECOLOUR. A Kind fill composited straight onto `--tm-canvas` put a
-    // low-share folder within a couple of per cent of the canvas it sat on;
-    // `--tm-kind-base` is a lighter neutral, so the floor of the share scale is
-    // still a tile. The palette records both because they now answer different
-    // questions.
-    expect(PALETTE.kindBase).toBe(FALLBACK_KIND_BASE);
-    expect(PALETTE.kindBase).not.toBe(PALETTE.surface);
-  });
-
-  it('reads the Kind ground from its own token', () => {
-    const p = readTreemapPalette(tokens({ '--tm-kind-base': ' #101418 ' }));
-    expect(p.kindBase).toBe('#101418');
+  it('declares ONE ground, which is the canvas', () => {
+    // ⚠️ THERE WERE TWO AND THE SECOND IS REMOVED WITH THE KIND MODE
+    // (2026-08-23). `--tm-kind-base` was a lighter neutral a Kind fill
+    // composited over, minted because compositing straight onto `--tm-canvas`
+    // put a low-share folder within a couple of per cent of the canvas it sat
+    // on. Nothing composites over a mode's ground now; the only things a tile
+    // is laid over are its parent's fill and this. Asserted rather than left
+    // implicit, because "the palette has one surface" is the property the fold
+    // tint's whole derivation depends on.
+    expect(PALETTE.surface).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(Object.keys(PALETTE)).not.toContain('kindBase');
+    expect(Object.keys(PALETTE)).not.toContain('kind');
   });
 
   it('reads the tokens when they are there', () => {
@@ -1047,7 +1036,16 @@ function tokenValue(name: string): string | null {
   return match === null ? null : (match[1] ?? '').trim();
 }
 
-describe('the Kind fallbacks copy the SHIPPED tokens', () => {
+describe('the palette fallbacks copy the SHIPPED tokens', () => {
+  // ⚠️ THIS SUITE WAS `the Kind fallbacks` AND IT COVERED SEVEN MORE VALUES. The
+  // Kind mode is removed (2026-08-23), so `FALLBACK_KIND`'s six classes and
+  // `FALLBACK_KIND_BASE` are gone with the tokens they copied — including the
+  // assertion that `other` was not `--tm-smaller`, which was Gotcha 12's real
+  // catch on this file (the two greys had been the SAME literal on the
+  // no-stylesheet path for a whole branch). The RULE is unchanged and is what
+  // the branch cases below still enforce: a fallback is a second copy of a
+  // palette, and the only safe second copy is one a test compares against the
+  // first, as TEXT.
   /** Hex is case-insensitive and the two files spell it differently on purpose. */
   const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
@@ -1058,45 +1056,6 @@ describe('the Kind fallbacks copy the SHIPPED tokens', () => {
     expect(tokenValue('--tm-smaller')).toBe('#78726b');
     expect(tokenValue('--tm-branch-0')).toBe('#4c3a9e');
     expect(tokenValue('--tm-not-a-token')).toBeNull();
-  });
-
-  it('matches every class, value for value', () => {
-    for (const name of KIND_CLASSES) {
-      const token = tokenValue(`--tm-kind-${name}`);
-      expect(token, `--tm-kind-${name} must be declared in tokens.css`).not.toBeNull();
-      expect(
-        same(FALLBACK_KIND[name] ?? '', token ?? ''),
-        `FALLBACK_KIND.${name} is ${String(FALLBACK_KIND[name])}; the token is ${String(token)}`,
-      ).toBe(true);
-    }
-  });
-
-  it('keeps `other` off the FOLD GREY, which is the bug this closes', () => {
-    // ⚠️ `FALLBACK_KIND.other` WAS `#2A2C33` — `--tm-smaller` EXACTLY. On the
-    // no-stylesheet path an unclassified tile and a fold tile were the same
-    // colour, and `docs/design.md`'s two-greys section is explicit that they
-    // are two different statements measured ΔE 7.7 apart on purpose: "there is
-    // more here, ask me" against "I do not know what this is".
-    expect(same(FALLBACK_KIND['other'] ?? '', tokenValue('--tm-smaller') ?? '')).toBe(false);
-    expect(same(PALETTE.kind['other'] ?? '', PALETTE.smaller)).toBe(false);
-  });
-
-  it('holds the Kind GROUND to the same rule the moment its token exists', () => {
-    // ⚠️ WRITTEN TO SURVIVE A CONCURRENT AGENT. `--tm-kind-base` is being
-    // minted by the styles agent in this same wave, so it may not be in the
-    // file yet — and when it lands, this assertion starts firing on its own. If
-    // the value that lands differs from the fallback, this test goes red HERE,
-    // in the file that holds the stale copy, which is the whole point of
-    // Gotcha 12's rule. It is NOT skipped silently: the shape is asserted
-    // either way, so a fallback that stopped being a colour is still caught.
-    expect(FALLBACK_KIND_BASE).toMatch(/^#[0-9a-fA-F]{6}$/);
-    const token = tokenValue('--tm-kind-base');
-    if (token !== null) {
-      expect(
-        same(FALLBACK_KIND_BASE, token),
-        `FALLBACK_KIND_BASE is ${FALLBACK_KIND_BASE}; --tm-kind-base is ${token}`,
-      ).toBe(true);
-    }
   });
 
   it('keeps both branch fills honest too, every hue', () => {
@@ -1240,7 +1199,6 @@ describe('EVERY fallback in views/treemap.ts is pinned to its token', () => {
   it('matches every COLOUR and STRING fallback', () => {
     for (const [fallback, token] of [
       [PALETTE.surface, '--tm-canvas'],
-      [PALETTE.kindBase, '--tm-kind-base'],
       [PALETTE.hoverEdge, '--tm-hover-edge'],
       [PALETTE.selectEdge, '--tm-select-edge'],
       [PALETTE.selectChipInk, '--text-on-selection'],
@@ -1283,7 +1241,11 @@ describe('EVERY fallback in views/treemap.ts is pinned to its token', () => {
       [PALETTE.labelWeight, '--tm-label-weight', ''],
       [DEFAULT_ZOOM_MS, '--dur-zoom', 'ms'],
       [DEFAULT_SCAN_TICK_MS, '--dur-scan-tick', 'ms'],
-      [DEFAULT_MODE_MS, '--dur-mode', 'ms'],
+      // ⚠️ `--dur-mode` HAD A ROW HERE AND NO LONGER DOES. `DEFAULT_MODE_MS` was
+      // the colour-mode cross-fade's fallback; the constant, the fade and the
+      // TOKEN are all removed together (2026-08-23). That pairing is the point
+      // of this whole enumeration — a fallback and its token are one decision,
+      // and the failure this table exists to catch is one of them moving alone.
     ] as const) {
       const value = resolvedTokenValue(token);
       expect(value, `${token} must be declared`).not.toBeNull();
@@ -1487,8 +1449,8 @@ describe('cellFill', () => {
     // tile's fill answers exactly one question.
     const violet = PALETTE.branch[0];
     for (const depth of [1, 2, 3, 4, 9]) {
-      expect(cellFill(cell({ branch: 0, depth }), 'size', PALETTE, false)).toBe(violet?.base);
-      expect(cellFill(cell({ branch: 0, depth }), 'size', PALETTE, true)).toBe(violet?.leaf);
+      expect(cellFill(cell({ branch: 0, depth }), PALETTE, false)).toBe(violet?.base);
+      expect(cellFill(cell({ branch: 0, depth }), PALETTE, true)).toBe(violet?.leaf);
     }
   });
 
@@ -1496,10 +1458,10 @@ describe('cellFill', () => {
     // The parent is now read by the FOLD and by nothing else. A node that
     // composited over it would put nesting back on the lightness channel.
     const amber = PALETTE.branch[2];
-    expect(cellFill(cell({ branch: 2, depth: 4 }), 'size', PALETTE, false, '#FFFFFF')).toBe(
+    expect(cellFill(cell({ branch: 2, depth: 4 }), PALETTE, false, '#FFFFFF')).toBe(
       amber?.base,
     );
-    expect(cellFill(cell({ branch: 2, depth: 4 }), 'size', PALETTE, true, '#000000')).toBe(
+    expect(cellFill(cell({ branch: 2, depth: 4 }), PALETTE, true, '#000000')).toBe(
       amber?.leaf,
     );
   });
@@ -1521,202 +1483,40 @@ describe('cellFill', () => {
   it('gives a branchless tile the fold grey rather than branch zero', () => {
     // `-1` is the root cell and anything synthetic that slipped past the two
     // checks. Branch zero would read as "this belongs to the first folder".
-    expect(cellFill(cell({ branch: -1 }), 'size', PALETTE)).toBe(PALETTE.smaller);
-    expect(cellFill(cell({ branch: 99 }), 'size', PALETTE)).toBe(PALETTE.smaller);
+    expect(cellFill(cell({ branch: -1 }), PALETTE)).toBe(PALETTE.smaller);
+    expect(cellFill(cell({ branch: 99 }), PALETTE)).toBe(PALETTE.smaller);
   });
 
-  it('paints Kind mode in TWO STATES rather than along a ramp', () => {
-    /* ┌───────────────────────────────────────────────────────────────────────┐
-       │  ⚠️⚠️ ALPHA-AS-SHARE IS RETIRED (2026-08-18 ruling §A). Opacity is the  │
-       │  least comparable channel a treemap has — two tiles of one class at    │
-       │  different alphas sit apart, over different neighbours, at different   │
-       │  sizes — so a ramp spent a channel on a magnitude no reader recovers.  │
-       │  The old 0.55 floor was that already being conceded: half the range    │
-       │  went on making the fill visible at all.                               │
-       │                                                                        │
-       │  ⚠️ AND THE RAMP CONTRADICTED THE RULE FORTY LINES BELOW IT — `cellFill`│
-       │  declines to lighten a Kind leaf because "two tiles of the same class  │
-       │  look the same", which alpha-as-share broke on every tile.             │
-       └───────────────────────────────────────────────────────────────────────┘ */
-    const media = PALETTE.kind['media'] ?? '';
-
-    // At or above the threshold: the class colour FLAT, no composite at all.
-    for (const share of [KIND_SHARE_FULL, 60, 99, 100]) {
-      expect(cellFill(cell({ kindClass: 'media', kindShare: share }), 'kind', PALETTE)).toBe(media);
-    }
-    // Below it: one fixed alpha over the Kind ground. "Mostly something else."
-    for (const share of [KIND_SHARE_MIN, 10, 25, KIND_SHARE_FULL - 1]) {
-      expect(cellFill(cell({ kindClass: 'media', kindShare: share }), 'kind', PALETTE)).toBe(
-        compositeOver(media, KIND_ALPHA_PARTIAL, PALETTE.kindBase),
-      );
-    }
-    // ⚠️ THE NEGATIVE HALF: exactly TWO fills across the whole share range, so a
-    // ramp reintroduced through any door fails here rather than merely looking
-    // different. 101 shares, two answers.
-    const distinct = new Set(
-      Array.from({ length: 101 }, (_, share) =>
-        cellFill(cell({ kindClass: 'media', kindShare: share }), 'kind', PALETTE),
-      ),
-    );
-    // The third is the branch fill, from the sub-1% refusal below.
-    expect(distinct.size).toBe(3);
-    expect(KIND_SHARE_FULL).toBe(50);
-    expect(KIND_ALPHA_PARTIAL).toBe(0.62);
-  });
-
-  it('hands back the class token itself at full strength, not a composite of it', () => {
-    // ⚠️ `compositeOver(x, 1, ground)` is value-identical TODAY and this asserts
-    // the identity rather than the arithmetic. The firewall and the shared-
-    // palette tests both compare fills to tokens BY STRING, so a fill that is
-    // supposed to BE its token must not depend on a rounding path staying exact.
-    for (const name of KIND_CLASSES) {
-      const token = PALETTE.kind[name] ?? '';
-      expect(cellFill(cell({ kindClass: name, kindShare: 100 }), 'kind', PALETTE)).toBe(token);
-    }
-  });
-
-  it('refuses to paint a class that holds almost none of the tile', () => {
-    /* ┌───────────────────────────────────────────────────────────────────────┐
-       │  ⚠️⚠️ TWO DIFFERENT FAULTS, AND THE FLOOR ONLY ANSWERS ONE. `kindShare`│
-       │  is the share held by the tile's DOMINANT class — an argmax — so a     │
-       │  folder whose largest class is 0.4% media was painted media. The floor │
-       │  answers a LEGIBILITY fault ("at share/100 that tile was invisible")   │
-       │  and ruling 15 fixed it; "this tile is a claim about a class that      │
-       │  holds almost none of it" is a TRUTH fault, and 0.55 made it WORSE     │
-       │  than 0.25 — the same false classification, at over half strength.     │
-       │                                                                      │
-       │  A REFUSAL, NEVER A FAINTER FILL. Drawing the wrong claim quietly is   │
-       │  still drawing it, and it would re-open the legibility fault the floor │
-       │  just closed. Below the gate the tile takes the branch fill, which is  │
-       │  what an unrecognised class already gets.                             │
-       │                                                                      │
-       │  ⚠️ THE COST, NAMED: "90% files I do not recognise" and "no class      │
-       │  reached 1%" are the same rectangle. `views/inspector.ts` holds the    │
-       │  identical gate on the row's fill AND on its spoken class word, so the │
-       │  three surfaces cannot disagree about what the evidence supports.      │
-       └───────────────────────────────────────────────────────────────────────┘ */
-    const branch = PALETTE.branch[0];
-    for (const share of [0, 0.4, 0.99]) {
-      expect(cellFill(cell({ kindClass: 'media', kindShare: share }), 'kind', PALETTE, false)).toBe(
-        branch?.base,
-      );
-      // And the fall-through is the WHOLE Size-mode answer, leaf step included:
-      // a tile that makes no Kind claim is drawn exactly as Size mode draws it,
-      // rather than as a third thing that means neither.
-      expect(cellFill(cell({ kindClass: 'media', kindShare: share }), 'kind', PALETTE, true)).toBe(
-        branch?.leaf,
-      );
-    }
-    // The negative half: at the gate itself the claim IS made, so this is a
-    // threshold rather than a blanket refusal of small shares.
-    expect(
-      cellFill(cell({ kindClass: 'media', kindShare: KIND_SHARE_MIN }), 'kind', PALETTE, false),
-    ).not.toBe(branch?.base);
-    expect(KIND_SHARE_MIN).toBe(1);
-  });
-
-  it('keeps the share WEAKLY monotone, which is what two states allows', () => {
-    // ⚠️ THE OLD ASSERTION WAS STRICT (`toBeGreaterThan`) AND IT WAS A CLAIM
-    // ABOUT A RAMP. Under two states the map still never gets DARKER as a class
-    // takes more of a tile — which is the property a reader actually relies on —
-    // but it is flat within each state. Asserting strictness here would be
-    // asserting the ramp's existence, which is exactly the mistake gotcha 17
-    // records as "the tripwire asserts the DEFECT".
-    let last = -1;
-    for (const share of [KIND_SHARE_MIN, 10, 25, 49, KIND_SHARE_FULL, 75, 99, 100]) {
-      const fill = cellFill(cell({ kindClass: 'code', kindShare: share }), 'kind', PALETTE);
-      const lum = relativeLuminance(fill) ?? 0;
-      expect(lum).toBeGreaterThanOrEqual(last);
-      last = lum;
-    }
-    // And the step is real rather than a rounding artefact: the two states are
-    // separated on every class the mode can paint. `other` is the narrowest at
-    // ΔE 4.42 and is recorded at `--tm-kind-other`; nothing is zero.
-    for (const name of KIND_CLASSES) {
-      const below = cellFill(cell({ kindClass: name, kindShare: 49 }), 'kind', PALETTE);
-      const above = cellFill(cell({ kindClass: name, kindShare: 50 }), 'kind', PALETTE);
-      expect(below).not.toBe(above);
-    }
-  });
-
-  it('clamps a share outside 0..100', () => {
-    const media = PALETTE.kind['media'] ?? '';
-    expect(cellFill(cell({ kindClass: 'media', kindShare: 250 }), 'kind', PALETTE)).toBe(media);
-    // ⚠️ A NEGATIVE SHARE IS NOT CLAMPED INTO A CLAIM ANY MORE. It used to land
-    // on the floor composite, which meant a wire carrying nonsense produced a
-    // confident classification; it is below `KIND_SHARE_MIN`, so it is refused
-    // like any other share too small to mean anything.
-    expect(cellFill(cell({ kindClass: 'media', kindShare: -40 }), 'kind', PALETTE)).toBe(
-      PALETTE.branch[0]?.base,
-    );
-  });
-
-  it('does NOT lighten a Kind leaf, which is the one place the modes diverge', () => {
-    // ⚠️ THE CLASS COLOUR IS THE DATUM HERE, so lightening a `media` leaf would
-    // drag it toward a neutral the `media` tiles beside it are not — and the
-    // mode's whole claim is that two tiles of the same class look the same.
-    // Container-versus-leaf is carried by the nesting stroke and by the map's
-    // own geometry, neither of which costs this mode a channel.
-    //
-    // ⚠️ FROM THE GATE UPWARD. Below `KIND_SHARE_MIN` the tile is not in Kind
-    // mode's palette at all — it falls through to the branch fill, where the
-    // leaf step is exactly right and is asserted by the refusal test above.
-    for (const name of KIND_CLASSES) {
-      for (const share of [KIND_SHARE_MIN, 37, 100]) {
-        const container = cellFill(cell({ kindClass: name, kindShare: share }), 'kind', PALETTE, false);
-        const leaf = cellFill(cell({ kindClass: name, kindShare: share }), 'kind', PALETTE, true);
-        expect(leaf).toBe(container);
-      }
-    }
-  });
-
-  it('does not composite a Kind tile over its parent at any depth', () => {
-    // The plates are gone from both modes. The parent's fill carries the
-    // PARENT's class, so plating onto it would have painted a code folder inside
-    // a media folder in media.
-    const parent = cellFill(cell({ kindClass: 'media', kindShare: 90 }), 'kind', PALETTE);
-    const flat = cellFill(cell({ kindClass: 'code', kindShare: 60, depth: 1 }), 'kind', PALETTE);
-    for (const depth of [2, 3, 6, 9]) {
-      expect(
-        cellFill(cell({ kindClass: 'code', kindShare: 60, depth }), 'kind', PALETTE, false, parent),
-      ).toBe(flat);
-    }
-  });
-
-  it('falls back to the branch fill for a class it does not know', () => {
-    // A colour is not a thing to invent. The branch is at least true about where
-    // the tile sits.
-    expect(cellFill(cell({ kindClass: 'quantum', kindShare: 90 }), 'kind', PALETTE)).toBe(
-      PALETTE.branch[0]?.base,
-    );
-    expect(cellFill(cell({ kindClass: 'quantum', kindShare: 90 }), 'kind', PALETTE, true)).toBe(
-      PALETTE.branch[0]?.leaf,
-    );
-  });
+  // ⚠️ NINE `it` BLOCKS STOOD HERE AND THEY WERE THE KIND MODE'S WHOLE FILL
+  // CONTRACT — the two-state alpha, the flat token at full share, the share gate
+  // that REFUSED rather than dimmed, the weak monotonicity, the clamp, the
+  // suppressed leaf lightening, the parent-independence at every depth, and the
+  // unknown-class fallback. All removed with the mode (2026-08-23). Two of their
+  // arguments are recorded at `views/treemap.ts` where the constants stood,
+  // because both are about fills in general rather than about that mode:
+  // OPACITY IS THE LEAST COMPARABLE CHANNEL A TREEMAP HAS, and A DIMMER WRONG
+  // CLAIM IS STILL A WRONG CLAIM.
 
   it('draws an unrecognised kind as a plain tile', () => {
     // `shared/ipc.ts`: a `default:` that skipped unknown kinds "would silently
     // delete the one number DriveShark exists to show".
-    expect(cellFill(cell({ kind: 'sparse-clone', branch: 1, depth: 2 }), 'size', PALETTE)).toBe(
+    expect(cellFill(cell({ kind: 'sparse-clone', branch: 1, depth: 2 }), PALETTE)).toBe(
       PALETTE.branch[1]?.base,
     );
   });
 
-  it('keeps the DARK hatch for hidden space alone, in both modes', () => {
+  it('keeps the DARK hatch for hidden space alone', () => {
     // ⚠️ THE FOLD USED TO SHARE THE NEAR-BLACK AND NO LONGER DOES. A reader had
     // no way to tell "there is more here, ask me" from "these bytes were never
     // surveyed" except by hovering. Hidden space keeps it because hidden space
     // genuinely is a hole in the survey.
-    for (const mode of ['size', 'kind'] as const) {
-      expect(cellFill(cell({ kind: 'hidden', branch: 3 }), mode, PALETTE)).toBe(
-        PALETTE.hatch.ground,
-      );
-      const fold = cellFill(cell({ kind: 'smaller', branch: 3 }), mode, PALETTE);
-      expect(fold).not.toBe(PALETTE.hatch.ground);
-      expect(relativeLuminance(fold) ?? 0).toBeGreaterThan(
-        relativeLuminance(PALETTE.hatch.ground) ?? 0,
-      );
-    }
+    // (This ran over both colour modes until 2026-08-23; there is one.)
+    expect(cellFill(cell({ kind: 'hidden', branch: 3 }), PALETTE)).toBe(PALETTE.hatch.ground);
+    const fold = cellFill(cell({ kind: 'smaller', branch: 3 }), PALETTE);
+    expect(fold).not.toBe(PALETTE.hatch.ground);
+    expect(relativeLuminance(fold) ?? 0).toBeGreaterThan(
+      relativeLuminance(PALETTE.hatch.ground) ?? 0,
+    );
   });
 });
 
@@ -1769,7 +1569,7 @@ describe('foldFill and foldGround', () => {
     expect(foldGround(cell({ kind: 'smaller', branch: 4 }), PALETTE, null)).toBe(
       PALETTE.branch[4]?.base,
     );
-    expect(cellFill(cell({ kind: 'smaller', branch: 4 }), 'size', PALETTE, false, null)).toBe(
+    expect(cellFill(cell({ kind: 'smaller', branch: 4 }), PALETTE, false, null)).toBe(
       foldFill(PALETTE.branch[4]?.base ?? '', PALETTE),
     );
   });
@@ -1786,21 +1586,11 @@ describe('foldFill and foldGround', () => {
     // derivation (L* 48.51, 4.05:1, ΔE 26.82 from the nearest branch fill) is a
     // claim about this tile.
     expect(foldGround(cell({ kind: 'smaller', branch: -1 }), PALETTE, null)).toBeNull();
-    expect(cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', PALETTE)).toBe(PALETTE.smaller);
+    expect(cellFill(cell({ kind: 'smaller', branch: -1 }), PALETTE)).toBe(PALETTE.smaller);
     // And it is measurably the light grey rather than a tint of it.
     expect(
-      relativeLuminance(cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', PALETTE)) ?? 0,
+      relativeLuminance(cellFill(cell({ kind: 'smaller', branch: -1 }), PALETTE)) ?? 0,
     ).toBeGreaterThan(relativeLuminance(foldFill(PALETTE.smaller, PALETTE)) ?? 1);
-  });
-
-  it('paints the same tint in Kind mode, because a fold has no class', () => {
-    // `kindShare` is 0 on every synthetic tile by the wire's rule: a fold is
-    // bytes nobody classified, and colouring it as something we could classify
-    // is the one thing the mode must not do.
-    const parent = PALETTE.branch[0]?.base ?? '';
-    expect(cellFill(cell({ kind: 'smaller', branch: 0 }), 'kind', PALETTE, false, parent)).toBe(
-      foldFill(parent, PALETTE),
-    );
   });
 });
 
@@ -1908,28 +1698,23 @@ function everyMapFill(palette: TreemapPalette): { what: string; hex: string }[] 
   // Size mode. A leaf takes the lightened pair and can never be a fold's ground,
   // because a leaf is the end of the road and has nothing drawn inside it.
   palette.branch.forEach((_, b) => {
-    parent(`Size --tm-branch-${b}`, cellFill(cell({ branch: b }), 'size', palette, false));
-    push(`Size --tm-branch-${b}-leaf`, cellFill(cell({ branch: b }), 'size', palette, true));
+    parent(`Size --tm-branch-${b}`, cellFill(cell({ branch: b }), palette, false));
+    push(`Size --tm-branch-${b}-leaf`, cellFill(cell({ branch: b }), palette, true));
   });
 
-  // Kind mode. `KIND_SHARE_MIN` is the lowest share that gets a class colour at
-  // all, so it is the DARKEST a classified tile can be — the end of this scale
-  // that a ground below the canvas would drag under. 100 is the other end, and
-  // the midpoint is carried so a non-monotone alpha could not hide between them.
-  for (const kindClass of KIND_CLASSES) {
-    for (const kindShare of [KIND_SHARE_MIN, 50, 100]) {
-      parent(
-        `Kind ${kindClass} @ share ${kindShare}`,
-        cellFill(cell({ kindClass, kindShare }), 'kind', palette),
-      );
-    }
-  }
+  // ⚠️ EIGHTEEN KIND ROWS STOOD HERE — six classes at three shares — AND THEY
+  // WERE PARENTS, so the fold loop below derived eighteen more from them. All
+  // removed with the Kind mode (2026-08-23). THE SWEEP MUST STILL SWEEP: the
+  // branch rows above and the fold rows below are the whole population now, and
+  // `EXPECTED_FILL_SURFACES` is re-pinned from a RUN rather than computed, so a
+  // future edit that silently empties this function goes red on the count before
+  // it can go green on the rule.
 
   // Every fold but one: its parent tile's own fill mixed toward the canvas.
   for (const { what, hex } of parents) {
     push(
       `fold inside ${what}`,
-      cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', palette, false, hex),
+      cellFill(cell({ kind: 'smaller', branch: -1 }), palette, false, hex),
     );
   }
 
@@ -1938,7 +1723,7 @@ function everyMapFill(palette: TreemapPalette): { what: string; hex: string }[] 
   palette.branch.forEach((_, b) => {
     push(
       `exploded depth-1 fold, branch ${b}`,
-      cellFill(cell({ kind: 'smaller', branch: b }), 'size', palette, false, null),
+      cellFill(cell({ kind: 'smaller', branch: b }), palette, false, null),
     );
   });
 
@@ -1946,25 +1731,23 @@ function everyMapFill(palette: TreemapPalette): { what: string; hex: string }[] 
   // it is the one fold read against bare canvas rather than inside a parent.
   push(
     '--tm-smaller (the scan root’s own fold)',
-    cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', palette, false, null),
+    cellFill(cell({ kind: 'smaller', branch: -1 }), palette, false, null),
   );
 
-  // Hidden space, in both modes. `cellFill` answers the hatch GROUND; the LINE
-  // is painted over it by `hatchPattern`, so it is a fill on this map too and
-  // the darker of the two is the one that decides this rule.
-  for (const mode of ['size', 'kind'] as const) {
-    push(`hidden space, ${mode} mode (--tm-hatch-b, the ground)`, cellFill(cell({ kind: 'hidden' }), mode, palette));
-  }
+  // Hidden space. `cellFill` answers the hatch GROUND; the LINE is painted over
+  // it by `hatchPattern`, so it is a fill on this map too and the darker of the
+  // two is the one that decides this rule. (This ran once per colour mode until
+  // 2026-08-23 and the two answers were always identical, which is why the loop
+  // collapsing to one line costs the sweep nothing.)
+  push('hidden space (--tm-hatch-b, the ground)', cellFill(cell({ kind: 'hidden' }), palette));
   push('--tm-hatch-a (the hatch line)', palette.hatch.line);
 
-  // ⚠️ NOT A DRAWN TILE, AND IT IS HERE ANYWAY — NAMED SO NOBODY READS IT AS
-  // ONE. `--tm-kind-base` is the ground every Kind fill composites over, seen
-  // through at most 45% of a tile since the alpha floor rose to 0.55. It is the
-  // value the whole low-share end of Kind mode is pulled toward, so a ground
-  // below the canvas puts tiles below it without any single token being wrong —
-  // which is precisely the argument `tokens.css` gives for it not being
-  // `--tm-canvas` in the first place.
-  push('--tm-kind-base (the ground every Kind fill is mixed toward)', palette.kindBase);
+  // ⚠️ ONE NON-TILE ROW STOOD HERE, `--tm-kind-base`, and it is removed with the
+  // mode. What it was FOR is worth keeping as a shape: it was not a drawn tile,
+  // it was the GROUND a whole family of tiles was pulled toward, so a ground
+  // below the canvas would have put tiles below it WITHOUT ANY SINGLE TOKEN
+  // BEING WRONG. If this palette ever grows a second ground, it belongs in this
+  // sweep for that reason and not because anything paints it.
 
   return rows;
 }
@@ -1987,14 +1770,30 @@ describe.each([
   it('is looking at every fill it claims to be looking at', () => {
     const rows = everyMapFill(palette);
     // A sweep that found nothing passes silently. So does one that quietly
-    // narrowed to the ten Size-mode fills the previous instrument covered.
-    expect(rows.length).toBeGreaterThanOrEqual(60);
+    // narrowed to the ten branch fills the oldest instrument covered.
+    //
+    // ⚠️ THE FLOOR WAS `>= 60` AND IT IS AN EXACT 23 SINCE 2026-08-23. Eighteen
+    // Kind rows and the eighteen folds derived from them left with the mode, and
+    // a `>=` floor that survives losing 36 rows is a floor that has stopped being
+    // able to fire. The number is RE-PINNED FROM A RUN rather than computed here
+    // `[verified: run 2026-08-23 — 23 rows, both palettes]`: ten branch fills
+    // (five containers, five leaves), five folds inside the CONTAINERS only —
+    // a leaf is the end of the road and can never be a fold's ground — five
+    // exploded depth-1 folds, the branchless fold, the hatch ground and the hatch
+    // line. It is exact because at this size an inequality proves nothing.
+    expect(rows.length).toBe(23);
     expect(palette.branch.length).toBe(5);
-    // The rows the OLD sweep did not have, named individually — an enumeration
-    // that lost these would still clear the count above.
+    // The rows a narrowed enumeration would lose first, named individually — a
+    // sweep that kept only the ten branch fills would still be 10 and would fail
+    // the count above, but naming them is what says WHICH rows the count is of.
     const what = rows.map((r) => r.what);
-    expect(what).toContain('fold inside Kind media @ share 1');
     expect(what).toContain('fold inside Size --tm-branch-3');
+    expect(what).toContain('exploded depth-1 fold, branch 0');
+    // ⚠️ AND THE NEGATIVE HALF OF THE SAME CLAIM: a LEAF is never a fold's
+    // ground, so the sweep must not have grown a row for one. Five such rows
+    // would clear the count above by five and would be measuring a tile the map
+    // cannot draw.
+    expect(what).not.toContain('fold inside Size --tm-branch-3-leaf');
     expect(what).toContain('--tm-hatch-a (the hatch line)');
     expect(what).toContain('--tm-smaller (the scan root’s own fold)');
     // Every row is a colour that parsed. An unparseable fill would otherwise
@@ -2013,17 +1812,22 @@ describe.each([
 
   it('records WHICH fold is actually the darkest, which is not the one the gate above pins', () => {
     /* ┌─────────────────────────────────────────────────────────────────────────┐
-       │  ⚠️⚠️ THE GATE ABOVE PINS ITS OWN SUBSET'S WORST CASE, NOT THE MAP'S.   │
-       │  The darkest fold the map can paint is a fold inside a LOW-SHARE KIND   │
-       │  TILE, which that sweep has no row for. Since the suite-style pass     │
-       │  (2026-08-23) raised the canvas to `#1D1A16`:                          │
+       │  ⚠️⚠️ THIS ROW WAS `the gate above pins its own subset's worst case,     │
+       │  NOT THE MAP'S`, AND THE TWO CONVERGED ON 2026-08-23. The darkest fold  │
+       │  the map could paint was a fold inside a LOW-SHARE KIND TILE — a row    │
+       │  the other sweep had none of — and the Kind colour mode is removed by   │
+       │  user decision, so both sweeps now bottom out on the same fold. The row │
+       │  is KEPT rather than deleted, because it is what would notice the day    │
+       │  the two diverge again.                                                 │
        │                                                                        │
-       │    fold inside Kind other @ share 1    #302b24    2.35x the canvas      │
-       │    fold over branch 4 (lime container) #2f3619    3.13x   <- the pin    │
+       │    fold over branch 4 (lime container) #2f3619    3.13x   <- both       │
+       │    fold over branch 3 (rose container) #482c35    3.25x                 │
        │    fold over branch 0 (violet cont.)   #372c61    3.29x                 │
        │                                                                        │
        │  `[verified: run 2026-08-23 — through cellFill, both palettes]`. The    │
-       │  cool figures these replace, for the record: `#24272e` 4.20x,           │
+       │  retired Kind worst case, for the record: `#302b24` at 2.35x, which is  │
+       │  why the ratio pinned below RISES by removing a mode rather than        │
+       │  falling. The cool figures before the warm retint: `#24272e` 4.20x,     │
        │  `#283117` 5.62x, `#30275f` 6.03x.                                      │
        │                                                                        │
        │  ⚠️ THE RATIOS ALL FELL AGAIN, TWICE NOW, AND FOR TWO DIFFERENT         │
@@ -2058,12 +1862,12 @@ describe.each([
       .sort((a, b) => a.y - b.y);
 
     const darkest = folds[0];
-    expect(darkest?.what).toBe('fold inside Kind other @ share 1');
-    expect(darkest?.hex).toBe('#302b24');
+    expect(darkest?.what).toBe('fold inside Size --tm-branch-4');
+    expect(darkest?.hex).toBe('#2f3619');
     // Above the canvas — the rule — with the measured margin recorded so an
     // erosion is a number rather than a still-passing assertion.
     expect((darkest?.y ?? 0) / canvas).toBeGreaterThan(1);
-    expect((darkest?.y ?? 0) / canvas).toBeCloseTo(2.35, 1);
+    expect((darkest?.y ?? 0) / canvas).toBeCloseTo(3.13, 1);
     // ⚠️ AND THE HALF THE LUMINANCE RATIO DOES NOT SAY: the darkest fold on the
     // map still carries a legible label, which is the reason the ruling's
     // proposed L* floor for folds was refused as a rule nothing exercises.
@@ -2233,8 +2037,6 @@ function chainedCell(over: Partial<ChainedFillCell> = {}): ChainedFillCell {
     kind: 'node',
     depth: 1,
     branch: 0,
-    kindClass: 'other',
-    kindShare: 0,
     parentCell: 0,
     ...over,
   };
@@ -2297,7 +2099,7 @@ describe('buildFills', () => {
 
   it('fills every container with the base and every leaf with the leaf step', () => {
     const out: string[] = [];
-    buildFills(MAP, 'size', PALETTE, out);
+    buildFills(MAP, PALETTE, out);
     const violet = PALETTE.branch[0];
 
     expect(out[1]).toBe(violet?.base); // has children
@@ -2313,7 +2115,7 @@ describe('buildFills', () => {
     // are the same rectangle at the same depth; the map's geometry cannot tell
     // them apart, and this is the whole of what the fill channel now buys.
     const out: string[] = [];
-    buildFills(MAP, 'size', PALETTE, out);
+    buildFills(MAP, PALETTE, out);
     expect(out[1]).not.toBe(out[2]);
   });
 
@@ -2325,7 +2127,6 @@ describe('buildFills', () => {
         chainedCell({ depth: 1, parentCell: 0 }),
         chainedCell({ depth: 2, parentCell: 1, kind: 'smaller', branch: 0 }),
       ],
-      'size',
       PALETTE,
       out,
     );
@@ -2341,7 +2142,6 @@ describe('buildFills', () => {
     const out: string[] = [];
     buildFills(
       [ROOT_CELL, chainedCell({ depth: 1, parentCell: 0, kind: 'smaller', branch: 3 })],
-      'size',
       PALETTE,
       out,
     );
@@ -2361,7 +2161,7 @@ describe('buildFills', () => {
 
   it('reuses the caller’s array rather than allocating one', () => {
     const out: string[] = ['stale', 'stale', 'stale', 'stale', 'stale', 'stale', 'stale', 'stale'];
-    buildFills(MAP, 'size', PALETTE, out);
+    buildFills(MAP, PALETTE, out);
     expect(out).toHaveLength(MAP.length);
     expect(out).not.toContain('stale');
   });
@@ -2372,7 +2172,6 @@ describe('buildFills', () => {
     const out: string[] = [];
     buildFills(
       [ROOT_CELL, chainedCell({ depth: 2, parentCell: 4, kind: 'smaller', branch: 1 })],
-      'size',
       PALETTE,
       out,
     );
@@ -2383,7 +2182,6 @@ describe('buildFills', () => {
     const out: string[] = [];
     buildFills(
       [ROOT_CELL, chainedCell({ depth: 1 }), chainedCell({ depth: 1, kind: 'hidden', branch: -1 })],
-      'size',
       PALETTE,
       out,
     );
@@ -2408,7 +2206,7 @@ function everyFill(): { readonly what: string; readonly fill: string }[] {
       for (let depth = 1; depth <= 9; depth += 1) {
         out.push({
           what: `size branch ${branch} ${isLeaf ? 'leaf' : 'base'} d${depth}`,
-          fill: cellFill(cell({ branch, depth }), 'size', PALETTE, isLeaf),
+          fill: cellFill(cell({ branch, depth }), PALETTE, isLeaf),
         });
       }
     }
@@ -2431,19 +2229,14 @@ function everyFill(): { readonly what: string; readonly fill: string }[] {
   // paints the flat token. That flat token is the floor case, and it is swept.
   out.push({
     what: 'fold neutral (branchless, flat)',
-    fill: cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', PALETTE, false, null),
+    fill: cellFill(cell({ kind: 'smaller', branch: -1 }), PALETTE, false, null),
   });
 
-  for (const name of KIND_CLASSES) {
-    for (let share = 0; share <= 100; share += 1) {
-      for (const isLeaf of [false, true]) {
-        out.push({
-          what: `kind ${name} ${share}% ${isLeaf ? 'leaf' : 'base'}`,
-          fill: cellFill(cell({ kindClass: name, kindShare: share }), 'kind', PALETTE, isLeaf),
-        });
-      }
-    }
-  }
+  // ⚠️ 1,212 KIND SURFACES STOOD HERE — six classes x 101 shares x leaf/base —
+  // and they are removed with the mode (2026-08-23). They were the bulk of this
+  // sweep by count and they are why the shipped worst cases were Kind fills; the
+  // remaining population is branch fills and folds, whose worst case is BETTER.
+  // The count is re-pinned from a run below rather than recomputed here.
 
   return out;
 }
@@ -2555,15 +2348,12 @@ describe('the colour firewall, over the whole computed scheme', () => {
     }
   });
 
-  it('never lets a KIND fallback colour BE one', () => {
-    // Two of the six ARE the ruled nudges — `media` is the nudged violet and
-    // `code` the nudged teal — so they carry the argument that moved here when
-    // the ramp's d4 steps were deleted. And `document` is `#A8D16A`, which is
-    // the reference's proposed `--positive` byte for byte: the day that token is
-    // minted, this row is what goes red.
-    for (const name of KIND_CLASSES) expect(forbidden(PALETTE.kind[name] ?? '')).toBeNull();
-    expect(forbidden(PALETTE.kindBase)).toBeNull();
-  });
+  // ⚠️ A KIND-FALLBACK ROW STOOD HERE AND IT IS REMOVED WITH THE MODE
+  // (2026-08-23). Its argument survives at the branch leaves, which now hold the
+  // literals it was guarding: two of the six Kind classes WERE the ruled nudges
+  // — the nudged violet and the nudged teal — and one was `#A8D16A`, the
+  // reference's proposed `--positive` byte for byte. The sweep below is what
+  // actually holds the line, because it reads the role set out of the file.
 
   it('never lets ANY computed fill land on one', () => {
     for (const { what, fill } of everyFill()) {
@@ -2612,7 +2402,7 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     // so the residual clears the gate anyway. What it must not do is clear it by
     // much: hidden space is the absence of a tile, and it is the darkest thing
     // the map can draw.
-    const hatch = relativeLuminance(cellFill(cell({ kind: 'hidden' }), 'size', PALETTE)) ?? 1;
+    const hatch = relativeLuminance(cellFill(cell({ kind: 'hidden' }), PALETTE)) ?? 1;
     for (const { what, fill } of everyFill()) {
       expect(relativeLuminance(fill) ?? 0, `${what} is ${fill}`).toBeGreaterThan(hatch);
     }
@@ -2629,7 +2419,7 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
       }
     }
     expect(
-      relativeLuminance(cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', PALETTE)) ?? 0,
+      relativeLuminance(cellFill(cell({ kind: 'smaller', branch: -1 }), PALETTE)) ?? 0,
     ).toBeGreaterThan(CANVAS);
   });
 
@@ -2744,22 +2534,20 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
  * and none is darker than the canvas, so it deliberately repeats the same fill at
  * nine depths and two leaf states — which would weight this audit toward whatever
  * it happens to repeat. This is the DISTINCT set the reference's assertion 6 is
- * about: the ten branch fills, six Kind classes at every whole share over the
- * alpha floor, the ten fold tints, and the branchless fold. 627 rows.
+ * about: the ten branch fills, the ten fold tints, and the branchless fold.
+ *
+ * ⚠️ IT WAS 627 ROWS. Six Kind classes at every whole share over the alpha floor
+ * were 606 of them, and they are removed with the mode (2026-08-23). The worst
+ * cases the ink was chosen against were ALL Kind fills, so every surface that
+ * left was tighter than every surface that stays and the ink's promise holds a
+ * fortiori — but "627" is quoted in `tokens.css` and in `docs/design.md` and must
+ * not be restated from this comment. The count below is re-pinned from a RUN.
  */
 function everyLabelSurface(): { readonly what: string; readonly fill: string }[] {
   const out: { what: string; fill: string }[] = [];
   for (let b = 0; b < PALETTE.branch.length; b += 1) {
-    out.push({ what: `branch ${b} container`, fill: cellFill(cell({ branch: b }), 'size', PALETTE, false) });
-    out.push({ what: `branch ${b} leaf`, fill: cellFill(cell({ branch: b }), 'size', PALETTE, true) });
-  }
-  for (const name of KIND_CLASSES) {
-    for (let share = 0; share <= 100; share += 1) {
-      out.push({
-        what: `kind ${name} ${share}%`,
-        fill: cellFill(cell({ kindClass: name, kindShare: share }), 'kind', PALETTE),
-      });
-    }
+    out.push({ what: `branch ${b} container`, fill: cellFill(cell({ branch: b }), PALETTE, false) });
+    out.push({ what: `branch ${b} leaf`, fill: cellFill(cell({ branch: b }), PALETTE, true) });
   }
   for (let b = 0; b < PALETTE.branch.length; b += 1) {
     out.push({ what: `fold over branch ${b}`, fill: foldFill(PALETTE.branch[b]?.base ?? '', PALETTE) });
@@ -2767,7 +2555,7 @@ function everyLabelSurface(): { readonly what: string; readonly fill: string }[]
   }
   out.push({
     what: 'fold branchless',
-    fill: cellFill(cell({ kind: 'smaller', branch: -1 }), 'size', PALETTE, false, null),
+    fill: cellFill(cell({ kind: 'smaller', branch: -1 }), PALETTE, false, null),
   });
   return out;
 }
@@ -2867,7 +2655,13 @@ describe('the label ink, measured as PAINTED rather than as declared', () => {
 
   it('audits the set the reference’s assertion is about, and it is not vacuous', () => {
     // A sweep that measured nothing would pass every floor below it.
-    expect(SURFACES).toHaveLength(627);
+    // ⚠️ 627 -> 21 ON 2026-08-23. Six Kind classes at every whole share were 606
+    // of the 627, and they left with the mode. RE-PINNED FROM A RUN, not
+    // recomputed `[verified: run 2026-08-23]`: ten branch fills, ten fold tints,
+    // and the branchless fold. The floors below are unchanged and every one of
+    // them now passes with MORE margin, because every surface that left was
+    // tighter than every surface that stays.
+    expect(SURFACES).toHaveLength(21);
     for (const { what, fill } of SURFACES) {
       expect(fill, `${what} does not parse`).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
@@ -3015,184 +2809,17 @@ describe('the label ink, measured as PAINTED rather than as declared', () => {
   });
 });
 
-describe('the colour-mode cross-fade', () => {
-  /* ┌─────────────────────────────────────────────────────────────────────────┐
-     │  ⚠️ THE ONE GENUINELY NEW MECHANISM IN THIS PASS, AND ITS TWO RULES ARE  │
-     │  STRUCTURAL RATHER THAN NUMERIC.                                        │
-     │                                                                        │
-     │  (1) GEOMETRY IS UNTOUCHED. Size and Kind are two readings of one map,  │
-     │  so the fade owns colours and nothing else — no relayout, no second     │
-     │  cell table, no label re-measure.                                       │
-     │                                                                        │
-     │  (2) LABELS ARE NOT SUPPRESSED, which is where it deliberately differs  │
-     │  from the zoom. The zoom hides them because text travelling with its    │
-     │  tile is text in motion; nothing about a label changes across a mode    │
-     │  switch, so hiding it would make a COLOUR change read as a reflow.      │
-     │                                                                        │
-     │  Both are asserted on the FILE, because the loop needs a browser and    │
-     │  this suite has no DOM. That is an exemption and here is what covers    │
-     │  it: the arithmetic the loop runs is `fadeChannel`, which is pure and   │
-     │  measured below, and the ink it picks is `inkForLuminance`, which is    │
-     │  the settled map's own predicate rather than a copy of it.              │
-     └─────────────────────────────────────────────────────────────────────────┘ */
-
-  it('is 180ms, and takes it from the token like every other duration', () => {
-    expect(DEFAULT_MODE_MS).toBe(180);
-    // ⚠️ NOT THE ZOOM'S 320. A zoom moves rectangles and the reader has to
-    // follow a shape; a mode switch moves nothing, so the duration only has to
-    // say "same map". The enumeration above pins the fallback to `--dur-mode`.
-    expect(DEFAULT_MODE_MS).toBeLessThan(DEFAULT_ZOOM_MS);
-    expect(cssNumberOfToken(resolvedTokenValue('--dur-mode') ?? '', 'ms')).toBe(DEFAULT_MODE_MS);
-  });
-
-  it('lands exactly on both ends, so no tile is left a rounding error off', () => {
-    // ⚠️ THE ENDPOINTS ARE THE ASSERTION THAT MATTERS. A blend that arrived one
-    // value off the palette would leave every tile subtly wrong for the rest of
-    // the session — invisible, permanent, and impossible to explain later.
-    for (const [from, to] of [
-      [0, 255],
-      [91, 47],
-      [255, 0],
-      [17, 17],
-    ] as const) {
-      expect(fadeChannel(from, to, 0)).toBe(from);
-      expect(fadeChannel(from, to, 1)).toBe(to);
-      // And out of range clamps rather than overshooting: a frame that arrives
-      // late must not extrapolate past the colour it was going to.
-      expect(fadeChannel(from, to, -0.5)).toBe(from);
-      expect(fadeChannel(from, to, 4)).toBe(to);
-    }
-  });
-
-  it('moves monotonically and only ever between the two ends', () => {
-    const from = 0x5b;
-    const to = 0xd5;
-    let last = -1;
-    for (let step = 0; step <= 20; step += 1) {
-      const v = fadeChannel(from, to, step / 20);
-      expect(v).toBeGreaterThanOrEqual(Math.min(from, to));
-      expect(v).toBeLessThanOrEqual(Math.max(from, to));
-      expect(v).toBeGreaterThanOrEqual(last);
-      last = v;
-    }
-    // Whole numbers throughout: the channel is about to be BOTH a hex byte and
-    // a luminance table index, and those two have to be the same number or the
-    // ink is decided for a colour the tile is not painted.
-    for (let step = 0; step <= 20; step += 1) {
-      expect(Number.isInteger(fadeChannel(from, to, step / 20))).toBe(true);
-    }
-  });
-
-  it('reproduces the settled fill exactly at t = 1, on the real palette', () => {
-    // The two ends of an actual switch: what a violet container is in Size mode
-    // and what the same tile is in Kind mode.
-    const sizeFill = cellFill(cell({ branch: 0 }), 'size', PALETTE, false);
-    const kindFill = cellFill(cell({ kindClass: 'media', kindShare: 40 }), 'kind', PALETTE);
-    const a = parseHex(sizeFill);
-    const b = parseHex(kindFill);
-    expect(a).not.toBeNull();
-    expect(b).not.toBeNull();
-    const at = (t: number): string =>
-      hexOfRgb(
-        fadeChannel(a?.r ?? 0, b?.r ?? 0, t),
-        fadeChannel(a?.g ?? 0, b?.g ?? 0, t),
-        fadeChannel(a?.b ?? 0, b?.b ?? 0, t),
-      );
-    expect(at(0)).toBe(sizeFill.toLowerCase());
-    expect(at(1)).toBe(kindFill.toLowerCase());
-    // And the middle is neither, which is what makes it a fade rather than a cut.
-    expect(at(0.5)).not.toBe(at(0));
-    expect(at(0.5)).not.toBe(at(1));
-  });
-
-  it('decides the ink from the interpolated fill, through the settled predicate', () => {
-    // ⚠️ A TILE WHOSE TWO MODES WANT DIFFERENT INKS CROSSES THE THRESHOLD
-    // SOMEWHERE INSIDE THE TRANSITION. Deciding at either end would leave the
-    // label unreadable for half of it, which is the one thing a cross-fade must
-    // not do — the map may not be less legible mid-switch than on either side.
-    const dark = '#1d1a16';
-    const light = '#d59e53';
-    expect(contrastText(dark)).toBe('light');
-    expect(contrastText(light)).toBe('dark');
-    const a = parseHex(dark);
-    const b = parseHex(light);
-    const inkAt = (t: number): string =>
-      inkForLuminance(
-        luminanceOfRgb(
-          fadeChannel(a?.r ?? 0, b?.r ?? 0, t),
-          fadeChannel(a?.g ?? 0, b?.g ?? 0, t),
-          fadeChannel(a?.b ?? 0, b?.b ?? 0, t),
-        ),
-      );
-    expect(inkAt(0)).toBe('light');
-    expect(inkAt(1)).toBe('dark');
-    // It flips ONCE — a label that changed ink twice inside 180ms would read as
-    // a flicker rather than as a transition.
-    let flips = 0;
-    for (let step = 1; step <= 60; step += 1) {
-      if (inkAt(step / 60) !== inkAt((step - 1) / 60)) flips += 1;
-    }
-    expect(flips).toBe(1);
-  });
-
-  it('shares ONE requestAnimationFrame with the zoom, and adds no second loop', () => {
-    // ⚠️ TWO LOOPS CAN BOTH BE LIVE, AND BOTH END WITH A FULL `clearRect` AND A
-    // FULL REPAINT OF THE SAME CANVAS — so the frame a reader sees is whichever
-    // ran second and the other one's work is a whole map painted and thrown
-    // away. Read off the file, because the loop needs a browser.
-    const src = strip(TREEMAP_SRC);
-    expect(count(src, 'requestAnimationFrame(stepFrame)')).toBe(1);
-    // The zoom no longer drives its own: it asks the shared dispatcher.
-    expect(count(src, 'requestAnimationFrame(stepZoom)')).toBe(0);
-    // Three call sites in the whole file: the shared handle's one, and the scan
-    // tick's two — which is a THIRD animation and deliberately not on this
-    // handle, because it owns the canvas only while `treemap` is null, the one
-    // state neither of the other two can be in.
-    expect(count(src, 'requestAnimationFrame(')).toBe(3);
-    expect(count(src, 'requestAnimationFrame(stepTick)')).toBe(2);
-  });
-
-  it('paints the fade THROUGH the labelled path, never the zoom’s silent one', () => {
-    // ⚠️ THE ONE ASSERTION THAT WOULD CATCH THE FADE BEING GIVEN THE ZOOM'S
-    // TREATMENT BY SOMEBODY TIDYING. `paintZoom` exists to draw shapes without
-    // text; `paintBase(true)` is the labelled repaint. A fade that used the
-    // first would make a colour change look like the map had relaid itself.
-    const src = strip(TREEMAP_SRC);
-    const start = src.indexOf('function stepFade(');
-    expect(start).toBeGreaterThan(0);
-    const body = src.slice(start, src.indexOf('\n  function ', start + 1));
-    expect(body).toContain('paintBase(true)');
-    expect(body).not.toContain('paintZoom(');
-    // ⚠️ IT USED TO RE-DECIDE THE INK PER FRAME, and that is what this line
-    // pinned. The mechanism existed because a tile whose two modes wanted
-    // different inks crosses the threshold INSIDE the transition, so deciding at
-    // either end left a label unreadable for half of it. With one palette that
-    // never reaches the threshold, no blend between two of its colours can
-    // either — see the luminance ratchet in the `contrastText` block, which is
-    // what makes this deletion safe rather than merely tidy.
-    expect(body).toContain('inks[i] = palette.inkLight;');
-    expect(body).not.toContain('inkForLuminance(');
-  });
-
-  it('cuts under reduced motion, asked per switch rather than cached', () => {
-    // ⚠️ THE SAME RULE `canZoom` FOLLOWS AND FOR THE SAME REASON: the preference
-    // can be turned on mid-session, and a view that read it once would keep
-    // animating for the rest of it. The refusal path is the shipped behaviour —
-    // the mode applied outright — so a cut costs nothing but the transition.
-    const src = strip(TREEMAP_SRC);
-    const start = src.indexOf('function startFade(');
-    expect(start).toBeGreaterThan(0);
-    const body = src.slice(start, src.indexOf('\n  function ', start + 1));
-    expect(body).toContain('prefersReducedMotion()');
-    // ⚠️ FIVE CALL SITES AND NOT ONE CACHED READ, WHICH IS THE POINT. Three
-    // animations ask it and the two that run per frame ask it per frame: the
-    // scan tick twice (its own two entry points), the zoom once through
-    // `canZoom`, the fade once here. A `const reducedMotion = …` at mount would
-    // be one call site and the bug.
-    expect(count(src, 'prefersReducedMotion()')).toBe(5);
-    expect(count(src, 'reducedMotion: prefersReducedMotion()')).toBe(1);
-  });
-});
+/*
+ * ⚠️ `the colour-mode cross-fade` DESCRIBE STOOD HERE AND IS REMOVED WITH THE
+ * MODE (2026-08-23). It covered `fadeChannel`'s clamp, its integer rounding, the
+ * exactness of the landing at t = 1, the ink decision mid-flight, and two
+ * source-text assertions about the loop itself. One of its findings is kept
+ * because it binds `prefersReducedMotion` and not the fade: THE PREFERENCE IS
+ * ASKED PER GESTURE AND NEVER CACHED AT MOUNT — a `const reducedMotion = …` at
+ * mount would be one call site and a bug, because the preference can be turned on
+ * mid-session. The call-site COUNT that pinned it moves with the fade; the rule
+ * is asserted at the zoom and at the scan tick, which are the animations left.
+ */
 
 describe('luminanceOfRgb and the table behind it', () => {
   it('is the same function `relativeLuminance` runs, at every whole channel', () => {

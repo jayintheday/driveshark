@@ -126,8 +126,13 @@ export type { NavDirection } from './layout/rect-hittest.js';
 export { DEFAULT_ZOOM_MS, cubicBezier, interpolateCells, matchCells } from './layout/rect-transition.js';
 export type { CellPairing, InterpolatedCell } from './layout/rect-transition.js';
 export { MAX_PROVISIONAL_CELLS, MAX_PROVISIONAL_TOPS, layoutProvisional, orderTops, type ProvisionalTop } from './layout/provisional.js';
-export { KIND_ORDER, classifyName, computeKindIndex, regenerates } from './layout/kind.js';
-export type { KindClass, KindIndex } from './layout/kind.js';
+// ⚠️ WHAT IS LEFT OF `kind.ts` IS A DELETION-SAFETY RULE, NOT A LAYOUT ONE, and
+// it stays in `layout/` only because moving a file is not a removal. The Kind
+// colour mode's `KIND_ORDER`, `KindIndex` and `computeKindIndex` left this line
+// with it (user decision, 2026-08-23); `kind-mode-final` is the tag that still
+// has them. `regenerates` is what the confirm sheet and the inspector badge ask.
+export { classifyName, regenerates } from './layout/kind.js';
+export type { KindClass } from './layout/kind.js';
 
 // --- Deletion guard --------------------------------------------------------
 export { guardPath, refusalMessage } from './guard/guard-path.js';

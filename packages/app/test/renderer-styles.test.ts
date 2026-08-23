@@ -682,34 +682,17 @@ const TM_BRIDGES: Readonly<Record<string, string>> = {
 };
 
 /**
- * What the spec had before the two ruled nudges. Neither value may come back.
- *
- * ⚠️ THE TOKENS THESE ARE PINNED ON MOVED, AND THE PIN MOVED WITH THEM RATHER
- * THAN BEING DROPPED. The nudges were minted on `--tm-branch-0-d4` and
- * `--tm-branch-1-d4`; the design-review pass cut the branch family from five hues
- * x four depth steps to five x two, deleting both of those steps. THE NUDGED
- * VALUES DID NOT LEAVE THE FILE: `#977FEA` and `#79CDC4` are `--tm-kind-archive`
- * and `--tm-kind-media`, they are still FILLS on the same canvas, and
- * `--accent`/`--selection` are still the roles they were nudged off. So the
- * clause is the same clause, aimed at where the values live now.
- *
- * Had this map simply been deleted with the tokens, the suite would have gone
- * green while the exact collision ruling 8 exists to prevent became reachable
- * again through the other colour mode.
+ * ⚠️ `SPEC_COLLISIONS` LIVED HERE AND WAS RETIRED WITH THE KIND MODE
+ * (2026-08-23, user decision — `docs/briefs/kind-removal-context.md`; the
+ * last-with commit is tagged `kind-mode-final`). It pinned the two ΔE-nudged
+ * Kind values (`#977fea` media, `#79cdc4` code) against reverting to the
+ * spec's `--accent`/`--selection` literals — a pin whose whole subject was
+ * the Kind palette, and whose own history (the pin that could not fire, the
+ * ruling-14 owner permutation) is preserved at the tag. With the Kind family
+ * gone the collision path it guarded no longer exists; the fills that remain
+ * are the branch family, and the clauses below still hold every one of them
+ * off every role colour by value, by composite and by var() crossing.
  */
-const SPEC_COLLISIONS: Readonly<Record<string, string>> = {
-  // ⚠️⚠️ THE KEYS FOLLOW THE VALUES, NOT THE CLASS NAMES, AND LEAVING THEM ON THE
-  // OLD NAMES MADE THIS A PIN THAT COULD NOT FIRE. The style-reference pass's
-  // ruling 14 permuted the hue-to-class mapping without moving a single literal:
-  // the two ΔE-nudged values changed owners, so the token that would revert to
-  // `--accent` is now MEDIA (violet, `#977fea`) and the one that would revert to
-  // `--selection` is CODE (teal, `#79cdc4`). Spelt as archive/media this table
-  // went on PASSING while guarding two tokens that can no longer hold either
-  // forbidden literal — Gotcha 17's second shape, an assertion that can never
-  // fire, arriving through a rename rather than through a selector.
-  '--tm-kind-media': '#8b6ff0',
-  '--tm-kind-code': '#4fd1c5',
-};
 
 /**
  * The composite fills the map paints that are NOT literals in tokens.css, as the
@@ -945,36 +928,18 @@ describe('era: the treemap — no tile fill is the accent or the selection', () 
     }
   });
 
-  it('the Kind mode fills obey the same rule — they are fills too', () => {
-    // Kind mode paints the same tiles from a different table, so a collision
-    // here is the identical bug arriving through the other colour mode. It is a
-    // separate clause rather than a widened one because the family is separate:
-    // somebody adding a seventh Kind class must trip an assertion that names
-    // Kind, not one that happens to catch it.
+  it('no --tm-kind-* token survives the Kind removal, in either theme block', () => {
+    // ⚠️ THE INVERSE OF THE TWO CLAUSES THAT LIVED HERE. The Kind mode was
+    // removed by user decision (2026-08-23, kind-removal brief; tag
+    // `kind-mode-final` holds the last state). A `--tm-kind-*` token
+    // reappearing without the mode would be a value nothing reads — a decision
+    // that looks made and does nothing (the same shape as the dead `--fmt-*`
+    // family this file already polices). Restoration is the revert of the
+    // removal commit, which brings the tokens AND their clauses back together.
     const offenders: string[] = [];
     for (const { selector, values } of TM_BLOCKS) {
-      for (const [prop, value] of values) {
-        if (!prop.startsWith('--tm-kind-')) continue;
-        for (const role of ROLE_COLOURS) {
-          if (values.get(role) === value) offenders.push(`${selector} ${prop}: ${value} IS ${role}`);
-        }
-      }
-    }
-    expect(offenders).toEqual([]);
-  });
-
-  it('the two ruled nudges have not been reverted to the spec values', () => {
-    // The clause above would already catch a revert WHILE the roles hold those
-    // values. This one holds when they do not: revalue `--accent` to something
-    // else, drop `#8B6FF0` back into the ramp, and the arithmetic clause goes
-    // quiet while the palette has silently un-fixed itself. Pinning the two
-    // literals the spec shipped is what closes that.
-    const offenders: string[] = [];
-    for (const { selector, values } of TM_BLOCKS) {
-      for (const [prop, forbidden] of Object.entries(SPEC_COLLISIONS)) {
-        const value = values.get(prop);
-        expect(value, `${selector} has no ${prop}`).toBeDefined();
-        if (value === forbidden) offenders.push(`${selector} ${prop} is back to ${forbidden}`);
+      for (const [prop] of values) {
+        if (prop.startsWith('--tm-kind-')) offenders.push(`${selector} declares ${prop}`);
       }
     }
     expect(offenders).toEqual([]);
@@ -1049,9 +1014,10 @@ describe('era: the treemap — no tile fill is the accent or the selection', () 
     // strictly stronger claim than the one it replaces, and it is the claim the
     // old comment said it wished it could make.
     //
-    // (`--tm-kind-document` is the rose Kind class and is deliberately one step
-    // in, ΔE 9.04 away — a Kind fill IS the canvas, so it could never have taken
-    // the exemption in the first place.)
+    // (A parenthesis about `--tm-kind-document` sitting ΔE 9.04 in lived here;
+    // the Kind family was removed 2026-08-23 — kind-removal brief, tag
+    // `kind-mode-final` — and the clause below covers whatever `--tm-*`
+    // tokens exist, so it needed no change to survive the removal.)
     for (const { selector, values } of TM_BLOCKS) {
       const destructive = values.get('--destructive');
       expect(destructive, `${selector} has no --destructive`).toBeDefined();
@@ -2149,60 +2115,16 @@ describe('no colour token is named after a data value', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the Kind palette is the ONE reasoned exception, and it is fenced', () => {
-    // ⚠️ `--tm-kind-media` AND ITS FIVE SIBLINGS ARE A HUE PER VALUE OF A FIELD,
-    // WHICH IS THE EXACT SHAPE THIS SECTION EXISTS TO REFUSE. They are allowed,
-    // and the difference is not a technicality:
-    //
-    //   · A `--fmt-apfs` family colours by filesystem ALWAYS, with nothing on
-    //     screen saying so. The user is asked to learn a legend nobody showed
-    //     them, and the colour IS the statement.
-    //   · Kind is a MODE. It is off by default, the user turns it on by name
-    //     from the toolbar, the toolbar shows which mode is live, and the
-    //     inspector names the class in words on every tile. The colour is a
-    //     second channel on a label that already reads.
-    //
-    // So the exception is fenced rather than waived: exactly these six names,
-    // and a seventh has to be added here deliberately, by somebody who has read
-    // the paragraph above and can say why their family is a mode too.
-    //
-    // ⚠️ TWO OF THE EIGHT NAMES UNDER THE PREFIX ARE NOT CLASSES, AND THE
-    // DISTINCTION IS THE WHOLE OF WHAT THIS CLAUSE GUARDS. The thing it refuses
-    // is a hue PER VALUE OF A FIELD — six names because a snapshot's class
-    // column has six values, so a seventh class is a seventh colour and the
-    // legend grows without anybody deciding to grow it. `--tm-kind-base` names
-    // no value of anything: it is the neutral GROUND the six composite over,
-    // added by the calm pass when the ground stopped being `--tm-canvas`.
-    // `--tm-kind-other-contrast` is the `prefers-contrast: more` pair of a class
-    // that already exists, filed under its own name for the reason the whole
-    // `--*-contrast` group is (an accessibility palette is a second set of
-    // colour decisions and lives in one file). Both were added deliberately,
-    // which is the protocol this clause asks for.
-    //
-    // The CLASS list is asserted separately below, so growing the family by a
-    // non-class token cannot smuggle a seventh class in beside it.
-    const kind = tokenNames.filter((token) => token.startsWith('--tm-kind-')).sort();
-    expect([...new Set(kind)]).toEqual([
-      '--tm-kind-archive',
-      '--tm-kind-base',
-      '--tm-kind-cache',
-      '--tm-kind-code',
-      '--tm-kind-document',
-      '--tm-kind-media',
-      '--tm-kind-other',
-      '--tm-kind-other-contrast',
-    ]);
-    // The six classes, as the classes rather than as the family. `KIND_CLASSES`
-    // in `views/treemap.ts` is the same list and the mode iterates it; a name
-    // here with no entry there paints nothing, and a class there with no name
-    // here falls back to a literal in a view.
-    const classes = [...new Set(kind)].filter(
-      (token) => !['--tm-kind-base', '--tm-kind-other-contrast'].includes(token),
-    );
-    expect(classes.length, 'the Kind palette has grown or shrunk a class').toBe(6);
-    // And no OTHER family may take the shape. Any prefix with four or more
-    // colour tokens under it that is not one of the three known families is a
-    // hue-per-value scheme arriving under a new name.
+  it('no family takes the hue-per-value shape — the ONE reasoned exception is retired', () => {
+    // ⚠️ THE KIND PALETTE LIVED HERE AS THE FENCED EXCEPTION: six hues
+    // enumerating a field's values, allowed because Kind was a MODE the user
+    // turned on by name (the full argument, and the fence's eight-name list,
+    // are preserved at tag `kind-mode-final`). The mode was removed by user
+    // decision 2026-08-23 (kind-removal brief), which restores this section's
+    // rule to its unqualified form: NO family may take the shape. The dead
+    // `--tm-kind-*` prefix is policed beside `--fmt-*` in §4a's inverse clause
+    // and by the family scan below keeping `tm-kind` OUT of its known list —
+    // a revived family of four or more would land in `suspicious`.
     //
     // ⚠️ `tm-select` JOINED THE KNOWN LIST DELIBERATELY, WHICH IS THE PROTOCOL
     // THIS CLAUSE ASKS FOR RATHER THAN A HOLE IN IT. The family is
@@ -2221,7 +2143,9 @@ describe('no colour token is named after a data value', () => {
       const prefix = token.split('-').slice(0, 4).join('-');
       families.set(prefix, (families.get(prefix) ?? 0) + 1);
     }
-    const known = /^--(tm-kind|tm-branch|tm-hatch|tm-select|accent|text|line|surface|shadow|space|radius|fs|lh|fw|z|dur|wash|chip|font|control|window|inspector|row|bar|tracking|ease|focus|toolbar|status|filter|traffic|titlebar|collector|crumbs|picker|feedback|progress|selection|ok|warn|error|destructive|ring|gap)/;
+    // ⚠️ `tm-kind` was deliberately REMOVED from this list with the Kind mode:
+    // a revived four-token family under that prefix must land in `suspicious`.
+    const known = /^--(tm-branch|tm-hatch|tm-select|accent|text|line|surface|shadow|space|radius|fs|lh|fw|z|dur|wash|chip|font|control|window|inspector|row|bar|tracking|ease|focus|toolbar|status|filter|traffic|titlebar|collector|crumbs|picker|feedback|progress|selection|ok|warn|error|destructive|ring|gap)/;
     const suspicious = [...families]
       .filter(([prefix, count]) => count >= 4 && !known.test(prefix))
       .map(([prefix, count]) => `${prefix}* has ${count} tokens`);
@@ -2486,7 +2410,13 @@ describe('the titlebar and the toolbar are one bar', () => {
     // without removing anything, so a single-token check would stay green. That
     // is why this moved rather than relaxed — the list is still exhaustive and
     // still length-one.
-    const pushers = ['.toolbar__volume', '.toolbar__modes', '.toolbar__depth', '.toolbar__filter']
+    //
+    // ⚠️ `.toolbar__modes` LEFT THE LIST WITH THE KIND MODE (2026-08-23,
+    // kind-removal brief — the control was removed whole; tag
+    // `kind-mode-final` holds it). Its history above stays: it is the record
+    // of why the margin sits where it does. The bar is volume · depth ·
+    // filter now, and the answer is unchanged.
+    const pushers = ['.toolbar__volume', '.toolbar__depth', '.toolbar__filter']
       .filter((selector) => declaration(ruleFor(selector)!, 'margin-left') === 'auto');
     expect(pushers).toEqual(['.toolbar__filter']);
   });
@@ -2743,151 +2673,41 @@ describe('the titlebar and the toolbar are one bar', () => {
    ===================================================================== */
 
 /**
- * ⚠️⚠️ A RECORDED REVERSAL, AND THE ASSERTION IS NOW THE NEGATION OF WHAT IT WAS.
- * THE RETIRED CLAIM IS KEPT IN FULL, BECAUSE IT SHIPPED AND IT IS WHAT THE NEXT
- * READER WILL RE-DERIVE.
- *
- * IT READ: *the accent did not lose job 1 — it moved from the fill to a 2px
- * rule. `docs/design.md` gives the accent three jobs and "this is what the next
- * keystroke acts on" is the first of them, so the live colour mode is entitled
- * to it. What it is not entitled to is a filled violet pill in the chrome five
- * pixels from a map made of coloured rectangles — the loudest object in the
- * window, over a control the user sets once a session. The regression to fear is
- * therefore not "the accent came back", it is "the accent came back AS A FILL".*
- *
- * REVERSED BY USER DECISION ON THE DESIGN REVIEW, 2026-08-17. The finding was
- * that the shipped chrome was under-stated rather than over-stated: two 12px
- * words with a rule under one of them do not read as a CONTROL, so the one thing
- * on the bar that changes what the map MEANS looked like a caption. And the
- * "loudest object in the window" half was answered by the same pass from the
- * other end — the map got quieter (nesting moved onto a hairline, the branch
- * family halved), so a small raised control beside it is no longer competing
- * with a wall of saturated rectangles.
- *
- * ⚠️ THE FILL DOES NOT BREACH RULING 8, AND THAT IS ASSERTED BELOW RATHER THAN
- * ARGUED IN A COMMENT ALONE. The firewall's sentence binds TILE fills — "no TILE
- * fill is ever the accent or the selection colour; hover and selection land ON
- * TILES as edges, never fills". A segment in the chrome is not a tile: it is not
- * on the canvas, it is not painted from `--tm-*`, and nothing `views/treemap.ts`
- * reads can reach it. §4a's clauses are untouched and still bind.
+ * ⚠️⚠️ THE SEGMENTED CONTROL THIS BLOCK PINNED IS GONE — REMOVED WITH THE KIND
+ * MODE (2026-08-23, user decision, `docs/briefs/kind-removal-context.md`; the
+ * tag `kind-mode-final` holds the control, its four tests, and the block's
+ * double history: the D1 underline, its reversal to a filled segment on the
+ * design review, and the ruling-8 boundary argument for why a chrome fill was
+ * not a firewall breach). With one colour mode there is no control to pin.
+ * What survives is the boundary clause itself — no chrome rule may reach the
+ * data palette, and no map rule may take a role colour — restated below over
+ * the rules that remain.
  */
-describe('the live colour mode is a FILLED segment', () => {
+describe('the colour-mode control is gone, and the firewall boundary it argued survives', () => {
   const components = rulesBySheet.get('components.css') ?? [];
   const ruleFor = (selector: string): Rule | undefined =>
     components.find((r) => r.selector === selector);
 
-  it('the mode row is a segmented control: a well, a seam and a control radius', () => {
-    const modes = ruleFor('.toolbar__modes');
-    expect(modes, '.toolbar__modes is missing').toBeDefined();
-    // The three properties the retired version asserted the ABSENCE of. They
-    // are the furniture that makes two buttons read as one machined object,
-    // which is the whole argument for a segmented control over two tabs.
-    expect(declaration(modes!, 'background')).toBe('var(--surface-2)');
-    expect(declaration(modes!, 'border-radius')).toBe('var(--radius-control)');
-    // ┌───────────────────────────────────────────────────────────────────────┐
-    // │  ⚠️⚠️ THE WELL RING IS A BORDER NOW, NOT A 1px PAD, AND THE CLAUSE     │
-    // │  THIS REPLACES ASSERTED THE PAD. Recorded rather than swapped in       │
-    // │  quietly, because the pad was here on a real argument.                │
-    // │                                                                      │
-    // │  IT READ `padding: 1px` — "the hairline-scale geometry that makes two │
-    // │  segments read as one machined object". Launch QA measured what that  │
-    // │  bought: the ring was `--surface-2` against a `--surface-chrome`      │
-    // │  titlebar, i.e. 1.157:1 — LOWER than `--line` itself — so the well    │
-    // │  was furniture nobody could see, and the inactive segment read as     │
-    // │  bare toolbar text. `[verified: launching 2026-08-18]`                │
-    // │                                                                      │
-    // │  The pad PAYS for the border: `box-sizing: border-box` keeps the box  │
-    // │  at 1 + 26 + 1 = 28px = `--control-h-sm` either way, so the control   │
-    // │  still lines up with the select and the filter. Restore the pad       │
-    // │  without dropping the border and it becomes 30px.                     │
-    // └───────────────────────────────────────────────────────────────────────┘
-    expect(declaration(modes!, 'padding')).toBe('0');
-    expect(declaration(modes!, 'border'), 'the well ring is invisible again').toBe(
-      '1px solid var(--line)',
-    );
-    // The seam. `--space-2` was the tabs' gap — two words a hairline apart are
-    // one word, and two SEGMENTS a hairline apart are one control.
-    expect(declaration(modes!, 'gap')).toBe('1px');
-    // ⚠️⚠️ AND THE AUTO MARGIN IS NOT HERE ANY MORE, WHICH IS THE OTHER HALF OF
-    // THE REVERSAL AND THE HALF THAT DECIDES WHERE THE BAR BREAKS. A filled
-    // segmented control that says what the map MEANS belongs beside the volume
-    // name it describes, not pushed across a window's width of empty titlebar
-    // away from it. The margin went to `.toolbar__depth` and is now on
-    // `.toolbar__filter` — the depth cap turned out to be standing state like
-    // the modes, not a query like ⌘F. The "exactly one child" clause above is
-    // what holds the invariant, and this is the half that says not-this-one.
-    expect(
-      declaration(modes!, 'margin-left'),
-      'the modes sit left after the volume name — the depth group is the pusher',
-    ).toBeUndefined();
-  });
-
-  it('the active segment is filled with the accent and inked with --text-on-accent', () => {
-    const active = ruleFor('.toolbar__mode--active');
-    expect(active, '.toolbar__mode--active is missing').toBeDefined();
-    expect(declaration(active!, 'background')).toBe('var(--accent)');
-    // ⚠️ NOT `--text`. The ink on an accent fill is its own token for a measured
-    // reason recorded at it — 5.27:1, and a neutral near-black reads faintly
-    // green on violet at small sizes. `--text` on `--accent` is 3.0:1, which
-    // would make the live mode the least legible label on the bar.
-    expect(declaration(active!, 'color')).toBe('var(--text-on-accent)');
-    // The second, independent channel, so the live mode is not identified by
-    // colour alone. It survived both restyles and it is an accessibility
-    // requirement rather than a stylistic one.
-    expect(declaration(active!, 'font-weight')).toBe('var(--fw-semibold)');
-  });
-
-  it('changes nothing that occupies space between its two states', () => {
-    // ⚠️ THE ONE STRUCTURAL POINT THAT SURVIVED THE UNDERLINE'S ARGUMENT. The
-    // inset shadow existed because a `border-bottom` would have made the
-    // inactive tab 2px shorter than the active one, so switching modes moved
-    // both labels — the thing §1's button tiers forbid ("nothing here may ever
-    // change `border-width`"). A fill has the same obligation, and the way it
-    // meets it is by declaring no geometry in the modifier at all.
-    const base = ruleFor('.toolbar__mode');
-    const active = ruleFor('.toolbar__mode--active');
-    expect(base, '.toolbar__mode is missing').toBeDefined();
-    expect(borderPropsOf(active!), 'a border here would resize the segment').toEqual([]);
-    for (const prop of ['height', 'padding', 'padding-inline', 'margin', 'font-size']) {
-      expect(
-        declaration(active!, prop),
-        `.toolbar__mode--active { ${prop} } moves the labels on a mode switch`,
-      ).toBeUndefined();
-    }
-    // The inactive segment is transparent rather than merely un-filled, so the
-    // well behind the pair is what shows through it.
-    expect(declaration(base!, 'background')).toBe('transparent');
-  });
-
-  it('the fill is CHROME, and the firewall it does not breach is still enforced', () => {
-    // ⚠️ THE CLAUSE THIS BLOCK REPLACED ASSERTED THAT NOTHING IN THE FAMILY IS
-    // FILLED WITH A ROLE COLOUR, AND IT IS NOW FALSE ON PURPOSE. What has to
-    // stay true is the sentence ruling 8 actually makes, which is about TILES.
-    // So this asserts the boundary rather than the blanket: no rule in the
-    // colour-mode family may paint anything the map draws, and no `--tm-*` token
-    // may be reachable from one.
-    const family = allRules.filter(({ rule }) => rule.selector.includes('toolbar__mode'));
-    // The non-vacuity half: prove the scan is looking at the family at all.
-    const seen = family.map(({ rule }) => rule.selector);
-    expect(seen).toContain('.toolbar__mode');
-    expect(seen).toContain('.toolbar__mode--active');
-
-    const crossings = family
-      .flatMap(({ sheet, rule }) =>
-        rule.declarations
-          .filter((d) => varRefs(d.value).some((r) => r.startsWith('--tm-')))
-          .map((d) => `${sheet} ${rule.selector} { ${d.prop}: ${d.value} }`),
-      )
+  it('no rule for the removed control survives in any sheet', () => {
+    // A rule matching no element reads as a live decision (the version chip
+    // and `.inspector__badge--folder` precedents). The control left the
+    // markup, the id table and the view; its rules must leave with it.
+    const survivors = allRules
+      .filter(({ rule }) => rule.selector.includes('toolbar__mode'))
+      .map(({ sheet, rule }) => `${sheet} ${rule.selector}`)
       .sort();
-    expect(
-      crossings,
-      'a chrome control reaching into the data palette is the firewall in the other direction',
-    ).toEqual([]);
+    expect(survivors).toEqual([]);
+  });
 
-    // And the tile-side clause is untouched: §4a still refuses a role colour on
-    // any rule whose selector names the map. Restated here because THIS is the
-    // block a reader lands in after seeing `background: var(--accent)` and
-    // wondering whether the rule died.
+  it('no map-side rule takes a role colour — the tile half of the retired boundary argument', () => {
+    // ⚠️ THE CHROME HALF OF THIS TEST DIED WITH ITS SUBJECT: it proved the
+    // filled segment reached no `--tm-*` token, and there is no segment left
+    // to scan (the absence clause above holds the family empty, which is a
+    // stronger claim than the crossing scan could make). The tile half is the
+    // one that outlives the control: §4a still refuses a role colour on any
+    // rule whose selector names the map, restated here because this is the
+    // block a reader lands in after seeing `background: var(--accent)` in the
+    // tag's history and wondering whether the rule died.
     const tiles = allRules
       .filter(({ rule }) => /\btm-|treemap/.test(rule.selector))
       .flatMap(({ sheet, rule }) =>
@@ -3358,29 +3178,17 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     }
   });
 
-  it('the Kind mode composites over its own ground, not over the canvas', () => {
-    // ┌───────────────────────────────────────────────────────────────────────┐
-    // │  ⚠️ THE VALUE THIS PINS IS A CONTRACT WITH A VIEW, NOT WITH THE SPEC. │
-    // │                                                                      │
-    // │  `views/treemap.ts` carries `FALLBACK_KIND_BASE` so a stylesheet that │
-    // │  failed to load paints a wrong ground rather than no map, and the     │
-    // │  two must be the same colour. That is the same shape as the depth     │
-    // │  fallback and the dim alphas: a number stated twice, once as a token  │
-    // │  and once as the value read when the token is missing. Nothing in     │
-    // │  the build compares them — a drift shows up only on the one run       │
-    // │  where the stylesheet did not arrive, which is the run nobody is      │
-    // │  watching.                                                           │
-    // └───────────────────────────────────────────────────────────────────────┘
-    expect(dark.get('--tm-kind-base')).toBe('#2e2820');
-
-    // ⚠️ AND IT IS NOT AN ALIAS OF `--tm-canvas`, WHICH IS WHAT IT REPLACED.
-    // Kind fills composited over the canvas until the calm pass, and the tidy-up
-    // that would undo the whole change is "these are both the ground, make one
-    // `var()` the other". They are two grounds: the canvas is what shows through
-    // the gaps BETWEEN tiles, this is what shows through a tile's own alpha.
-    expect(dark.get('--tm-kind-base')).not.toContain('var(');
-    expect(dark.get('--tm-kind-base')).not.toBe(dark.get('--surface-chart'));
-
+  it('the fold grey holds, where the two-greys history lives', () => {
+    // ⚠️⚠️ THIS TEST WAS 'the Kind mode composites over its own ground' AND
+    // MOST OF ITS SUBJECT LEFT WITH THE MODE (2026-08-23, user decision —
+    // `docs/briefs/kind-removal-context.md`; tag `kind-mode-final` holds the
+    // full version: the `--tm-kind-base` ground pins, the `--tm-kind-other`
+    // pin, and the two-greys ΔE ledger those tokens anchored). What survives
+    // is the ONE grey the map still paints — `--tm-smaller`, the fold — and
+    // its pin stays HERE because this block is where its whole history is
+    // written. The two-greys separation rule is retired with the second grey;
+    // the fold grey's own floors (a fill, never a hole; under the worst-fill
+    // luminance pin) are asserted by the treemap suite's sweeps.
     // The two greys, pinned as literals because the arithmetic that chose them
     // is prose in tokens.css and nothing in this suite computes a ΔE. Recorded
     // there, all CIE76 [verified: run 2026-08-23, suite-style pass — the warm
@@ -3428,7 +3236,7 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     // lift that restores the floor is also what discharges the standing "no
     // margin left" warning above. The re-measure-if-restyled instruction
     // stands; the margin is just no longer zero.
-    expect(dark.get('--tm-kind-other')).toBe('#494339');
+    // (`--tm-kind-other`'s pin sat here; the token is gone — see the header.)
     // ⚠️⚠️ THE FOLD GREY MOVED, `#2A2C33` -> `#71737B`, AND THIS IS THE ONLY
     // PLACE IT IS PINNED NOW. It used to be in §5b's spec table as well; it was
     // taken out of that table because it is no longer the spec's value. The
@@ -3451,34 +3259,13 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
     expect(dark.get('--tm-smaller')).toBe('#78726b');
   });
 
-  it('the unclassified grey has a contrast pair, and base.css is what spends it', () => {
-    // ⚠️ THE CLAUSE EXISTS BECAUSE THE TOKEN LOOKS REDUNDANT. Kind's class hues
-    // are deliberately NOT raised under `prefers-contrast: more` — a fill's
-    // colour is its class and its alpha is the byte share, and both are data —
-    // so a third `--tm-*-contrast` token reads at a glance like the exact
-    // retuning the group refuses. It is not: "other" is the ABSENCE of a class,
-    // its colour carries nothing, and without the raise the mode's two greys
-    // land ΔE 3.12 apart in the one mode whose entire job is telling things
-    // apart. Deleting it re-opens that, and only with the preference on, where
-    // no test and no QA pass has ever looked.
-    // ⚠️ The lift is re-derived, not carried over: `#494339 -> #756e63` is
-    // +18.05 L* with a* and b* held, and the raised pair tracks the resting
-    // pair again — 19.68 raised against 19.80 at rest, within 0.12
-    // [verified: run 2026-08-23, suite-style pass].
-    //
-    // ⚠️⚠️ AND THE RE-DERIVATION CORRECTED A STALE TOKEN THE SUITE HAD BEEN
-    // GREEN ON. The previous raised value `#838794` was +18.09 L* from
-    // `#565A66` — a resting value the 2026-08-18 ruling RETIRED when it
-    // darkened `--tm-kind-other` to `#3F444F`. The raised half never moved
-    // with it, leaving the shipped lift at +27.59 L* against a stated recipe
-    // of +18.0, and this test narrated the retired derivation and stayed
-    // green (gotcha 17: the assertion pinned the hex, not the recipe). Found
-    // by the suite-style spike re-measuring the recipe against the shipped
-    // pair. Cost of the correction, stated: the raised grey falls 5.34 ->
-    // 3.44:1 on the canvas — still nearly double its resting value's 1.77,
-    // which is the job.
-    expect(dark.get('--tm-kind-other-contrast')).toBe('#756e63');
-
+  it('the two surviving raised greys are pinned, and base.css is what spends them', () => {
+    // ⚠️ THIS TEST WAS 'the unclassified grey has a contrast pair' AND ITS
+    // NAMESAKE LEFT WITH THE KIND MODE (2026-08-23, kind-removal brief; tag
+    // `kind-mode-final` holds the full version — the `--tm-kind-other-contrast`
+    // pin, its stale-lift correction record, and the argument for why the
+    // class hues were never raised). The `prefers-contrast: more` machinery
+    // it guarded is still live for the two raised tokens that remain.
     // The re-point lives in base.css, per the rule that block states in capitals
     // — "not one value in this block is written here". A raise declared in
     // tokens.css and never spent is a value that looks decided and does nothing.
@@ -3486,29 +3273,20 @@ describe('the rail, the dim levels and the chip are stated in tokens', () => {
       (rule) => rule.selector === ':root' && rule.within.some((w) => w.includes('prefers-contrast')),
     );
     expect(contrastRoots.length, 'base.css declares no prefers-contrast :root').toBe(1);
-    expect(declaration(contrastRoots[0]!, '--tm-kind-other')).toBe('var(--tm-kind-other-contrast)');
-    // Its two neighbours, so a rewrite of that block cannot drop one of the
-    // three and leave a suite that still passes.
+    // (`--tm-kind-other`'s re-point sat first in this list; it left with the
+    // mode.) The two survivors, so a rewrite of that block cannot drop one
+    // and leave a suite that still passes.
     expect(declaration(contrastRoots[0]!, '--tm-smaller')).toBe('var(--tm-smaller-contrast)');
     expect(declaration(contrastRoots[0]!, '--tm-hatch-edge')).toBe('var(--tm-hatch-edge-contrast)');
 
-    // ⚠️ AND THE OTHER TWO RAISED VALUES ARE PINNED TOO, BECAUSE ONE OF THE
-    // THREE WENT STALE WHILE ONLY IT WAS PINNED. `#838794` sat at +27.59 L*
-    // against a stated recipe of +18.0 for a whole ruling cycle — its resting
-    // half moved and the raised half didn't — and the suite was green because
-    // only the kind-other member had a value pin. All three are +18.0 L* from
-    // their resting values now (a* and b* held), and all three are pinned, so
-    // the next resting-value move turns ALL the raised halves red at once
-    // instead of the one somebody remembered [verified: run 2026-08-23,
-    // suite-style pass].
+    // ⚠️ BOTH RAISED VALUES ARE VALUE-PINNED, BECAUSE A MEMBER OF THIS GROUP
+    // ONCE WENT STALE WHILE ONLY ONE WAS PINNED (the retired kind-other pair's
+    // `#838794`, +27.59 L* against a +18.0 recipe — the record is at the tag).
+    // Both are +18.0 L* from their resting values (a* and b* held), so the
+    // next resting-value move turns both raised halves red at once
+    // [verified: run 2026-08-23, suite-style pass].
     expect(dark.get('--tm-smaller-contrast')).toBe('#a7a099');
     expect(dark.get('--tm-hatch-edge-contrast')).toBe('#877f76');
-
-    // ⚠️ AND THE GROUND IS DELIBERATELY ABSENT FROM IT. Raising `--tm-kind-base`
-    // would move every class at once for a remedy exactly one of them needs, and
-    // it would change what a 0%-share tile means. If it ever is raised, that is a
-    // decision with an argument, not a line added to a list.
-    expect(declaration(contrastRoots[0]!, '--tm-kind-base')).toBeUndefined();
   });
 
   it('a hoisted run is a spacing claim and nothing else', () => {
@@ -3923,7 +3701,11 @@ describe('the toolbar"s control containers', () => {
    * └───────────────────────────────────────────────────────────────────────────┘
    */
   it('gives every grouping container the hairline and the shape', () => {
-    for (const selector of ['.toolbar__modes', '.toolbar__depth']) {
+    // ⚠️ `.toolbar__modes` LED THIS LIST — it was the container the launch pass
+    // caught drawing no edge — and it left with the Kind mode (2026-08-23,
+    // kind-removal brief; the box above is its history). The rule it proved
+    // binds the containers that remain.
+    for (const selector of ['.toolbar__depth']) {
       const rule = ruleFor(selector);
       expect(rule, `${selector} is missing`).toBeDefined();
 
@@ -3940,11 +3722,11 @@ describe('the toolbar"s control containers', () => {
     }
   });
 
-  it('fills the track and nothing else, so the accent chip has a ground', () => {
-    expect(declaration(ruleFor('.toolbar__modes')!, 'background'), 'the track lost its ground').toBe(
-      'var(--surface-2)',
-    );
-    // Visual-target pins 3 and 4. `transparent` rather than a deleted
+  it('keeps the resting containers unfilled, so the chrome stays quiet', () => {
+    // ⚠️ The clause that led here — the segmented track's `--surface-2` ground
+    // for its accent chip to sit in — left with the control (kind-removal
+    // brief; the track's fill argument is at the tag). What remains are
+    // visual-target pins 3 and 4: `transparent` rather than a deleted
     // declaration in both cases, so the hover transition still has a `from`.
     expect(declaration(ruleFor('.toolbar__depth')!, 'background'), 'the depth pill is filled').toBe(
       'transparent',
@@ -3960,31 +3742,11 @@ describe('the toolbar"s control containers', () => {
     expect(declaration(ruleFor('.toolbar__input')!, 'border')).toBeUndefined();
   });
 
-  /**
-   * ⚠️ THE BORDER IS PAID FOR OUT OF THE PADDING, AND THIS IS THE ARITHMETIC.
-   * `box-sizing: border-box` (base.css) makes `.toolbar__modes` 1 + 26 + 1 =
-   * 28px = `--control-h-sm`, which is exactly what it was as 1 + 26 + 1 with a
-   * 1px pad and no border. Restore the pad WITHOUT dropping the border and the
-   * control becomes 30px — 2px taller than the select and the filter beside it,
-   * which is the kind of misalignment that reads as a font problem.
-   * `[verified: launching 2026-08-18 — all three measured h=28 at y=7.5]`
-   */
-  it('keeps the segmented control exactly one control-height tall', () => {
-    const modes = ruleFor('.toolbar__modes');
-    expect(modes, '.toolbar__modes is missing').toBeDefined();
-    expect(declaration(modes!, 'padding'), 'the pad is back and the group is now 30px').toBe('0');
-
-    // The seam between the two segments is the term that survives, and it is
-    // what makes two buttons read as one object.
-    expect(declaration(modes!, 'gap')).toBe('1px');
-
-    const segment = ruleFor('.toolbar__mode');
-    expect(segment, '.toolbar__mode is missing').toBeDefined();
-    expect(
-      declaration(segment!, 'height'),
-      'the segment height moved, so the 28px arithmetic no longer holds',
-    ).toBe('calc(var(--control-h-sm) - 2px)');
-  });
+  // ⚠️ A test called 'keeps the segmented control exactly one control-height
+  // tall' lived here (the 1+26+1 border-box arithmetic, measured live
+  // 2026-08-18). It left with the control; the arithmetic's lesson — a border
+  // paid out of padding so siblings align — survives on the Detail stepper
+  // below, and the full record is at tag `kind-mode-final`.
 
   /**
    * ┌───────────────────────────────────────────────────────────────────────────┐
@@ -4063,13 +3825,13 @@ describe('the toolbar"s control containers', () => {
   it('never tints anything inside the stepper, which is its whole differentiation', () => {
     // ┌───────────────────────────────────────────────────────────────────────┐
     // │  ⚠️⚠️ AN ACCENT CELL MEANS "THIS ONE OF N IS CHOSEN" EVERYWHERE ELSE   │
-    // │  IN THIS WINDOW, AND `.toolbar__modes` — WHICH DOES MEAN THAT — SITS   │
-    // │  ONE ELEMENT AWAY WEARING IT. The stepper has no chosen cell to mark,  │
-    // │  so lighting one would say the one thing this control does not mean,   │
-    // │  one gap from a control that does. BooksyBear's `.zoom` carries the    │
-    // │  identical argument against the identical neighbour, and this is the   │
-    // │  half of the port that is easiest to lose to a later "make it match"   │
-    // │  change.                                                              │
+    // │  IN THIS WINDOW. (When this was written, `.toolbar__modes` — which     │
+    // │  did mean that — sat one element away wearing it; the control left     │
+    // │  with the Kind mode, 2026-08-23, and the argument stands without the   │
+    // │  neighbour.) The stepper has no chosen cell to mark, so lighting one   │
+    // │  would say the one thing this control does not mean. BooksyBear's      │
+    // │  `.zoom` carries the identical argument, and this is the half of the   │
+    // │  port that is easiest to lose to a later "make it match" change.       │
     // │                                                                      │
     // │  ⚠️ IT IS ALSO THE ACCENT'S FORBIDDEN FOURTH JOB (`docs/design.md`):   │
     // │  the glyph is identical at all five stops, so it marks NOTHING, and    │

@@ -308,6 +308,18 @@ missed. None blocks the branch.
     `views/treemap.ts` and the tile refuses below it — **a refusal, not a
     dimmer**, because a fainter wrong claim is still wrong and fading re-opens
     the legibility fault ruling 15 had just closed.
+    ⚠️⚠️ **OVERTAKEN BY REMOVAL, 2026-08-23.** `kindAlpha`, `KIND_ALPHA_MIN`,
+    `KIND_SHARE_MIN`, `rowFill`'s mode branch and the tile's `fillFor` kind
+    branch are all deleted with the Kind colour mode (rulings K4/R1/R2) —
+    **including the one live finding this item was still carrying**, the argmax
+    class painted at share 0. **The item is not re-openable and the lesson under
+    it is**, so it is kept: *sharing a CONSTANT between two surfaces is not
+    sharing a FUNCTION*, and the two look identical in a review — at a 60% share
+    the same floor gave 0.82 on one surface and 0.60 on the other. The cross-view
+    import this item created (`views/inspector.ts` importing from
+    `views/treemap.ts`) was **the only import edge between the two views** and it
+    existed for Kind alone; it goes with them.
+    `[verified: source — kind-removal brief, K4/R2]`
 
 **Added by the style-reference pass (2026-08-18).** None blocks the branch; each
 mechanism is understood and named. ⚠️ **The pass is PAUSED AT CODE-COMPLETE, not
@@ -348,11 +360,15 @@ finished** — items 18 and 19 are the difference.
     `true`, and the zoom suppresses labels through a different function
     `[verified: source]`. Latent, harmless, and a trap for whoever assumes the
     switch is live.
-16. **`kindAlpha` is spelled in two files.** `views/inspector.ts` restates
+16. ~~**`kindAlpha` is spelled in two files.** `views/inspector.ts` restates
     `views/treemap.ts`'s curve rather than importing it; the two are pinned
     against each other **as source text**, which holds today and is not the same
     as sharing the function. C declined the refactor mid-landing because D's pin
-    was in D's in-flight file. `KIND_SHARE_MIN` **is** exported and shared.
+    was in D's in-flight file. `KIND_SHARE_MIN` **is** exported and shared.~~
+    ⚠️ **OVERTAKEN BY REMOVAL, 2026-08-23** — both spellings are deleted with the
+    Kind colour mode (item 29). **The shape is worth keeping even though this
+    instance is gone:** a curve restated in a second file and pinned against the
+    first *as source text* is green until somebody reformats one of them.
 17. **`--fw-bold` (700) has zero consumers.** Three headings were riding on the
     user agent's `font-weight: bold` and moved to `--fw-semibold` with the rest of
     the app; the token is now declared and dead, which is the shape
@@ -477,8 +493,21 @@ finished** — items 18 and 19 are the difference.
     |---|---|---|
     | `--tm-smaller` (resting) | `#71737B` | **`#78726b`** |
     | `--tm-smaller-contrast` | `#9FA2AA` | **`#a7a099`** |
-    | `--tm-kind-other-contrast` | `#767A85` | **`#756e63`** |
+    | ~~`--tm-kind-other-contrast`~~ | ~~`#767A85`~~ | ⚠️ **DELETED 2026-08-23** |
     | `--tm-hatch-edge-contrast` | *not named here* | **`#877f76`** |
+
+    ⚠️⚠️ **THE THIRD RAISED TOKEN IS GONE — the raised group is a PAIR again as of
+    2026-08-23**, because `--tm-kind-other-contrast` was deleted with the Kind
+    colour mode (item 29, ruling K4). **Everything else in this entry stands, and
+    the headline gets WORSE rather than better**: `prefers-contrast: more` has
+    still never been on a display, and one of the three near-misses recorded here
+    is now a near-miss about a token that no longer exists — which does not make
+    the remaining two safer, since the survivors are pinned by the same recipe and
+    would drift the same way. ⚠️ **Ruling K7: `--tm-smaller` and `--tm-hatch-edge`
+    KEEP THEIR RESTING VALUES**; their derivations referenced the retired
+    `--tm-kind-other` and are re-anchored to their own measured properties — fill
+    legibility **3.65:1** and edge findability **2.29:1**, both on the canvas.
+    `[verified: source — kind-removal brief, K4/K7]`
 
     ⚠️ **`#767A85` was already stale before the suite-style pass** — it was the
     design-review mint, and a later ruling moved the resting half without moving
@@ -619,7 +648,12 @@ swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
   the treemap's neutrals (canvas, fold grey, kind-base, kind-other, the hatch trio
   and the `-contrast` variants). **The ten `--tm-branch-*` and six `--tm-kind-*`
   hues, the violet accent and the selection teal are byte-identical before and
-  after** (user decisions D2 and D4). The JS fallbacks, the light block and every
+  after** (user decisions D2 and D4). ⚠️ **CENSUS SUPERSEDED 2026-08-23: the eight
+  dark and eight light `--tm-kind-*` rows are deleted** with the Kind colour mode
+  (item 29), so the treemap's neutrals are canvas, fold grey and the hatch trio,
+  and the hue census is **ten `--tm-branch-*` and nothing else**. Decision D4's
+  freeze on the ten branch hues is untouched; this commit's record is kept whole
+  because it is what that commit did. `[verified: source — kind-removal brief]` The JS fallbacks, the light block and every
   test pin moved in the same commit, because a fallback is a second copy of a
   palette (Gotcha 12).
 - `20d95ab` **C2 — the prose.** Every measured figure in the stylesheet comments
@@ -647,8 +681,10 @@ swift, both typecheck legs clean]`, with `packages/engine`, `packages/cli` and
     the provisional→final relayout between screenshots — checked before
     filing); the rail's two-line stats floor (30px measured) and
     named-denominator percents; Kind mode's warm grounds with segment state
-    read from `aria-pressed` + computed fill; zoom, crumbs, hue
-    inheritance. **Of the three named targets:** the rail bars were
+    read from `aria-pressed` + computed fill (⚠️ **that clause is history as of
+    2026-08-23** — the mode, the grounds and the segmented control are removed;
+    the QA record is kept as the record of what that pass looked at); zoom,
+    crumbs, hue inheritance. **Of the three named targets:** the rail bars were
     measured live (item 25, now closed); `prefers-contrast: more` was NOT
     reached (emulation does not take in this Electron and toggling the
     system setting was out of bounds — still never run live, by any pass);
@@ -772,6 +808,71 @@ are R1–R4, recorded in the suite-style brief §Rulings.
     gestures are launch-QA steps in `docs/accessibility.md` (the keyboard table's
     Return and ⌘↓ rows, the drill-down paragraph below it, and checks inside M7
     step 8).
+
+**Added by the Kind-removal pass (2026-08-23).**
+
+29. ⚠️⚠️ **THE KIND COLOUR MODE IS REMOVED, BY USER DECISION, AND THIS ITEM IS
+    THE RESTORATION POINTER.** "I don't like the Kind feature — remove it"
+    (2026-08-23). The context, the rulings **K1-K7** and the full boundary map are
+    in `docs/briefs/kind-removal-context.md`; the design record is at
+    [`design.md`](design.md#the-kind-mode-removed-2026-08-23).
+
+    ⚠️ **RESTORATION, and it is the reason the removal is shaped the way it is.**
+    The last commit containing Kind, complete and tested, is **`8608c6d`, tagged
+    `kind-mode-final`** — gate there: **1896 vitest across 39 files, 85 swift**.
+    **The removal is ONE atomic commit, the direct child of that tag**, titled
+    with `remove the Kind colour mode` (ruling K1): engine index, wire fields,
+    renderer, toolbar, keymap, prefs, tokens, tests and docs all move together
+    **precisely so the undo is mechanical**. To restore: `git revert` that commit,
+    or branch from the tag. **What a revert does NOT give back**: later code
+    overlapping the reverted regions must be re-merged by hand, and the contrast
+    and ink sweeps must be re-measured, because the Kind fills re-enter them.
+
+    **What went** (K4/K5): the segmented control and its `role="group"` named
+    `Colour by`, the `1`/`2` keys, `ColourMode`/`setColourMode`/`colourMode` as
+    state, pref and wire field, the six class hues plus `--tm-kind-base`,
+    `--tm-kind-other` and `--tm-kind-other-contrast` in both themes, `kindAlpha`,
+    `KIND_ALPHA_MIN`, `KIND_SHARE_MIN`, the cross-fade, and the rail's class word
+    and disc-derived fill. `Prefs.colourMode` needs no migration — the existing
+    strict allowlist already erases unknown keys on rewrite — and
+    `renderer-copy.test.ts`'s `PREFS_FIELDS` keeps the entry, marked retired, per
+    its own retired-fields-stay convention.
+
+    ⚠️ **What SURVIVED, and it was the whole risk of the pass** (K2/K3): deletion
+    safety and Kind colouring read **one rule table**, `classIndexOf` over
+    `EXTENSION_CLASS` + `SPECIAL_DIR_CLASS` in
+    `packages/engine/src/layout/kind.ts`, feeding both `regenerates()` — the
+    confirm sheet's "comes back on its own" chip — and `computeKindIndex`. The
+    table, `classIndexOf`, `regenerates()` and `classifyName` stay; only
+    `KindIndex`, `computeKindIndex`, `sharePct` and `sizeOf` go. **And the
+    inspector's `regenerates` BADGE did not use the rule at all** — it read
+    `CellWire.kindClass` off the wire, so deleting the wire field blind would have
+    killed a data-safety annotation and its spoken announcement **with no red
+    anywhere**, since the badge/chip pairing test compares CSS token names only.
+    It is re-sourced to the injected engine rule the confirm sheet already uses,
+    with a new test catching its loss, proven by negative control.
+
+    ⚠️ **THE ONE DELIBERATE COST, RECORDED IN ADVANCE RATHER THAN DISCOVERED
+    AFTER** (K6): **the `packages/engine` sentinel is broken by this commit,
+    once.** The engine changes are the `kind.ts` surgery, the barrel and their
+    tests, **and nothing else** — the diff is to be reviewed as exactly that.
+    `packages/scanner` and `packages/cli` remain sentinels and must be zero-diff
+    against `8608c6d`: the CLI never read Kind and the frozen snapshot format
+    never carried it, which also corrects a scan-service comment claiming the CLI
+    triggered the lazy kind build.
+
+    ⚠️ **K7: `--tm-smaller` and `--tm-hatch-edge` KEEP THEIR VALUES.** Their
+    recorded derivations referenced the retired `--tm-kind-other`; both are
+    re-anchored to their own measured properties — fill legibility **3.65:1** and
+    edge findability **2.29:1**, both on the canvas. No neutral moves.
+
+    **Consequences elsewhere on this board**: P1.6 is closed by removal; items 11
+    and 16 are overtaken; the token census in the suite-style C1 entry and the
+    raised-token ledger in item 14 carry supersession marks; and **"no file-type
+    breakdowns" returns to Not in v1**, which is a non-goal *restored* rather than
+    added. `[verified: source — kind-removal brief, K1-K7; the code state is
+    mid-flight as this is written, and every claim here is the brief's ruling
+    rather than observed state]`
 
 **Standing before this pass and unchanged by it** — neither is a suite-style
 item, and both are named here only so a reader of this block does not conclude
@@ -1181,6 +1282,18 @@ plus the test that keeps them honest.
   still fills on the same canvas, so **the collision map moved with them rather
   than being deleted along with the tokens it named.** Deleting it would have gone
   green while the collision became reachable through the other colour mode.
+  ⚠️⚠️ **THE EVIDENCE HAS MOVED AGAIN, TWICE, AND THE RULE STILL HOLDS.** The
+  2026-08-18 colour-system ruling replaced every Kind class with a branch LEAF
+  value, so `#977FEA` and `#79CDC4` stopped being declared anywhere — the nudge is
+  *retired*, not broken, because the palette that replaced it never approaches a
+  reserved colour. Then the Kind mode was **removed** on 2026-08-23 and the six
+  class tokens went with it (item 29), so **the firewall's tile-fill claim is now
+  carried by the ten branch fills alone** — sixteen literals while the Kind group
+  existed, twenty-six before the ramp collapse. **The collision MAP is not deleted
+  with the tokens**: its constant is `SPEC_COLLISIONS` because it records the two
+  role-colour collisions two separate design documents proposed, and that history
+  is what stops a third proposal landing quietly.
+  `[verified: source — kind-removal brief, K4]`
   Re-measured over the ten surviving fills: nearest to `--accent` is the violet
   leaf at **ΔE 13.54**, nearest to `--selection` the teal leaf at **19.42**, nearest
   to `--destructive` the rose leaf at **18.40**, and the ΔE **0.00** `--destructive`
@@ -1456,17 +1569,42 @@ Collector.
   contain the letters, or dim one that visibly does — either way the 20 % dim
   would be lying about what is on screen. `[verified: source, views/treemap.ts]`
 
-### P1.6 Colour modes: Size and Kind
+### P1.6 Colour modes: Size and Kind — ⚠️ CLOSED BY REMOVAL, 2026-08-23
 
-**Done when:**
+⚠️⚠️ **THIS ITEM IS CLOSED BECAUSE HALF OF IT WAS DELETED, WHICH IS NOT THE SAME
+AS SHIPPED.** The Kind colour mode was removed by user decision on 2026-08-23
+("I don't like the Kind feature — remove it"); with one mode left there is no mode
+switch, so the segmented control, the `1`/`2` keys, the `colourMode` state, pref
+and wire field all went with it (ruling K4,
+`docs/briefs/kind-removal-context.md`). **What survives of this item is the Size
+half**, which is not a "mode" any more but simply *how the map is coloured*:
+branch ordinal, inherited from the depth-1 ancestor under the scan root, five hues
+× two steps, nesting as a stroke. **The acceptance criteria below are kept
+verbatim** — struck where the removal retired them — because a criterion deleted
+is a criterion nobody can check was ever met.
 
-- The toolbar shows two modes and the bare digits `1` and `2` reach them without
-  pointing. **`3` is unbound**, because the spec's Age mode is deferred with the
+⚠️ **RESTORATION.** Last commit containing Kind, complete and tested: **`8608c6d`,
+tagged `kind-mode-final`** (gate there: 1896 vitest across 39 files, 85 swift).
+**The removal is ONE atomic commit, the direct child of that tag**, titled with
+`remove the Kind colour mode`. To restore: `git revert` that commit, or branch
+from the tag. A revert does not re-merge later code overlapping the reverted
+regions, and the contrast and ink sweeps must be re-measured because the Kind
+fills re-enter them. See item 29 above and
+[`design.md`](design.md#the-kind-mode-removed-2026-08-23).
+
+**Done when** (⚠️ historical — see above):
+
+- ~~The toolbar shows two modes and the bare digits `1` and `2` reach them without
+  pointing.~~ **`3` is unbound**, because the spec's Age mode is deferred with the
   format that cannot express it, and a key bound to a mode that does not exist is
   how the mode gets re-added. ⚠️ **The user re-confirmed the deferral on the design
   review**: the mode switch ships Size and Kind, and Age waits on a format
-  revision rather than on a design decision.
-- ⚠️ **The switch is a SEGMENTED control with an accent-FILLED active segment, a
+  revision rather than on a design decision. ⚠️⚠️ **`1` AND `2` ARE UNBOUND NOW
+  TOO (2026-08-23), SO THE WHOLE DIGIT BLOCK IS FREE — and the sentence above is
+  the reason that is worth watching rather than the reason it is fine.** Age was
+  deferred, Kind was removed; a digit bound to nothing beside a `<select>` whose
+  options read `2 levels` … `6 levels` is also how gotcha 22 comes back.
+- ~~⚠️ **The switch is a SEGMENTED control with an accent-FILLED active segment, a
   REVERSAL of the fidelity wave's underline by user decision on the design
   review.** The retired argument is kept in `docs/design.md`, not deleted: an
   underline was "the same statement at a tenth of the volume". What overturned it
@@ -1477,7 +1615,12 @@ Collector.
   asserts as its own clause. The ink is `--text-on-accent`, because `--text` on
   `--accent` is 3.0:1. **The switch also moved**, to sit beside the volume name it
   describes rather than with the adjustments at the right end — it says what the
-  map MEANS, where the depth cap and the filter say how much of it to draw.
+  map MEANS, where the depth cap and the filter say how much of it to draw.~~
+  ⚠️ **Retired whole with the control, 2026-08-23** — `.toolbar__volume`'s
+  insertion point is re-anchored, since it inserted itself *before* the modes
+  element. The firewall clause the paragraph leans on is untouched and still
+  asserted: it binds tile fills, and there are ten of those now instead of
+  sixteen.
 - Size colours by **branch ordinal**, inherited down. ⚠️⚠️ **"Depth is tone" is
   RETIRED — twice over — and depth is now a STROKE.** It shipped as one ramp step
   per depth, which the first launch QA showed drawing the whole hierarchy in 4px
@@ -1493,7 +1636,7 @@ Collector.
   zoom does not recolour the map.** It used to hand the round-robin to the
   children of whatever was currently rooted, which made two views of one folder
   disagree about its hue. `[verified: launching 2026-08-17]`
-- Kind colours by class, and **a folder takes its dominant class's colour at a
+- ~~Kind colours by class, and **a folder takes its dominant class's colour at a
   strength that rises with that class's byte share**. A Kind-mode zoom is
   Kind-coloured too: the flight looks its fills up from the target map rather
   than deriving them, which the old "branch ramp, mode ignored" path could not
@@ -1508,10 +1651,18 @@ Collector.
   neutral the `media` tiles beside it are not. The share is still the whole of what
   varies, and **nothing about a Kind tile's fill now knows where it hangs at all**,
   which is the strongest form the mode's one claim has ever had. The argument and
-  the measured bounds are in [`design.md`](design.md).
-- The mode buttons announce as pressed or not pressed, and the choice persists.
-- **No fill in either mode is the accent or the selection colour**, asserted
-  mechanically rather than by review.
+  the measured bounds are in [`design.md`](design.md).~~ ⚠️ **Retired 2026-08-23.**
+  The design argument is a removal record now; the full 123 lines are at the tag.
+- ~~The mode buttons announce as pressed or not pressed, and the choice persists.~~
+  ⚠️ **Retired 2026-08-23** — no buttons, no `role="group"` named `Colour by`, and
+  `Prefs.colourMode` is dropped (ruling K5). Stale prefs files need no special
+  handling: the existing strict-allowlist migration already erases unknown keys on
+  rewrite. `renderer-copy.test.ts`'s `PREFS_FIELDS` keeps the entry per its own
+  retired-fields-stay convention, marked retired.
+- **No fill is the accent or the selection colour**, asserted mechanically rather
+  than by review. ⚠️ **This one is UNCHANGED and is the criterion that outlives the
+  item** — it read "in either mode"; there is one set of fills now, the ten branch
+  fills, and ruling 8's firewall binds them exactly as before.
 
 ### P1.7 The depth control
 
@@ -1720,14 +1871,26 @@ reading carefully.**
   in [`design.md`](design.md) applies to it unchanged: shipping it needs a
   main-side query channel, and the tempting shortcut of moving the tree into the
   renderer is specifically ruled out.
-- **File-type breakdowns are in, as the Kind colour mode** (P1.6) — and only in
+- ~~**File-type breakdowns are in, as the Kind colour mode** (P1.6) — and only in
   that form. It is a *colour mode over the existing map*, not a second view, not
   a pie chart of extensions and not a report. The line is that Kind re-colours
   what is already on screen; anything that aggregates by type into its own
-  surface is still out.
+  surface is still out.~~
+  ⚠️⚠️ **REVERSED 2026-08-23 — FILE-TYPE BREAKDOWNS ARE OUT AGAIN, AND THIS IS THE
+  NON-GOAL RESTORED RATHER THAN A NEW ONE ADDED.** The Kind colour mode was removed
+  by user decision (item 29), and it was the *only* thing that had come off this
+  list under that heading — so "no file-type breakdowns" is back exactly as v1
+  wrote it. The filter above is untouched and stays in. ⚠️ **The line to hold is
+  the one the retired bullet drew, because the next proposal will be softer than
+  a pie chart**: a colour mode over the existing map was the *narrowest* form of
+  this feature and it was still removed, so an aggregation by type into its own
+  surface is not closer to acceptable for being smaller.
 
 **Age colour mode is deferred rather than refused.** The frozen `.dsks` record
 carries no mtime, so the mode cannot be computed at all — it is a format
 question, not a scope one, and the inspector's "modified N days ago" line is
 deferred with it. The key `3` is deliberately left unbound so nobody re-adds the
-mode by finding a spare key.
+mode by finding a spare key. ⚠️ **`1` and `2` are unbound now too, so the whole
+digit block is free** — Age was deferred and Kind was removed, and **the product
+has no colour modes at all.** The reasoning about a spare key applies to three
+keys now, not one.

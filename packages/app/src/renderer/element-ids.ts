@@ -101,7 +101,6 @@ export const IDS = {
   /** ⌘F's input. Filters by dimming; never relayouts (ruling 4). */
   filterField: 'filter-field',
   /** The Size / Kind control. Keys 1 and 2 reach the same state. */
-  colourMode: 'colour-mode',
   /**
    * The Detail stepper's GROUP — `[-] [glyph] [+]`, the trough itself.
    *

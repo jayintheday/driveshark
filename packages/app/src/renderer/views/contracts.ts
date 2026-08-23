@@ -109,17 +109,10 @@ export interface HoverFrame {
  * which element its numbers are measured from.
  */
 
-/**
- * How the map is coloured.
- *
- * ⚠️ RE-DECLARED RATHER THAN IMPORTED, AND THAT IS THE BOUNDARY RULE AT THE
- * TOP OF THIS FILE RATHER THAN LAZINESS: views never import `shared/ipc.ts`,
- * and `renderer-element-contract.test.ts` greps for exactly that. It must stay
- * identical to `Prefs['colourMode']` — the same two members, and `'age'`
- * absent from both for the same reason (the frozen record has no mtime, so the
- * mode cannot be computed at all).
- */
-export type ColourMode = 'size' | 'kind';
+// ⚠️ `ColourMode` LIVED HERE AND LEFT WITH THE KIND MODE (2026-08-23, user
+// decision — docs/briefs/kind-removal-context.md; tag `kind-mode-final`
+// holds the type, its doc, and the `setColourMode` action below it). The map
+// has one colouring again: branch identity.
 
 /**
  * The keyed, persistent banner slots.
@@ -191,7 +184,6 @@ export interface AppActions {
   // --- The treemap's chrome -------------------------------------------------
 
   /** Toolbar, and keys 1 and 2. Persists through `prefs:set`. */
-  setColourMode(mode: ColourMode): void;
   /**
    * ⌘F's text. `''` clears it.
    *

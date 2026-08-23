@@ -21,7 +21,15 @@ ABOVE IS KEPT RATHER THAN REWRITTEN.** The near-neutral ramp went back to the
 suite's warm charcoal (user decision D3) and the three webfonts came back
 vendored (user decision D1). What did **not** move: the violet accent, the
 selection teal (decision D2), and the ten `--tm-branch-*` plus six `--tm-kind-*`
-hues, which are byte-identical before and after (decision D4). The pass's
+hues, which are byte-identical before and after (decision D4). ⚠️ **The six
+`--tm-kind-*` hues no longer exist** — the Kind colour mode was removed by user
+decision on 2026-08-23 and the eight dark plus eight light `--tm-kind-*` rows went
+with it, so the census this sentence takes is **ten `--tm-branch-*` and nothing
+else**. Decision D4's freeze on the ten branch hues is untouched; the sentence is
+kept whole because it is the suite-style pass's record of what that pass did and
+not a claim about today's token file. See
+[the Kind mode, removed](#the-kind-mode-removed-2026-08-23) for the removal record
+and the restoration pointer. `[verified: source — kind-removal brief, K4/K7]` The pass's
 finding was the user's: DriveShark "feels too different stylistically" from Cast
 Gorilla, BooksyBear and StreamMagpie. **Every section below carries its own
 supersession note at the argument that moved**, marked the way this repo marks
@@ -56,6 +64,18 @@ Size and Kind and nothing else), and **the mode switch reverses to a segmented,
 accent-filled control** — the fidelity wave's underline decision is reversed, and
 the retired argument is kept in place at
 [the accent's four jobs](#the-accent-has-exactly-four-jobs) rather than deleted.
+
+⚠️⚠️ **BOTH OF THOSE DECISIONS ARE NOW MOOT, AND THE SENTENCE ABOVE IS KEPT
+RATHER THAN REWRITTEN FOR THE SAME REASON EVERY OTHER RETIRED ARGUMENT IN THIS
+FILE IS.** The Kind colour mode was **removed** by user decision on 2026-08-23,
+and with only one mode left there is no mode switch: **the segmented control goes
+entirely** (a one-segment control is noise), and with it the `1`/`2` keys and the
+`colourMode` state, pref and wire field. Age was *deferred* and Kind is *removed*,
+so the product has **no colour modes at all** — the map is coloured by branch
+ordinal, full stop. The removal record, the restoration pointer and the one thing
+that deliberately survives it (deletion safety) are at
+[the Kind mode, removed](#the-kind-mode-removed-2026-08-23).
+`[verified: source — kind-removal brief, K4]`
 
 ~~⚠️⚠️ **NOTHING IN THE MOCK-GAP PASS (2026-08-17) HAS BEEN SEEN ON A
 DISPLAY.**~~ ⚠️⚠️ **IT HAS BEEN SEEN NOW, AND IT CAME BACK WITH SEVEN DEFECTS
@@ -339,12 +359,40 @@ control paints today. The accent appears when there is somewhere to go and at no
 other time, so the colour carries the same fact the `disabled` attribute does
 rather than contradicting it.
 
-⚠️⚠️ **Job 1's appearance on the result screen is a SEGMENTED CONTROL with an
-accent-FILLED active segment — a REVERSAL of the underline, by user decision on
-the design review (2026-08-17). The retired argument is kept below, dated, not
-deleted.** The Size/Kind mode pair is a *selection* — "which mode the next
-keystroke acts on" — so it is job 1 rather than a fourth job, and that part has
-never changed. What has changed twice is the mark.
+⚠️⚠️ **JOB 1 NO LONGER APPEARS IN THE CHROME AT ALL, BECAUSE THE CONTROL THAT
+CARRIED IT THERE IS GONE — Kind removal, user decision 2026-08-23.** The whole
+argument below is about a segmented Size/Kind switch; the Kind mode was removed,
+a one-segment control is noise, and the control was deleted with it (ruling K4).
+The argument is kept because it is the record of a decision that was made twice
+and reversed once, and because the *shape* of it — a selection is job 1, not a
+fourth job — is the rule a future two-state control on this bar would be judged
+by. `[verified: source — kind-removal brief, K4]`
+
+**Job 1's remaining appearances, restated so the count stays honest.** After the
+removal the accent marks a *selection* in exactly these places, and none of them
+is in the top bar:
+
+- the **hover and keyboard cursor on a tile** — as an EDGE, never a fill, which
+  is the firewall's own sentence (see [the firewall](#the-firewall-in-one-sentence));
+- the **selected tile's edge and its fitted checkmark chip**;
+- the **inspector rail's current subject** and the focus ring wherever focus lands.
+
+**The bar has no accent pixel on the result screen now** — the volume name is a
+label, `Detail:` and the depth `<select>` are native chrome, the filter is a text
+field, and the drag surface is empty. The one accent-marked control that survives
+anywhere on this screen is the crumb row's ↑ under **job 4**, which is a
+navigation affordance rather than a selection, and the FDA band's button is
+deliberately *not* filled (see [the status band](#one-bar-at-the-top-one-at-the-foot-and-a-band-between)).
+⚠️ **That makes "exactly one accent-marked control in the result view" true again
+by subtraction rather than by argument**, which is worth knowing: nothing was
+decided to make it so, a control was deleted.
+
+> **The retired job-1 chrome argument (kept, dated 2026-08-17, moot 2026-08-23):**
+> Job 1's appearance on the result screen was a SEGMENTED CONTROL with an
+> accent-FILLED active segment — a REVERSAL of the underline, by user decision on
+> the design review. The Size/Kind mode pair was a *selection* — "which mode the
+> next keystroke acts on" — so it was job 1 rather than a fourth job, and that part
+> never changed. What changed twice was the mark.
 
 > **The retired argument (user decision D1, 2026-08-17, REVERSED the same day):**
 > "The active tab now takes `inset 0 -2px 0 var(--accent)` and nothing else — the
@@ -377,6 +425,12 @@ direction that matters — a cream ink is *darker* than the near-white it
 replaces, so the ratio can only have fallen further under AA — but the digit is
 stale and is flagged rather than guessed. `[verified: source — both values;
 figure NOT re-measured, suite-style pass §Derivations does not carry it]`
+⚠️ **`--text-on-accent` has no consumer on the result screen any more** — the
+`.toolbar__mode--active` rule this paragraph measures went with the segmented
+control — so the 3.0:1 figure is now a claim about the token pair rather than
+about a shipped surface. The token stays; the ink rule still binds any future
+accent-filled control, and the stale digit is still stale.
+`[verified: source — kind-removal brief, K4]`
 
 **The firewall is untouched by the reversal and is worth saying so twice.** The
 firewall's sentence binds **tile** fills, and a chrome control is not a tile: the
@@ -730,7 +784,13 @@ future phase ever paints a tile, a chip or an overlay **on the canvas** in
 folder would be wearing the app's word for "this will be destroyed". That is
 already why the Kind mode's `document` class does *not* reuse the rose's lightest
 step: it takes the rose one step in, `#C4657E`, ΔE 9.0 from `--destructive`
-`[verified: run]`.
+`[verified: run]`. ⚠️ **That example is retired with the Kind mode (removed
+2026-08-23) and the CONDITION it illustrates is not.** There is no `document`
+class fill any more, so the nearest-approach evidence rests entirely on the ten
+branch fills — the rose leaf at ΔE 18.40 in the table below. The rule the example
+was demonstrating is unchanged and is the thing to keep: **paint `--destructive`
+on the canvas and a rose folder starts wearing the app's word for "this will be
+destroyed."** `[verified: source — kind-removal brief, K4]`
 
 ## The chart has its own namespace
 
@@ -778,6 +838,27 @@ exactly and are still fills on the same canvas.** The firewall test's collision
 map moved with them, because deleting it would have gone green while the
 collision became reachable through the other colour mode. That is Gotcha 12's
 shape avoided on purpose.
+
+⚠️⚠️ **THE COLLISION HAS SINCE MOVED OFF THE KIND TOKENS ENTIRELY, IN TWO STEPS,
+AND ONLY THE SECOND OF THEM IS THIS PASS.** Step one: the 2026-08-18
+colour-system ruling replaced every Kind class value with a branch **leaf**
+value, so `#977FEA` and `#79CDC4` stopped being declared anywhere — the nudge was
+*retired* rather than broken, because the palette that replaced it never
+approaches a reserved colour (nearest to `--accent` is `#6B4FC4` at ΔE 13.57;
+nearest to `--selection` is `#2F7F78` at ΔE 30.99)
+`[verified: source, tokens.css — the derivation block at the branch group,
+which carries the same warning against reinstating either literal]`. Step two:
+the Kind mode was removed on 2026-08-23 and the six class tokens went with it.
+**So the firewall's tile-fill claim is now carried by the TEN branch fills and
+nothing else** — it was sixteen literals while the Kind group existed, and
+twenty-six before the ramp collapse. Ruling 8 itself is untouched: it binds tile
+fills, there are simply fewer of them to bind, and every ΔE in the table below is
+a branch-fill figure already. ⚠️ **The collision MAP in the styles test is not
+deleted with the tokens** — its constant is named `SPEC_COLLISIONS` because it
+records the two role-colour collisions two separate design documents proposed,
+and that history is what stops a third proposal landing quietly.
+`[verified: source — kind-removal brief, K4; the test's own scope is the
+orchestrator's]`
 
 **Re-measured over the ten surviving branch fills**, CIE76
 `[verified: run 2026-08-18 — recomputed from the shipped hexes over all ten
@@ -937,7 +1018,12 @@ moment the motion stops.
 the smaller rectangles, and a lighter tile survives being small against a **dark
 canvas** better than a dark saturated one does. It is the same argument the
 sunburst made for its pale outer rim, one geometry over — narrowed from a
-four-step claim about depth to a two-step claim about kind. ⚠️ **The word here
+four-step claim about depth to a two-step claim about kind. ⚠️ **"kind" in that
+sentence is lowercase and means container-versus-leaf, NOT the Kind colour mode**
+— worth saying since the mode was removed on 2026-08-23 and a reader grepping
+this file for it will land here. The two steps are `{base, leaf}`, they are a
+property of the branch palette, and nothing in this paragraph moved.
+⚠️ **The word here
 was "near-black", which was the cool ramp's canvas and is no longer one**: the
 warm canvas is `#1D1A16` at L\* 9.47, still far below every fill in the family,
 so **the argument holds unchanged and only its adjective moved.**
@@ -948,6 +1034,16 @@ colours from its own frames would recolour the map the instant the motion
 stopped; instead it looks each fill up from a per-flight `nodeId` map built from
 the **target** layout — which also means a Kind-mode zoom is Kind-coloured, where
 the old "branch ramp, mode ignored" path could not be. `[verified: source]`
+⚠️ **The Kind clause is retired with the mode (removed 2026-08-23) and the
+MECHANISM it is evidence for is not.** With one mode left there is no
+"mode ignored" path to be wrong about, but the reason the flight looks its fills
+up from the target layout rather than deriving them is unchanged and is the
+load-bearing half: an interpolated cell carries no rank and no parent, so a
+flight that computed colour from its own frames would recolour the map the
+instant the motion stopped. **Do not "simplify" the lookup back into a
+per-frame computation on the grounds that there is only one mode now** — the
+mode was never what made the lookup necessary.
+`[verified: source — kind-removal brief, K4]`
 
 ⚠️⚠️ **THE DEFAULT DEPTH IS 3 AGAIN, AND THE REASON FOR 4 WAS SPENT RATHER THAN
 OVERRULED.** It moved 3 → 4 on the fidelity wave's launch QA, on a true
@@ -1023,6 +1119,24 @@ worst **size 3.74:1**, worst **quiet 3.17:1**, and the loudest number is
 **0.8018** of its own name, so the reference's one-loud-thing rule holds
 everywhere `[verified: run 2026-08-23]`.
 
+⚠️⚠️ **THE 627 IS A RETIRED POPULATION COUNT — the Kind mode was removed on
+2026-08-23 and the six-classes-times-every-share term of that product went with
+it.** The sweep now walks the ten branch fills, the ten fold tints over them and
+the branchless fold, and **the new surface count is re-pinned in
+`test/renderer-treemap.test.ts` rather than restated here**, because a figure
+narrated in prose and asserted in a test is exactly the pair that drifted for
+four passes (see the two paragraphs below, and `--tm-kind-other-contrast`'s
+`+27.59 L\*`). **The direction the three floors can move is knowable without
+re-measuring, and it is the safe one:** a worst case over a subset is never worse
+than a worst case over the superset, so removing surfaces can only raise the
+floors or leave them where they are. **Whether they hold exactly depends on
+whether the worst surface was a Kind one, and that is a measurement rather than
+an inference** — the re-taken figures are the test's, not this paragraph's. The
+ink constants themselves (`LABEL_INK_LIGHT_ALPHA`, the crossover, 0.82 / 0.75)
+are untouched by the removal, so the *promise* is unchanged and only its
+population shrank. `[verified: source — kind-removal brief, K4]` `[inferred —
+the monotonicity argument; the new figures are not yet measured]`
+
 ⚠️⚠️ **THOSE FOUR FIGURES READ 4.21 / 3.37 / 3.08 / 0.82 HERE AND WERE ALREADY
 STALE BEFORE THE SUITE-STYLE PASS.** They are the style-reference pass's, against
 the palette the 2026-08-18 ruling then withdrew — that ruling moved every fill
@@ -1035,7 +1149,10 @@ record, and only the narration needs re-taking when the palette moves.
 
 ⚠️ **The suite-style pass changed none of the 627, and that was CHECKED rather
 than assumed.** The ink is white and decision D4 froze the ten branch and six
-Kind hues, so every surface in this sweep is the colour it was. **The one row
+Kind hues, so every surface in this sweep is the colour it was. (⚠️ The six Kind
+hues have since been **deleted** rather than moved — Kind removal, 2026-08-23 —
+which is a different event from a revaluation and is why the paragraph above
+talks about the population rather than about the values.) **The one row
 that did move is the branchless fold** (`#71737B` → `#78726B`), which is the
 loudest-ratio row — 0.8018, unchanged to four places. All three worst cases are
 the same surface and it is the crossover fill, the tile where the two inks are
@@ -1094,128 +1211,49 @@ they are tests rather than paragraphs:**
 - **No drawn tile with a short edge of 40px or more is silent** (engine). See
   [the meaning floor](#the-meaning-floor-which-is-what-the-map-actually-cuts-on).
 
-### The Kind mode is the one place colour DOES encode a category
+### The Kind mode, REMOVED (2026-08-23)
 
-The second colour mode (toolbar, key `2`). Where Size colours by branch ordinal,
-Kind colours by what a thing **is** — media, archive, code, cache, document,
-other — and a **folder takes its dominant class's colour at a strength that
-rises with that class's byte share**, so a folder that is 80 percent video is
-nearly solid and one that is 20 percent video is a whisper.
+⚠️⚠️ **THIS SECTION IS A REMOVAL RECORD, AND THE 123 LINES IT REPLACES ARE HELD
+BY A TAG RATHER THAN BY THIS FILE.** The Kind colour mode is gone — the second
+mode, its six class hues, its ground, its unclassified grey, the segmented
+switch, the `1`/`2` keys, the `colourMode` pref and wire field, and the rail's
+class word. **User decision, 2026-08-23: "I don't like the Kind feature — remove
+it."** The mode was itself an amendment over a v1 non-goal (AGENTS.md's
+2026-08-16 note, admitting a Kind mode and a name filter past "no file-type
+breakdowns"), so removing it **restores** that non-goal; the name-filter half
+survives untouched. Rulings K1-K7 are in `docs/briefs/kind-removal-context.md`.
 
-⚠️ **"An alpha equal to the byte share, composited over the canvas" is how it
-shipped, and both halves of it were wrong on a real disk**
-`[verified: launching 2026-08-17]`. An ordinary directory's `kindShare` runs 30
-to 60 percent, so `share / 100` over a ground that is very nearly black spent
-most of the mode's range on tiles nobody can see: the mode whose entire job is
-telling six classes apart drew **a map of holes with a few bright squares in
-it**, and the unclassified bucket — a grey to begin with — vanished into the
-ground completely.
+⚠️ **RESTORATION.** The last commit containing Kind, complete and tested, is
+**`8608c6d`, tagged `kind-mode-final`** (gate there: 1896 vitest across 39 files,
+85 swift). **The removal is ONE atomic commit — the direct child of that tag** —
+titled with `remove the Kind colour mode`, and engine, wire, renderer, toolbar,
+keymap, prefs, tokens, tests and docs all move in it precisely so the undo is
+mechanical. **To restore: `git revert` that commit, or branch from the tag.** Not
+returned by a revert: later code overlapping the reverted regions must be
+re-merged by hand, and the contrast and ink sweeps must be re-measured, because
+the Kind fills re-enter them.
 
-**The fill is ONE stage, and the whole of it is arithmetic the view does**
-`[verified: source, views/treemap.ts — `cellFill`; tokens.css's Kind group
-carries the same line, so the palette and the painter cannot disagree]`:
+⚠️ **DELETION SAFETY SURVIVED IN PLACE, AND IT WAS THE WHOLE RISK OF THE PASS.**
+Colour and the confirm sheet's `regenerates` chip read **one rule table** —
+`classIndexOf` over `EXTENSION_CLASS` + `SPECIAL_DIR_CLASS` in
+`packages/engine/src/layout/kind.ts` — so deleting the file with the mode would
+have taken a data-safety surface out with a colour feature. K2 keeps the table,
+`classIndexOf`, `regenerates()` and `classifyName`; only `KindIndex`,
+`computeKindIndex`, `sharePct` and `sizeOf` go. K3 **re-sources** the inspector's
+`regenerates` badge, which read `CellWire.kindClass` and would have died silently
+(the badge/chip pairing test compares CSS token names only): it now asks the same
+injected engine rule the confirm sheet does, so **"one claim from one rule table"
+is more true after the removal than before.**
 
-```
-fill = compositeOver(class, 0.25 + share/100 * 0.75, --tm-kind-base)
-```
-
-⚠️ **It was two stages, and the design review deleted the second one.** The
-retired line was
-`fill = compositeOver(white, depthWhiteAlpha(rank) * 0.5, base)  [depth >= 2]` —
-a half-strength depth plate over the tile's own base. It went with the plates in
-Size mode, and **the leaf lightening that replaced them deliberately does NOT
-apply here**, which is the one place the two modes diverge on purpose: in Size
-mode the hue is an identity and lightening it says "this is the end of the road"
-without touching what the tile *is*, while in Kind mode **the colour IS the
-datum** — lightening a `media` leaf would drag it toward a neutral the `media`
-tiles beside it are not, and "colour is what this IS" would become "colour is what
-this is, unless the map stopped here". The mode's whole claim is that two tiles of
-one class look the same. Container-versus-leaf is carried by the nesting stroke
-and by the geometry, in both modes.
-
-Two decisions live in that one line and each is load-bearing:
-
-- **The ground is `--tm-kind-base` `#2e2820`, and it is not the canvas.**
-  Lifting the ground rather than raising the floor further is what keeps the
-  share readable: the alpha still runs its full range and still means exactly
-  what it says, it is simply doing it over a surface a colour can be seen on.
-  ⚠️ **It is deliberately not an alias of `--tm-canvas`, and the tidy-up
-  that makes it one undoes the whole change**: the canvas is what shows through
-  the *gaps between* tiles, and this is what shows through a *tile's own alpha*.
-  See [the canvas is still the map's ground](#the-canvas-is-still-the-maps-ground).
-
-  ⚠️⚠️ **RULING P6, AND IT IS ARITHMETIC RATHER THAN A CHOICE — READ IT BEFORE
-  TRYING TO "RESTORE" THE SEPARATION.** The value was `#262932` and the recorded
-  figure was **ΔE 12.94 from `--tm-canvas`** (lighter, so a floored read is
-  visible), with ΔE 16.56 from the nearest class colour and 40-plus from the five
-  hues `[verified: run 2026-08-17, CIE76]`. The suite-style pass mirrored this
-  ground warm to `#2E2820` and took the canvas from `#0E0F13` to `#1D1A16` — a
-  lighter ground — so **the distance from the thing this token exists not to be
-  fell to ΔE 7.68** `[verified: run 2026-08-23 — spike, CIE76]`. The gap is
-  smaller and the reasoning above still holds at the smaller number. **What does
-  not exist is a value that buys it back**, and the chain has four links, each of
-  which looks like a local fix:
-
-  1. Restoring ΔE ~12.9 needs this ground about **+6 L\*** (16.52 → ~22.5).
-  2. `--tm-kind-other` composites toward this ground and would have to rise with
-     it, or the unclassified tile collapses into its own base.
-  3. `--tm-smaller` is derived against `--tm-kind-other` (ΔE 19.80, the two-greys
-     rule) and would have to rise with THAT.
-  4. `--tm-smaller` is already at **Y 0.17089, 0.0025 under the 0.1734 ceiling**
-     the rose leaf `#A85C78` sets — the worst-case fill luminance the label-ink
-     crossover is pinned to. Step 3 walks straight through it, and the rose leaf
-     is a branch hue, which decision D4 froze.
-
-  **So the four-link chain ends at a pin that does not move, and 7.68 is
-  ACCEPTED.** The other end of the band is unchanged in kind: the nearest class
-  is the unclassified grey (ΔE **12.23** warm, against the ground's own
-  `#494339`) and the five hues are far away, so a full-share tile still pops.
-- **The alpha has a floor of 0.25**, so no tile is ever bare ground and every
-  tile is legibly its class. **The share is still the whole of what varies** — a
-  90-percent folder is still visibly more its class than a 30-percent one — so
-  the mode's one claim is unchanged.
-
-⚠️ **And the ground is not the PARENT TILE either, which is the clause the mode's
-one claim rests on and the reason the plate could be deleted without cost.** A
-folder that is 40 percent media has to be the same colour wherever it sits, or
-**"colour is what this IS" becomes "colour is what your parent is"** — the mode's
-single claim, inverted. Under the plate scheme that risk was live and the
-half-strength was a hedge against it; with the plate gone **nothing about a Kind
-tile's fill knows where it hangs at all**, which is the strongest form the claim
-has ever had.
-
-**It is allowed because the user asked for it.** The rule the rest of this
-document holds is about colour that encodes a category *without saying so*, where
-a reader has to learn a legend nobody showed them. Kind mode is a **mode**: it is
-off by default, the user turns it on by name, the toolbar says which mode is
-live, and the inspector names the class in words. That is the difference between
-a legend and a secret. (The `--fmt-*` family this file killed had no such
-surface: it coloured by filesystem, always, with nothing on screen saying so.)
-
-**The mapping is tied to the confirm sheet's risk vocabulary, which is why it is
-not arbitrary.** Cache is the `regenerates` class and takes amber; documents take
-rose. The rest follow: media teal (usually the largest class on a disk, and the
-calmest of the five at high area), archive violet (sealed containers read as
-machine-made), code lime (green is the syntax convention for "source"), **other
-grey — and it must not be a hue**, because a sixth colour would say "this is a
-kind" about the bucket that means "no kind was recognised".
-
-All six are at least **ΔE 37 apart pairwise** `[verified: run]`, which is the
-property the mode actually needs: six classes, six distinguishable answers. The
-five hues sit high and light, because a fill drawn at the 25 percent floor over
-the ground has to survive being a quarter of itself. ⚠️ **`--tm-kind-archive`
-`#977FEA` and `--tm-kind-media` `#79CDC4` are now the LAST HOLDERS of the two
-ruled nudges**, since the branch ramp's d4 steps were deleted — so the firewall's
-closest approaches from the Kind side (archive at ΔE 13.8 from the accent, media
-at ΔE 10.6 from the selection) are unchanged, and the collision map that pins them
-moved here rather than going with the tokens it was written against.
-
-**The label ink is checked across the whole space rather than at the tokens**,
-which is the only honest way to check a composite. With the plate deleted the
-space is **every class × every share**, and the worst `contrastText` outcome over
-it is **3.16:1**, which is the crossover floor the palette is already built on
-`[verified: run 2026-08-17]`. No composite flips the ink unexpectedly, and the
-unclassified class never crosses the threshold at all.
+**The one clause of the retired argument worth carrying forward** — the rest is
+at the tag — is why a category encoded in colour was allowed here at all: it was
+a **mode**, off by default, turned on by name, stated in the toolbar and spelled
+out in words in the rail. **A legend the user turned on is not a secret; a colour
+scheme nobody asked for is.** K7 (`--tm-smaller` and `--tm-hatch-edge` keep their
+values, re-anchored off the retired `--tm-kind-other`) is recorded at
+[The greys](#the-greys-and-there-was-a-second-one-until-2026-08-23).
+`[verified: source — kind-removal brief, K1-K7; the code state is mid-flight as
+this is written]`
 
 ### The canvas is still the map's ground
 
@@ -1230,10 +1268,23 @@ of a fill. ⚠️ **The design review halved that gap** (4/3 → 2/2), so the se
 doing the same job with half the width — which is exactly why the 1px inset
 `--tm-tile-edge` stroke landed in the same pass rather than after it.
 
+⚠️⚠️ **AND `--tm-canvas` HAS ITS OLD JOB BACK BY DEFAULT, WHICH IS NOT THE SAME
+AS HAVING IT RESTORED.** `--tm-kind-base` was deleted with the Kind mode on
+2026-08-23, so there is no second ground on the map at all: `--tm-canvas` is the
+seam **and** the only surface any composite is taken over. **The distinction this
+section exists to protect is therefore dormant rather than dead** — the paragraph
+above is kept whole because the moment anything reintroduces a fill with an alpha,
+the question "which ground does this composite over" comes back, and the answer
+that was reached the hard way is that *the ground of a fill and the ground between
+tiles are two different jobs and a tidy-up that aliases them undoes the change*.
+`[verified: source — kind-removal brief, K4]`
+
 ⚠️ **`palette.surface` HAS A CONSUMER AGAIN, and the "declared, read, unused"
 known-open closes with the fold's composite.** It had none: `--tm-kind-base` took
 over as the ground every Kind fill composited over, and the field sat resolved and
-unread. **Inverting the fold's composite gave it the only job it can honestly
+unread. (⚠️ That is history as of 2026-08-23 — `--tm-kind-base` is deleted, and
+the fold's composite is now the field's *only* consumer rather than its second.)
+**Inverting the fold's composite gave it the only job it can honestly
 have** — `foldFill(ground, palette)` is `compositeOver(ground, palette.foldAlpha,
 palette.surface)`, so *the canvas is the thing every fold is mixed toward*, which
 is exactly the "what am I painting over" the field was minted to record.
@@ -1628,7 +1679,7 @@ dark near-black" against the cool ramp's canvas), which is the second half of
 the same fix: a reader had no way to tell "there is more here, ask me" from "these
 bytes were never surveyed" except by hovering. `--tm-smaller` itself is re-pointed
 to `#78726B` (`#71737B` until the suite-style pass mirrored it warm) — see
-[the greys](#the-greys-and-there-are-two-of-them-for-two-different-reasons).
+[the greys](#the-greys-and-there-was-a-second-one-until-2026-08-23).
 
 ⚠️ **`--tm-smaller` KEEPS its job-shape and LOSES most of its job, and it was
 held rather than re-pointed when the composite inverted.** Inverting the
@@ -1965,15 +2016,35 @@ crumb the map read through would spend a keystroke and redraw the same tiles;
 both are specified in [`accessibility.md`](accessibility.md), and neither takes
 the user past the volume root.
 
-### The greys, and there are two of them for two different reasons
+### The greys, and there was a second one until 2026-08-23
 
-This is the distinction most likely to be tidied into one token, so it is stated
-before the values.
+⚠️⚠️ **THIS SECTION'S TITLE WAS "and there are two of them for two different
+reasons", AND THE SECOND GREY HAS BEEN DELETED — so the PAIR ARGUMENT that most
+of what follows is about is RETIRED, not fixed.** `--tm-kind-other` was the Kind
+mode's unclassified bucket and went with the mode (user decision, 2026-08-23).
+There is **one grey on the map now**: `--tm-smaller`, the fold. Everything below
+about holding two greys apart — the ΔE ladder, the raised-pair derivation, the
+three near-misses — is **kept as history and is no longer a live constraint**,
+because a constraint between two tokens ends when one of them stops existing. It
+is worth every line it takes: the pair went ΔE 7.72 → 15.28 → 15.50 → 10.59 →
+19.80, **swapped ends on the way**, and came within ΔE 3.12 of rendering "there is
+more here" and "I do not know what this is" as one colour in the accessibility
+palette. **The next time two neutrals in this file are asked to mean two things,
+that is the record of what it costs to keep them apart.**
+
+⚠️ **RULING K7: `--tm-smaller` KEEPS ITS VALUE `#78726B`, AND ITS DERIVATION IS
+RE-ANCHORED RATHER THAN LOST.** The token was last argued *against
+`--tm-kind-other` (ΔE 19.80, the two-greys rule); with that reference gone it is
+anchored to its own measured property, which is the one the tile actually has to
+have: **fill legibility, 3.65:1 on the canvas** `[verified: run 2026-08-23]` —
+"still a tile rather than a hole", 2.35× the canvas's luminance. Nothing about
+the value moved; only what it is measured against.
+`[verified: source — kind-removal brief, K7]`
 
 | Token | Value | What it is |
 |---|---|---|
 | `--tm-smaller` | `#78726b` | **a real node.** The fold. Clickable, inspectable, keyboard-reachable. |
-| `--tm-kind-other` | `#494339` | **the unclassified bucket**, in Kind mode only. |
+| ~~`--tm-kind-other`~~ | ~~`#494339`~~ | ⚠️ **DELETED 2026-08-23** with the Kind mode. Was the unclassified bucket. |
 
 ⚠️ **Both values are the suite-style pass's warm mirrors** (L\* and a\* held, b\*
 negated) of `#71737b` and `#3f444f`. ⚠️⚠️ **AND THE SECOND OF THOSE WAS ALREADY
@@ -2088,9 +2159,23 @@ stated rather than buried:** `--tm-kind-other-contrast` falls **5.34 → 3.44:1*
 on the canvas, still nearly double its own resting value's 1.77:1, which is the
 entire job of a `-contrast` pair. `[verified: run 2026-08-23, CIE76]`
 
+⚠️⚠️ **THE TRIO IS A PAIR AS OF 2026-08-23 — `--tm-kind-other-contrast` was
+deleted with the Kind mode, which takes the counter-example's SUBJECT out of the
+file and leaves its LESSON standing.** The raised group is now
+`--tm-smaller-contrast` `#A7A099` and `--tm-hatch-edge-contrast` `#877F76`, both
+still the +18 L\* recipe on their resting values, both still value-pinned. **Keep
+this paragraph.** The failure it records is not about the token that is gone: a
+test that pins an *output* cannot notice that its *input* was replaced, and that
+shipped a `+27.59 L\*` lift against a stated `+18.0` recipe, green, for five days
+and two passes. The two survivors are pinned the same way and would fail the same
+way. `[verified: source — kind-removal brief, K4]`
+
 **The class HUES are not raised** — a fill's colour is its class and its alpha is
 its byte share, and both are data. "Other" is the absence of a class, which is why
-it may move.
+it may move. ⚠️ **Moot 2026-08-23: there are no class hues.** The half of the rule
+that still binds is the general one, stated at
+[Increased contrast](#increased-contrast): **hue is data, and retuning data for
+contrast makes the chart lie.**
 
 ⚠️ **THE ONE RESIDUAL RECORDED HERE IS CLOSED, and it is worth keeping because the
 argument that made it survivable is the one somebody will reach for again.** The
@@ -2138,6 +2223,15 @@ it took **+3 L\*** — the smallest lift that restores it — landing `#5A534A` 
 `--tm-kind-other` / `--tm-hatch-edge` pair, recorded as having "no margin left"
 at **ΔE 4.17**, is now **ΔE 7.05** — widened 69 percent, and the widest that pair
 has ever been. `[verified: run 2026-08-23 — spike, CIE76]`
+
+⚠️ **RULING K7: `--tm-hatch-edge` KEEPS `#5A534A`, AND THE BONUS ABOVE IS NOW
+UNSPENDABLE RATHER THAN SPENT.** `--tm-kind-other` was deleted with the Kind mode
+on 2026-08-23, so the pair that lift widened no longer has two members and the ΔE
+7.05 is history. **The value does not move**, because it was never chosen against
+that pair in the first place — the pair was the bonus, not the reason. Its own
+measured property is the anchor and it is the one the dashed rim has to have:
+**edge findability, 2.29:1 on the canvas**, which is what the `+3 L\*` was bought
+for. `[verified: source — kind-removal brief, K7]`
 
 Hidden space is the residual — denied subtrees and anything the scan could not
 attribute. It is **not an error** (nothing failed) and **not a warning**. It is a
@@ -2203,8 +2297,9 @@ These complete the Phase 0 open list. All three name flags from
 
 ### Increased contrast
 
-`prefers-contrast: more` raises the hairlines, the fold grey, **the unclassified
-grey**, the hatch edge and — in the `--dv-*` group, until the cut — the arc
+`prefers-contrast: more` raises the hairlines, the fold grey, ~~**the unclassified
+grey**~~ (⚠️ **deleted with the Kind mode, 2026-08-23**), the hatch edge and — in
+the `--dv-*` group, until the cut — the arc
 separator, the hover lift and the saturation floor. It pointedly **does not touch the branch hues.** Hue is
 data; retuning it for contrast would make the chart lie about which branch a
 thing belongs to, which is a worse accessibility outcome than a low-contrast
@@ -2226,12 +2321,16 @@ exists to widen. `[verified: run — renderer-styles.test.ts pins both values,
 their ordering and the raised pair]` `[verified: source — the view's read]`
 **Nobody has seen the raise on a screen**, which is the half still open.
 
-**The one figure the treemap adds is a gap rather than a level**: the two greys
-are held apart in the raised palette as well as at rest. That gap was ΔE 10.5,
-carried by `--tm-smaller-contrast` alone; it is now **ΔE 19.68 raised against ΔE
-19.80 at rest**, carried by a matched pair — `--tm-smaller-contrast` `#A7A099`
-and `--tm-kind-other-contrast` `#756E63`, both a +18 L\* lift on their resting
-values `[verified: run 2026-08-23]`. A contrast mode that made two categories
+⚠️⚠️ **THE FIGURE THIS BLOCK WAS PROUDEST OF IS RETIRED WITH ITS SECOND TERM, AND
+THE NEAR-MISSES ARE THE PART TO KEEP.** It read: *"The one figure the treemap adds
+is a gap rather than a level: the two greys are held apart in the raised palette
+as well as at rest. That gap was ΔE 10.5, carried by `--tm-smaller-contrast`
+alone; it is now ΔE 19.68 raised against ΔE 19.80 at rest, carried by a matched
+pair — `--tm-smaller-contrast` `#A7A099` and `--tm-kind-other-contrast` `#756E63`,
+both a +18 L\* lift on their resting values."* `--tm-kind-other-contrast` was
+deleted with the Kind mode on 2026-08-23, so **there is no raised pair to hold
+apart** — `--tm-smaller-contrast` is a single raised token measured against its own
+resting value, and the ΔE ladder ends. A contrast mode that made two categories
 harder to tell apart would be worse than not having one, and **it very nearly
 did, three times**: the calm pass's lift left the raised pair ΔE 3.12 apart until
 the second token was minted; the design review's lift left the *original* raised
@@ -2241,14 +2340,17 @@ the group's stated +18.0 recipe shipping a **+27.59** lift, green, for two
 passes. **The first two were caught by arithmetic; the third was caught only when
 the suite-style spike measured the recipe against the shipped pair rather than
 reading either.** See
-[The greys](#the-greys-and-there-are-two-of-them-for-two-different-reasons) for
+[The greys](#the-greys-and-there-was-a-second-one-until-2026-08-23) for
 the whole of that near-miss.
 
 ⚠️ **The whole trio is re-derived warm and the third member is new to this
 paragraph**: `--tm-hatch-edge-contrast` `#877F76` (cool `#6B6F7B`, whose lift was
 an unexplained +14.06 rather than the stated +18). It clears
 `--tm-kind-other-contrast` by **ΔE 7.01**, which tracks the resting pair's 7.05 —
-**the property to watch is the tracking, not the digit.** ⚠️ **It was caught by
+**the property to watch is the tracking, not the digit.** ⚠️ **The trio is a pair
+as of 2026-08-23** and this clearance figure went with the deleted token; what
+survives is the property, and it is the transferable one: **a raised palette is
+right when it TRACKS its resting palette, not when it hits a number.** ⚠️ **It was caught by
 arithmetic and has still never been seen on a display**, which is the shape of
 every claim in this block, and the suite-style pass adds a whole palette to it.
 
@@ -2871,7 +2973,7 @@ strip it sized.
 
 | Strip | Height | Carries |
 |---|---|---|
-| The bar | 44px | traffic lights, the volume name, the segmented Size/Kind switch, `Detail:` and the depth control, **a draggable gap**, the filter field |
+| The bar | 44px | traffic lights, the volume name, ~~the segmented Size/Kind switch~~ (⚠️ **removed 2026-08-23** with the Kind mode), `Detail:` and the depth control, **a draggable gap**, the filter field |
 | The crumb row | 34px | the ↑ control, the trail, and a right-aligned context read-out; ⚠️ its gap is `--space-1` since the design review's 25.31px measured too loose |
 | Status banner | a docked band, ⚠️ **shown at EVERY root** while there is an undismissed shortfall | the Full Disk Access notice, one line at 37px |
 | Status bar | 40px | `All disks`, ⚠️ **the volume's name**, the summary line, and the bin — `Bin · {n} items · {size}`, or **`Bin · empty`**, with a teal dot and **Review** |
@@ -3010,6 +3112,15 @@ Exactly ONE child of the bar may carry `margin-left: auto` — two split the fre
 space rather than stacking — and ⚠️ **it has now been wrong twice and moved
 twice**: `.toolbar__modes` → `.toolbar__depth` → **`.toolbar__filter`**
 `[verified: source, components.css]`.
+
+⚠️ **The bar reads volume / `Detail:` + depth / [drag surface] / filter as of
+2026-08-23** — the modes element is deleted with the Kind mode, and
+`.toolbar__volume`'s insertion point is re-anchored, since it inserted itself
+*before* the modes element that no longer exists (ruling K4). **The auto margin
+does not move**: it is on `.toolbar__filter` and the argument for putting it
+there is untouched by losing a control to its left. The one-auto-margin rule and
+its two wrong answers are kept below because the rule is what a future control on
+this bar gets judged by. `[verified: source — kind-removal brief, K4]`
 
 The first argument treated the three controls as one group ("everything that
 changes how the map is drawn, at the right end"), which was true of two quiet text
@@ -3188,6 +3299,12 @@ announcement and the Voice Control matching already correct. The colour modes ar
 the one pair that is not, because there is no native two-state pair: they are two
 real buttons with `aria-pressed`, marked active by the accent FILL argued at
 [the accent's four jobs](#the-accent-has-exactly-four-jobs).
+⚠️ **The exception is gone and the rule is now unqualified: EVERY control on the
+bar is a native element** — the colour-mode buttons were deleted with the Kind
+mode on 2026-08-23, and they were the only pair that was not. ⚠️ **Their
+`aria-pressed` state was also gotcha 22's other half**, and the depth `<select>`
+that ate a bare `2` is still on this bar; the digits are retired, the lesson is
+not. See `accessibility.md`. `[verified: source — kind-removal brief, K4]`
 
 **The filter field has a measure, not a fraction.** 220px, capped on a shrinkable
 box, because the strings typed into it are *file names* — which have a
@@ -3334,7 +3451,7 @@ block while the block claimed to be a mirror. A pre-existing defect, fixed by th
 pass. **And `--tm-smaller-contrast` and `--tm-hatch-edge-contrast` gained value
 pins beside the kind-other one**, so the next time a resting value in that family
 moves without its raised half, all three go red at once — the failure recorded at
-[the greys](#the-greys-and-there-are-two-of-them-for-two-different-reasons),
+[the greys](#the-greys-and-there-was-a-second-one-until-2026-08-23),
 where a `+27.59 L*` lift shipped green for two passes because a test that pins an
 output cannot notice that its input was replaced.
 ⚠️ **The import-order clause has a real `fonts.css` under it again**: the file
@@ -3467,7 +3584,12 @@ be load-bearing.
   driver-driven against a real startup volume. Every `--tm-*` value in this
   document has now been on a screen, in both
   colour modes, on the settled map and
-  mid-zoom `[verified: launching 2026-08-17]`. The first pass found the flat-slab
+  mid-zoom `[verified: launching 2026-08-17]`. ⚠️ **That is a record of what those
+  five passes covered and NOT a coverage claim about today's token file**: the six
+  `--tm-kind-*` values it counts are deleted (2026-08-23), there is only one
+  colour mode to run QA in now, and the warm palette that replaced the cool one
+  has not been on a screen at all — see the last item under this heading.
+  `[verified: source — kind-removal brief]` The first pass found the flat-slab
   fill scheme and the depth default; the second confirmed the merged bar, the
   hue-stable zoom, the selection chip, the label ellipsis, the docked FDA band and
   the rail; the third confirmed the calm pass's density with zero constant tuning;
@@ -3527,7 +3649,11 @@ be load-bearing.
   pair to ΔE 3.12; the design review then had to re-derive `--tm-smaller-contrast`
   because its old value was **darker than the new resting one**; and the
   suite-style pass re-derived **all three raised halves warm** (`#A7A099` /
-  `#877F76` / `#756E63`, ruling P4) — which also corrected a token that had been
+  `#877F76` / `#756E63`, ruling P4). ⚠️ **It covers TWO raised tokens again as of
+  2026-08-23** — `--tm-kind-other-contrast` was deleted with the Kind mode, so one
+  of the three near-misses below is now a near-miss about a token that no longer
+  exists. **The item does not shrink with it**: the two survivors are pinned the
+  same way, by the same recipe, and have never been on a screen either — which also corrected a token that had been
   shipping a `+27.59 L*` lift against a stated `+18.0` recipe for two passes.
   **Five QA passes have now run and none of them ran with the mode on, and the
   warm raised palette has never been on a screen at all.** A user who needs more

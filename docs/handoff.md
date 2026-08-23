@@ -100,12 +100,17 @@ brass for BooksyBear — and violet-to-teal is DriveShark's assigned identity an
 its shipped icon gradient. The ten `--tm-branch-*` and six `--tm-kind-*` hues are
 byte-identical before and after (D4); the pass touched the treemap's **neutrals**
 and its chrome, never its branch colours. `[verified: source — tokens.css]`
+⚠️ **CENSUS SUPERSEDED 2026-08-23: the six `--tm-kind-*` hues are deleted** — the
+Kind colour mode was removed by user decision and the eight dark plus eight light
+`--tm-kind-*` rows went with it. **The chart census is ten `--tm-branch-*` and
+nothing else**; D4's freeze on those ten is untouched. See the Kind-removal pass
+below. `[verified: source — docs/briefs/kind-removal-context.md, K4]`
 
 Four commits, in the order they had to land:
 
 | | |
 |---|---|
-| `5fafae9` | **C1, the hex flip, in lockstep.** Surfaces, hairlines, the ink ramp and the treemap's neutrals — canvas, fold grey, kind-base, kind-other, the hatch trio and the `-contrast` variants — revalued to the warm family, with the JS fallbacks in `views/treemap.ts` and `lib/rects.ts`, the tokens' light block, and every test pin moving in the **same** commit. A fallback is a second copy of a palette (Gotcha 12), so a token move and its constant move share a commit or the drift ships invisibly. |
+| `5fafae9` | **C1, the hex flip, in lockstep.** Surfaces, hairlines, the ink ramp and the treemap's neutrals — canvas, fold grey, ~~kind-base, kind-other~~ (⚠️ **deleted 2026-08-23**), the hatch trio and the `-contrast` variants — revalued to the warm family, with the JS fallbacks in `views/treemap.ts` and `lib/rects.ts`, the tokens' light block, and every test pin moving in the **same** commit. A fallback is a second copy of a palette (Gotcha 12), so a token move and its constant move share a commit or the drift ships invisibly. |
 | `20d95ab` | **C2, the prose.** Every measured figure in the stylesheet comments reconciled with the warm palette — including **five records that were stale before this pass** and are corrected with their own marks (ruling P10), and four rules that became true again by coincidence and now say so at their sites. |
 | `708e301` | **C3, the three suite voices return, vendored.** Fredoka (display), Geist (UI), Space Mono (numerics): four `.woff2` plus three `OFL-*.txt` under `renderer/assets/fonts/`, with the About credit rewritten in the same commit and never after — the licence texts and the sentence that claims them move together, in that order. |
 | `57dc478` | **C4, every font-metric model re-pinned from live measurement.** |
@@ -186,6 +191,54 @@ three open items.
      `prefers-contrast`, and the multi-select has no keyboard gesture. All
      three are in `docs/accessibility.md`'s Known-open.
 
+### The Kind-removal pass — 2026-08-23, `redesign/suite-style`
+
+**The Kind colour mode is gone, by user decision: "I don't like the Kind feature
+— remove it."** The mode was itself an amendment over a v1 non-goal (AGENTS.md's
+2026-08-16 note admitting a Kind mode and a name filter past "no file-type
+breakdowns"), so removing it **restores** that non-goal; the name filter stays.
+With one mode left there is no mode switch, so the segmented control, the `1`/`2`
+keys and `colourMode` as state, pref and wire field all go with it. **The product
+has no colour modes at all** — the map is coloured by branch ordinal, full stop.
+The rulings **K1-K7** and the boundary map are in
+`docs/briefs/kind-removal-context.md`.
+
+⚠️ **RESTORATION, because the removal is shaped for it.** The last commit
+containing Kind, complete and tested, is **`8608c6d`, tagged `kind-mode-final`**
+(gate there: 1896 vitest across 39 files, 85 swift). **The removal is ONE atomic
+commit — the direct child of that tag** — titled with `remove the Kind colour
+mode`, and engine, wire, renderer, toolbar, keymap, prefs, tokens, tests and docs
+all move in it so the undo is mechanical: **`git revert` that commit, or branch
+from the tag.** A revert does not re-merge later code overlapping the reverted
+regions, and the contrast and ink sweeps must be re-measured because the Kind
+fills re-enter them.
+
+⚠️⚠️ **THE INTERESTING PART IS WHAT COULD HAVE GONE WITH IT SILENTLY, AND IT IS
+THE TRAP TO CARRY FORWARD.** Deletion safety and Kind colouring read **one rule
+table** — `classIndexOf` over `EXTENSION_CLASS` + `SPECIAL_DIR_CLASS` in
+`packages/engine/src/layout/kind.ts` — feeding both `regenerates()`, the confirm
+sheet's "comes back on its own" chip, and `computeKindIndex`, the colour mode. So
+a file that looks like a colour feature is half a data-safety surface (K2: the
+table, `classIndexOf`, `regenerates()` and `classifyName` stay). **And the
+inspector's `regenerates` BADGE did not use the rule at all** — it read
+`CellWire.kindClass` off the wire, so deleting the wire field blind would have
+killed a risk annotation and its spoken announcement **with no red anywhere**,
+because the badge/chip pairing test compares CSS token names only. K3 re-sources
+it to the injected engine rule, with a new test proven by negative control.
+
+**Two things stated in advance rather than found afterwards.** The
+`packages/engine` sentinel is **deliberately broken once** by this commit (K6) —
+the diff must be exactly the `kind.ts` surgery, the barrel and their tests;
+`packages/scanner` and `packages/cli` stay sentinels and are zero-diff, since the
+CLI never read Kind and the frozen `.dsks` never carried it. And **`--tm-smaller`
+and `--tm-hatch-edge` keep their values** (K7), re-anchored off the retired
+`--tm-kind-other` onto their own measured properties: fill legibility 3.65:1 and
+edge findability 2.29:1, both on the canvas. No neutral moves.
+
+`[verified: source — docs/briefs/kind-removal-context.md, K1-K7. The code state
+is mid-flight as this is written; every claim here is the brief's ruling rather
+than observed state, and nothing in the pass has been on a display.]`
+
 ## The architecture in one screen
 
 npm-workspaces monorepo; the stack decision was Electron shell + native Swift
@@ -202,7 +255,10 @@ packages/scanner   Swift. The walker (fixed thread pool, one lock per
                    changes outcome there, scope was violated.
 packages/engine    Pure TS. Snapshot reader (fd + page LRU — 8M nodes never
                    load), SQUARIFIED TREEMAP LAYOUT + FOLD, RECT HIT TEST,
-                   ZOOM PAIRING, KIND CLASSIFIER, the provisional scan
+                   ZOOM PAIRING, the DELETION-SAFETY RULE TABLE (was the
+                   KIND CLASSIFIER; the colour half is gone, the
+                   `regenerates()` half is a data-safety surface and
+                   stays — see the Kind-removal pass), the provisional scan
                    layout, guardPath, byte formatting, the 200k-node mock —
                    plus the sunburst's layout/polar hit test/morph pairing,
                    alive until the cut. TWO entry points: '.' is pure (the
@@ -441,7 +497,10 @@ What went, so the record is a list rather than a hunt:
   texts in `renderer/assets/fonts/`]`
 - **the wire** — `ArcWire`, `LayoutSnapshotWire`, `LayoutParams`, the
   `tree:layout` channel and its handler, preload entry and service method; and
-  `Prefs.depth/minTilePx/colourMode` stopped being optional. `rings` and
+  `Prefs.depth/minTilePx/colourMode` stopped being optional. (⚠️ `colourMode` was
+  **dropped from `Prefs` entirely** on 2026-08-23 with the Kind mode; stale prefs
+  files need no migration, because the strict allowlist already erases unknown
+  keys on rewrite.) `rings` and
   `minSweepDeg` left in two steps rather than one, because the store's prefs
   literal is orchestrator-owned and a required-field change had to land on both
   sides in an order that compiles.
@@ -473,7 +532,9 @@ the fixes.
 repo which was written with no knowledge of the architecture. `docs/briefs/treemap-context.md` is its authoritative
 interpretation and **wins where the two disagree** — every divergence there
 says why. P1 landed the engine (squarified layout, kind classifier, rect hit
-test, zoom pairing), P2–P3 the wire, views and chrome, P4 the keys and the
+test, zoom pairing — ⚠️ **the classifier's COLOUR half was removed on 2026-08-23
+and its `regenerates()` half kept, because deletion safety reads the same rule
+table**), P2–P3 the wire, views and chrome, P4 the keys and the
 confirm flow, P5 the settings, the provisional map and these documents, and
 **P6 is the cut**. The scanner and the `.dsks` format are untouched throughout:
 if `swift test` ever changes outcome on this branch, scope was violated.

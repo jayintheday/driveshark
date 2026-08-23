@@ -279,7 +279,6 @@ export class Store {
       expandSmaller: false,
       depth: 2,
       minTilePx: 3,
-      colourMode: 'size',
     },
     fda: null,
     refusal: null,

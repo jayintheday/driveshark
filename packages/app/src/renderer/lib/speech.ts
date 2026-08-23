@@ -107,10 +107,18 @@ export const LABELS = {
  * ⚠️ THESE ARE CLAIMS ABOUT A NODE, NOT DECORATION, AND EACH IS MADE ONLY FROM
  * EVIDENCE THE RENDERER HOLDS. `folder` is said when the map shows children
  * beneath the tile (or `tree:details` has answered `isDirectory` for it);
- * `regenerates` is the confirm sheet's own rule — the tile's dominant kind is
- * `cache`, so deleting it costs time rather than data; `unreadable` is the
- * hidden-space residual, which is the one badge that is usually a permission
- * problem rather than a fact about a file.
+ * `regenerates` is the confirm sheet's own rule, asked of the tile's own name
+ * and `isDir` — the engine's `regenerates(name, isDir)`, so deleting it costs
+ * time rather than data; `unreadable` is the hidden-space residual, which is the
+ * one badge that is usually a permission problem rather than a fact about a file.
+ *
+ * ⚠️ THE MIDDLE ONE SAID "THE TILE'S DOMINANT KIND IS `cache`" UNTIL THE
+ * KIND-REMOVAL PASS, AND THAT WAS A DESCRIPTION OF THE COLOUR MODE'S FIELD
+ * RATHER THAN OF THE SAFETY RULE. The rail inferred the claim from
+ * `CellWire.kindClass` while the confirm sheet asked the engine — two mechanisms
+ * for one claim, disagreeing in both directions. Brief ruling K3 re-sourced the
+ * badge; this table is unchanged, and `views/inspector.ts`'s `badgeRegenerates`
+ * carries the argument.
  *
  * ⚠️ AND THE ABSENCE OF A BADGE IS NOT THE OPPOSITE CLAIM. A folder drawn at
  * the deepest level the map goes to has no child tiles to prove it is one, so it

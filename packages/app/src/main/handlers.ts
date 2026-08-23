@@ -330,7 +330,7 @@ export function createRequestHandlers(
         //
         // ⚠️ THE VALUES ARE NOT CHECKED HERE, ONLY THE KEYS, AND THAT SPLIT IS
         // DELIBERATE. `prefs.ts`'s `normalise` coerces a bad value to something
-        // usable — including an unknown `colourMode` back to `'size'` — because
+        // usable — a `depth` out of range to the nearest end of it — because
         // a preference is a refinement of a UI that has to render regardless. A
         // misspelled KEY is different in kind: nothing downstream will ever look
         // at it, so accepting it would report success for a change that did not
@@ -443,17 +443,17 @@ function badCommand(field: string): CommandResult {
  * The two happen to coincide today. The day they do not, the compile error a
  * derivation would have avoided is the conversation worth having.
  *
- * `depth` and `colourMode` are toolbar controls; `minTilePx` has no control at
- * all today but rides the same channel so the CLI and the app can be given the
- * same floor. The sunburst's `rings` and `minSweepDeg` were here until the cut
- * removed the fields — a name left in this list after its field has gone is a
- * key the page may set and nothing may read, which normalises away silently.
+ * `depth` is a toolbar control; `minTilePx` has no control at all today but
+ * rides the same channel so the CLI and the app can be given the same floor. The
+ * sunburst's `rings` and `minSweepDeg` were here until the cut removed the
+ * fields, and `colourMode` left the same way when the Kind mode was removed
+ * (2026-08-23) — a name left in this list after its field has gone is a key the
+ * page may set and nothing may read, which normalises away silently.
  */
 const EDITABLE_PREF_KEYS: readonly string[] = [
   'expandSmaller',
   'depth',
   'minTilePx',
-  'colourMode',
 ];
 
 /** Most nodes one request may stage. Matches the collector's own ceiling. */

@@ -128,12 +128,22 @@ checkable without a screen reader, a window, or a person remembering to try ⌘�
 | ⌫ | Stage the current subject into the Collector |
 | ⌘⌫ | The same — the platform's move-to-trash chord, kept as an alias |
 | ⌥⌫ | Take it back out again — ⚠️ **mapped, not yet dispatched**; see Known-open |
-| 1 2 | Colour by size / colour by kind — ⚠️ **including while the Detail
-  control has focus**, see below |
 | ⌘F | Go to the filter field |
 | ⌘R | Rescan |
 | ⌘O | Scan a folder |
 | ⌘, | Settings |
+
+⚠️ **The `1` and `2` bindings are GONE — one row removed, 2026-08-23.** They read
+*"Colour by size / colour by kind — including while the Detail control has
+focus"*; the Kind colour mode was removed by user decision, one mode needs no
+switch, and the two keys went with it (ruling K4,
+`docs/briefs/kind-removal-context.md`). ⚠️⚠️ **THE DIGITS ARE RETIRED AND THE
+TRAP THEY WERE CAUGHT IN IS NOT** — the Detail `<select>` is still on the bar and
+still runs type-ahead over `2 levels` … `6 levels`. `2` no longer collides with
+anything the app claims, so a bare `2` at a focused Detail control now *correctly*
+selects `2 levels`; the next global printable key anybody adds walks into the same
+door. See **⚠️ The one native control that ate a global key** below, which is
+kept in full. `[verified: source — kind-removal brief, K4]`
 
 **Escape is ordered, and the order is the whole design.** One key, **eight**
 meanings, resolved by what is currently open: menu, then sheet, then settings,
@@ -184,10 +194,26 @@ outcome is *visible* and undone by one Escape. The line is drawn at **silent and
 stateful**, not at *printable*. `3`–`6` type-ahead is untouched and is a genuine
 convenience.
 
-**Launch-QA step, because no test in this suite can dispatch a key at a real
+~~**Launch-QA step, because no test in this suite can dispatch a key at a real
 `<select>`:** click Detail, pick a depth, press `2` — the mode must switch to Kind
 and Detail must not move. Then press `3` with Detail still focused and confirm it
-still selects `3 levels`.
+still selects `3 levels`.~~
+
+⚠️⚠️ **THAT QA STEP IS SUPERSEDED AND EVERYTHING ABOVE IT STANDS — 2026-08-23.**
+The `1` and `2` bindings were removed with the Kind colour mode, so there is no
+mode for a `2` to switch and no suppression left to exercise: the toolbar's
+type-ahead suppression is deleted along with the keys it was protecting, and a
+bare `2` at a focused Detail control is *supposed* to select `2 levels` now.
+**The section is kept whole because the lesson is not about these two digits.**
+It is: **a focused native control eats a global key, the test that asserts the
+app declined it is GREEN, and the damage is silent and stateful.**
+`renderer-keymap.test.ts` asserted the decline and was green throughout, because
+it tested the mapper's return value rather than the platform's default action.
+**The next global printable key on this bar re-opens this exactly**, and the
+replacement QA step is the general one: *for any bare printable key the global
+map claims, focus the Detail control, press it, and confirm the map did what the
+key says and the depth did not move.* Today that set is empty.
+`[verified: source — kind-removal brief, K4]`
 
 ### The four rules that make this table more than a list
 
@@ -218,8 +244,10 @@ the tree declined** — which is why only that handler can answer the question.
 > flag. `[verified: source, lib/keymap.ts]`
 
 **2. Every bare key stands down inside a form field, and it is a DATA-SAFETY rule
-rather than a polish one.** The map grew bare keys — `1` and `2` are the colour
-modes, and **⌫ stages the current subject for deletion**. The ⌘F filter is a text
+rather than a polish one.** The map grew bare keys — `1` and `2` were the colour
+modes (⚠️ **removed 2026-08-23** with the Kind mode; **⌫ is the bare key that
+remains, and it is the one this rule was written for**), and **⌫ stages the
+current subject for deletion**. The ⌘F filter is a text
 field on the same screen. Without this rule, **backspacing a typo out of that
 field stages a folder**, from a keystroke that was editing text, with nothing on
 screen to connect the two. `AGENTS.md`'s Data safety section is about the write
@@ -248,6 +276,15 @@ keyboard-reachable. Neither is to move. **And `3` is left free on purpose**: the
 spec's Age colour mode is deferred because the frozen `.dsks` record carries no
 mtime, and a key bound to a mode that does not exist is how the mode gets
 re-added by whoever finds the key.
+
+⚠️ **`1`, `2` AND `3` ARE ALL FREE NOW, AND THE REASONING ABOVE IS WHY THAT
+MATTERS RATHER THAN WHY IT IS FINE.** Age was *deferred* and Kind was **removed**
+(user decision 2026-08-23, ruling K4): the product has **no colour modes at all**,
+so the digit block is unclaimed end to end. The argument above was written about
+one key and applies to the block: **a digit bound to a mode that does not exist is
+how the mode comes back**, and three unbound digits beside a `<select>` whose
+options are `2 levels` … `6 levels` is also how the gotcha in **⚠️ The one native
+control that ate a global key** comes back. `[verified: source — kind-removal brief, K4]`
 
 **The order is by recency of arrival, not by importance**, and that is what makes
 it predictable without being learned. A modal can only have been put there after
@@ -649,7 +686,22 @@ above a line ending `· folder` was one fact by two mechanisms. **`BADGE_KINDS` 
 now `['regenerates', 'unreadable']`** — the two that are risk claims wearing the
 confirm sheet's colours `[verified: source, views/inspector.ts]`. Nothing left
 the AX surface: the word is still text in the DOM, and the row sentences are
-byte-identical. ⚠️ **The badge CONTAINER stopped toggling its own `hidden`
+byte-identical.
+
+⚠️⚠️ **THE `regenerates` BADGE CHANGED ITS SOURCE ON 2026-08-23 AND NOT ITS
+SPOKEN OUTPUT, AND IT IS RECORDED HERE BECAUSE IT VERY NEARLY CHANGED NEITHER —
+IT VERY NEARLY VANISHED.** The badge read `CellWire.kindClass` off the wire, and
+that field existed for the Kind colour mode. Removing the mode's wire fields
+blind would have **silently killed a data-safety annotation and its spoken
+announcement, with no red anywhere** — the badge/chip pairing test compares CSS
+token names only, so it would have gone on passing over a badge nothing rendered.
+Ruling K3 re-sources it: the badge now asks the injected engine rule
+`regenerates(name, isDir)` — both fields already on `CellWire` — through the same
+injection pattern the confirm sheet uses, and a new test catches its loss, proven
+by negative control. **After this, "the rail's word and the sheet's chip are one
+claim from one rule table" is MORE true than it was**: until now the two surfaces
+reached the same table by two different mechanisms.
+`[verified: source — kind-removal brief, K2/K3]` ⚠️ **The badge CONTAINER stopped toggling its own `hidden`
 afterwards, and that changes nothing here either.** It was a layout fix — the
 strip jumped 0 → 17.59px above a tree that repaints on every mouse-move, and a
 `min-height` cannot floor a box `display: none` stops generating — so the
@@ -835,18 +887,34 @@ the document. The stops, in order `[verified: source, index.html]`:
 
 | | Stop | Notes |
 |---|---|---|
-| 1 | the two colour-mode buttons | `aria-pressed`, inside a `role="group"` named `Colour by`; **a filled segmented control since the design review**, which changes what is SEEN and nothing that is heard |
-| 2 | the depth control | a native `<select>` named by a **visible `<label for="depth-control">Detail:</label>`**; its options read **`2 levels` … `6 levels`** |
-| 3 | the filter field | a native `<input>`, `aria-label="Filter by name"`; matches a merged tile's **composed** name |
-| 4 | the crumb row's **↑** | **NEW.** A real `<button>` named `Go up one level`, at the row's left end; **disabled where there is nowhere to go** |
-| 5 | the breadcrumb's crumbs | `<button>` each, **including every member of a hoisted run**; the current level is a `<span>` and is not a stop; the row's right-hand **context read-out is a `<span>` and is not a stop** |
+| 1 | the depth control | a native `<select>` named by a **visible `<label for="depth-control">Detail:</label>`**; its options read **`2 levels` … `6 levels`** |
+| 2 | the filter field | a native `<input>`, `aria-label="Filter by name"`; matches a merged tile's **composed** name |
+| 3 | the crumb row's **↑** | **NEW.** A real `<button>` named `Go up one level`, at the row's left end; **disabled where there is nowhere to go** |
+| 4 | the breadcrumb's crumbs | `<button>` each, **including every member of a hoisted run**; the current level is a `<span>` and is not a stop; the row's right-hand **context read-out is a `<span>` and is not a stop** |
 | — | the map | **not a stop.** `role="img"`; the overlay is `aria-hidden` |
-| 5a | the FDA band's `Open System Settings` and `Dismiss` | **conditional on the SHORTFALL and the session flag, and on nothing else** — see below; ⚠️ **not conditional on the root**, so these two stops do not come and go as you zoom |
-| 6 | `All disks` | the head of the status bar, not a button under the map |
-| 7 | the bin's per-row remove buttons, Clear and **`Review`** | the summary is `tabindex="-1"`, script-focusable only |
-| 8 | the inspector tree | **one** stop; the cursor roves by `aria-activedescendant` |
-| 9 | `Add to bin` | native `<button>`, disabled unless the subject is a real node |
-| 10 | `Reveal` | as above |
+| 4a | the FDA band's `Open System Settings` and `Dismiss` | **conditional on the SHORTFALL and the session flag, and on nothing else** — see below; ⚠️ **not conditional on the root**, so these two stops do not come and go as you zoom |
+| 5 | `All disks` | the head of the status bar, not a button under the map |
+| 6 | the bin's per-row remove buttons, Clear and **`Review`** | the summary is `tabindex="-1"`, script-focusable only |
+| 7 | the inspector tree | **one** stop; the cursor roves by `aria-activedescendant` |
+| 8 | `Add to bin` | native `<button>`, disabled unless the subject is a real node |
+| 9 | `Reveal` | as above |
+
+⚠️ **ONE STOP WAS REMOVED AND THE REST WERE RENUMBERED, 2026-08-23.** Stop 1 was
+*"the two colour-mode buttons — `aria-pressed`, inside a `role="group"` named
+`Colour by`; a filled segmented control since the design review, which changes
+what is SEEN and nothing that is heard"*. The Kind colour mode was removed by user
+decision, and a one-segment control is noise, so the group, both buttons and the
+`Colour by` name are gone (ruling K4, `docs/briefs/kind-removal-context.md`).
+**This table renumbers and the fourteen-step VoiceOver script below does NOT** —
+a tab order is a position and renaming positions is the honest edit, while a
+numbered script is a thing a human follows against a checklist and losing a step
+number loses the record of what step 9 used to test. **What a Tab user notices:**
+the first stop in the window is now the depth control, and there is one fewer
+press between the titlebar and the map's chrome. **What a listener loses:** the
+`role="group"` named `Colour by` and its two `aria-pressed` states — the only
+group in the bar — which said which mode was live. Nothing replaces it because
+nothing needs to: there is one mode, so there is no state to announce.
+`[verified: source — kind-removal brief, K4]`
 
 **Two things in that table changed with the fidelity wave and each is a real
 difference to a Tab user.** `All disks` used to be a button in a grid row of its
@@ -1653,12 +1721,26 @@ VoiceOver versions. **A partial pass is a fail with notes**, not a pass.
    breadcrumb — that is the defect this rule was written from.
 9. **The bar.** It is one 44px strip at the top of the window now — the toolbar
    lives inside the titlebar — so reach it and read across: the **volume name**,
-   two colour-mode buttons, a depth control and a filter field. ⚠️ **Whether the
+   ~~two colour-mode buttons,~~ a depth control and a filter field. ⚠️ **Whether the
    volume name is announced at all is the open question here**: it is a
    non-focusable `<span>` inside a `role="toolbar"`, which is exactly the case
    assistive technologies differ on. Say in your notes what you heard, because the
-   fix depends on the answer. The mode buttons should announce as **pressed or
-   not pressed**, and pressing `1` and `2` from the map should change which. ⚠️
+   fix depends on the answer. ~~The mode buttons should announce as **pressed or
+   not pressed**, and pressing `1` and `2` from the map should change which.~~
+   ⚠️⚠️ **THE TWO MODE CHECKS ARE SUPERSEDED — 2026-08-23 — AND THE STEP KEEPS ITS
+   NUMBER.** The Kind colour mode was removed by user decision, so the buttons,
+   their `aria-pressed` states, the `role="group"` named `Colour by` and the `1`
+   and `2` keys are all gone (ruling K4). **The script stays fourteen steps**; a
+   numbered script a human follows against a checklist loses its own history if
+   the numbers move, and "what step 9 used to test" is exactly what a superseded
+   check is for. **What to check instead, and it is a real check rather than a
+   placeholder:** the bar must read **volume name, `Detail`, filter field** and
+   nothing between the name and the label — the volume name's insertion point was
+   re-anchored when the modes element it inserted itself before was deleted, so a
+   stray empty group or a mis-ordered bar is exactly the failure this removal
+   could produce. *Fail if:* you hear a group, a toolbar item with no name, or the
+   volume name after the depth control instead of before it.
+   ⚠️
    **NEW: the depth control must be named `Detail`, from a VISIBLE label.** It is a
    native pop-up offering **`2 levels` through `6 levels`** and defaulting to
    **`3 levels`** (it was 4 until the explosion promoted the chain that had cost

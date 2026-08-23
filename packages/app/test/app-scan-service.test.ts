@@ -855,11 +855,6 @@ describe('the treemap, once a scan has landed', () => {
     for (const cell of synthetic) {
       expect(cell.nodeId).toBe(-1);
       expect(cell.name.length).toBeGreaterThan(0);
-      // Unclassifiable by construction: nobody read these bytes closely enough
-      // to say what they are. A share above zero here would be a colour claimed
-      // for "we could not tell".
-      expect(cell.kindClass).toBe('other');
-      expect(cell.kindShare).toBe(0);
       // Neither is a node, so neither is a folder. The inspector must not
       // badge the fold as a directory just because it sits inside one.
       expect(cell.isDir).toBe(false);
@@ -953,58 +948,19 @@ describe('the treemap, once a scan has landed', () => {
     expect(childlessDirs).toBe(4);
   });
 
-  it('carries a Kind class and a share in range on every cell', async () => {
-    const h = createHarness();
-    const map = await mockTreemap(h, { depth: 4 });
-
-    const classes: ReadonlyArray<CellWire['kindClass']> = [
-      'media',
-      'archive',
-      'code',
-      'cache',
-      'document',
-      'other',
-    ];
-    for (const cell of map.cells) {
-      expect(classes, `${cell.name} has an unknown kindClass`).toContain(cell.kindClass);
-      // ⚠️ 0 TO 100, AND ROUNDED DOWN BY THE ENGINE. The renderer paints the
-      // class's colour at exactly this opacity, so a share above 100 would be a
-      // clipped fill and a fractional one would be a per-frame division.
-      expect(cell.kindShare).toBeGreaterThanOrEqual(0);
-      expect(cell.kindShare).toBeLessThanOrEqual(100);
-      expect(Number.isInteger(cell.kindShare)).toBe(true);
-    }
-    // The mock tree is a mixture, so the map must not be one flat colour —
-    // an index that failed to populate would show up as every cell `other`.
-    const distinct = new Set(map.cells.filter((c) => c.kind === 'node').map((c) => c.kindClass));
-    expect(distinct.size).toBeGreaterThan(1);
-  });
-
-  it('classifies once per scan and reuses it, however many maps are asked for', async () => {
-    // ⚠️ ASSERTED WITH A COUNTER RATHER THAN A STOPWATCH. A cached index and a
-    // freshly recomputed one are indistinguishable from the outside, and a
-    // timing assertion for a walk that costs 0.11 ms on this fixture would be
-    // a coin flip on a loaded CI box. `kindIndexBuilds` is on the service's
-    // interface for exactly this — the `SnapshotStore.opened` precedent.
-    const h = createHarness();
-    const { scanId, rootId } = await mockScan(h);
-    expect(h.services.scans.kindIndexBuilds, 'classified before anything asked').toBe(0);
-
-    for (const depth of [2, 3, 4, 5]) {
-      const again = h.services.scans.treemap(scanId, rootId, depth, 3, VIEW_W, VIEW_H, false);
-      expect(again.ok).toBe(true);
-    }
-    expect(h.services.scans.kindIndexBuilds).toBe(1);
-  });
-
-  it('classifies afresh for a scan that replaced the one it was computed for', async () => {
-    // The cache is keyed on the HELD SCAN, so a rescan gets its own index and
-    // the old one becomes unreachable with the snapshot it described. A cache
-    // keyed on nothing would answer the new tree with the old tree's colours.
+  it('supersedes the scan it replaces, so the old id stops resolving', async () => {
+    // ⚠️ WHAT IS LEFT OF THE KIND INDEX'S REUSE TESTS, AND IT IS THE HALF THAT
+    // WAS NEVER ABOUT KIND. Two tests here asserted `kindIndexBuilds` — that the
+    // classification was computed once per scan and afresh for a rescan — and
+    // both left with the index (2026-08-23). The claim underneath the second one
+    // did not: a rescan replaces the held snapshot, so the previous scanId must
+    // stop answering rather than keep serving the tree it described. That is a
+    // lifecycle property of the store and nothing else in this file asserts it —
+    // `refuses a treemap of a scan that is not open` asks about an id that never
+    // existed, which a store that simply never forgot anything would also pass.
     const h = createHarness();
     const first = await mockScan(h);
     expect(h.services.scans.treemap(first.scanId, first.rootId, 3, 3, VIEW_W, VIEW_H, false).ok).toBe(true);
-    expect(h.services.scans.kindIndexBuilds).toBe(1);
 
     await h.services.scans.startScan(h.services.volumes.current()[0]?.volumeId as string);
     h.clock.drain();
@@ -1013,8 +969,6 @@ describe('the treemap, once a scan has landed', () => {
     expect(
       h.services.scans.treemap(second?.scanId as string, second?.rootId as number, 3, 3, VIEW_W, VIEW_H, false).ok,
     ).toBe(true);
-    expect(h.services.scans.kindIndexBuilds).toBe(2);
-    // And the superseded scan no longer resolves at all.
     expect(h.services.scans.treemap(first.scanId, first.rootId, 3, 3, VIEW_W, VIEW_H, false).ok).toBe(false);
   });
 
@@ -1167,6 +1121,12 @@ describe('the treemap, once a scan has landed', () => {
  * `CellWire` at runtime is impossible (types are erased) and one built from a
  * live cell would agree with whatever the code currently emits, which is the
  * question rather than the answer.
+ *
+ * ⚠️ THIS LIST HAS NOW SHRUNK ONCE, WHICH IS WHAT IT IS FOR. `kindClass` and
+ * `kindShare` sat between `branch` and `isDir` until the Kind colour mode was
+ * removed (2026-08-23). A wire field outliving its only reader is exactly the
+ * shape this manifest catches — the removal had to be made here before the map
+ * agreed with it, rather than discovered later as two keys nothing reads.
  */
 const CELL_KEYS_BEFORE = [
   'nodeId',
@@ -1181,8 +1141,6 @@ const CELL_KEYS_BEFORE = [
   'foldedCount',
   'foldedBytes',
   'branch',
-  'kindClass',
-  'kindShare',
   'isDir',
   'name',
 ] as const;
@@ -2071,30 +2029,26 @@ describe('the children of a node, whether or not the map drew them', () => {
     expect(rootId).toBeGreaterThanOrEqual(0);
   });
 
-  it('says the same thing about a class as the map does, from the same index', async () => {
-    // ⚠️ AND IT DOES NOT BUILD A SECOND ONE. `#kindIndexes` is a `WeakMap` keyed
-    // on the held scan and `treemap()` fills it for every map, so by the time a
-    // pointer has settled on a tile the index is warm — this channel is free in
-    // the app and pays one DFS only for a caller that asks for children before
-    // it asks for a picture. Asserted with the counter rather than a stopwatch,
-    // on the precedent the map's own reuse test set.
+  it('says the same thing about a node as the map does, from the same snapshot', async () => {
+    // ⚠️ THIS TEST WAS ABOUT `kindClass`/`kindShare` AND THE CLAIM OUTLIVED
+    // THEM. Both fields left the wire with the Kind colour mode (2026-08-23),
+    // and what they were an instance of did not: a row and the tile beside it
+    // are two descriptions of ONE node, produced by two methods that read the
+    // snapshot separately, and a rail that disagreed with the canvas about a
+    // name, a size or a folder badge is the same defect the classes would have
+    // been. `isDir` in particular is read from the flag bits on both paths and
+    // could drift there without either path looking wrong on its own.
     const h = createHarness();
     const { scanId, rootId } = await mockScan(h);
-    expect(h.services.scans.kindIndexBuilds).toBe(0);
 
     const map = h.services.scans.treemap(scanId, rootId, 3, 3, VIEW_W, VIEW_H, false);
     expect(map.ok).toBe(true);
     if (!map.ok) return;
-    expect(h.services.scans.kindIndexBuilds).toBe(1);
 
     const rows = h.services.scans.children(scanId, rootId, 500);
     expect(rows.ok).toBe(true);
     if (!rows.ok) return;
-    expect(h.services.scans.kindIndexBuilds, 'children rebuilt the Kind index').toBe(1);
 
-    // The same node, described by the two paths, must agree — a rail that
-    // painted a row one class and the tile beside it another would be two
-    // readings of one table.
     const byNode = new Map(
       map.data.cells.filter((c) => c.kind === 'node').map((c) => [c.nodeId, c]),
     );
@@ -2102,8 +2056,9 @@ describe('the children of a node, whether or not the map drew them', () => {
     for (const row of rows.data.rows) {
       const cell = byNode.get(row.nodeId);
       if (cell === undefined) continue;
-      expect(row.kindClass, `${row.name} is two classes`).toBe(cell.kindClass);
-      expect(row.kindShare, `${row.name} is two shares`).toBe(cell.kindShare);
+      expect(row.name, `${row.name} is two names`).toBe(cell.name);
+      expect(row.sizeBytes, `${row.name} is two sizes`).toBe(cell.sizeBytes);
+      expect(row.isDir, `${row.name} is a folder on one path only`).toBe(cell.isDir);
       compared += 1;
     }
     expect(compared, 'nothing was actually compared').toBeGreaterThan(0);

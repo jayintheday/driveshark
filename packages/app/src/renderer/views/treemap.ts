@@ -47,7 +47,7 @@
  */
 
 import type { AppState } from '../store.js';
-import type { HoverFrame, View, ColourMode } from './contracts.js';
+import type { HoverFrame, View } from './contracts.js';
 import { IDS } from '../element-ids.js';
 import { el } from './dom.js';
 import {
@@ -531,15 +531,15 @@ export type TokenReader = (name: string) => string;
 
 // --- palette -----------------------------------------------------------------
 
-/** The Kind mode's six classes, in the order `KIND_ORDER` fixes. */
-export const KIND_CLASSES = [
-  'media',
-  'archive',
-  'code',
-  'cache',
-  'document',
-  'other',
-] as const;
+/*
+ * ⚠️ THE KIND COLOUR MODE IS REMOVED (user decision 2026-08-23). `KIND_CLASSES`,
+ * `FALLBACK_KIND`, `FALLBACK_KIND_BASE`, `KIND_SHARE_FULL`, `KIND_ALPHA_PARTIAL`,
+ * `kindAlpha`, `KIND_SHARE_MIN`, the palette's `kind`/`kindBase` fields and
+ * `cellFill`'s mode parameter all lived here. The map has ONE colouring now — the
+ * branch identity plus the container/leaf distinction — so nothing below takes a
+ * mode. Restoration is `git revert` of the single removal commit; see
+ * `docs/briefs/kind-removal-context.md`.
+ */
 
 /**
  * Every colour the map paints with, resolved once per token read.
@@ -602,8 +602,17 @@ export interface TreemapPalette extends TreemapOverlayPalette {
    * bare canvas. A ZOOMED root's own tail carries the branch the zoom inherited,
    * so on a zoomed map no tile wears this token at all. Every other fold takes
    * its parent's hue mixed toward the canvas and never touches it either — so
-   * the token's derivation (L* 48.51, 4.05:1, ΔE 26.82 from the nearest branch
-   * fill) is a claim about that one tile. See `foldGround`.
+   * the token's derivation is a claim about that one tile. See `foldGround`.
+   *
+   * ⚠️ THIS LINE CARRIED `L* 48.51, 4.05:1, ΔE 26.82` AND TWO OF THE THREE WERE
+   * STALE. `tokens.css` re-measured on the warm ramp: **3.65:1** on the canvas,
+   * and the nearest branch fill is the **teal container at ΔE 25.09** — 26.82 is
+   * the teal LEAF, so this row named the nearest fill and quoted the
+   * second-nearest's number, overstating the margin by 2.76. Both figures are
+   * quoted from that file's `[verified: run 2026-08-23]` block rather than
+   * re-measured here. ⚠️ AND THE TWO-GREYS HALF OF THE DERIVATION IS RETIRED
+   * (2026-08-23): it was measured against `--tm-kind-other`, which is removed
+   * with the Kind colour mode, so the 3.65:1 is what holds this value now.
    */
   readonly smaller: string;
   /**
@@ -627,31 +636,18 @@ export interface TreemapPalette extends TreemapOverlayPalette {
   readonly foldAlpha: number;
   readonly foldDot: string;
   readonly foldDotGap: number;
-  /** `--tm-kind-<class>`, by class name. */
-  readonly kind: Readonly<Record<string, string>>;
   /**
    * `--tm-canvas`: the colour the map is drawn ON.
    *
-   * ⚠️ NO LONGER THE KIND MODE'S GROUND — `kindBase` IS. It was, and a Kind
-   * fill composited straight onto the canvas colour meant a low-share folder
-   * was very nearly invisible against the canvas it sat on. Kept because it is
-   * the canvas, which is what the fold grey and the hatch were chosen against,
-   * and because the palette is the one place the view records what it is
-   * painting over.
+   * It is what the fold grey and the hatch were chosen against, and the palette
+   * is the one place the view records what it is painting over.
+   *
+   * ⚠️ IT IS THE ONLY GROUND AGAIN. A second one, `kindBase`, existed for the
+   * Kind mode's composites — that mode is removed (2026-08-23) and its ground
+   * went with it, so nothing on the canvas composites over anything but a
+   * parent tile's own fill or this.
    */
   readonly surface: string;
-  /**
-   * `--tm-kind-base`: the neutral ground a Kind fill composites over.
-   *
-   * ⚠️ THE GROUND, NOT THE PARENT TILE. A folder that is 40% media is painted
-   * at 40% of the media colour, and the other 60% has to be something — if it
-   * were the parent's fill the same folder would be a different colour
-   * depending on where it sat, which would make the mode's one claim ("colour
-   * is what this IS") false. It is a LIGHTER neutral than `--tm-canvas` so that
-   * the low-share end of the scale is still a tile rather than a hole in the
-   * map; the depth plate then adds the nesting, at half of Size mode's strength.
-   */
-  readonly kindBase: string;
   /** `--tm-hatch-*`. Hidden space: the residual made visible. */
   readonly hatch: TreemapHatchSpec;
   /** `--tm-hatch-edge`. The 1px dashed rim that says "not surveyed". */
@@ -804,92 +800,16 @@ export const FALLBACK_FONT_UI =
 export const FALLBACK_FONT_NUM =
   "'Space Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace";
 
-/**
- * The Kind mode's fallback colours.
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ EVERY ENTRY IS THE SHIPPED TOKEN'S VALUE, COPIED. THIS MAP WAS THE     │
- * │  SECOND HALF OF GOTCHA 12 AND IT WENT UNCAUGHT FOR THE WHOLE BRANCH.      │
- * │                                                                          │
- * │  It used to be a GUESS — the branch ramp's d3 steps, written before the   │
- * │  styles layer had named `--tm-kind-*` at all — and it was never revisited │
- * │  when that layer minted the real six. So all six were wrong, and `other`  │
- * │  was wrong in the way that actually lies: `#2A2C33` is `--tm-smaller`,    │
- * │  THE FOLD GREY, so on the no-stylesheet path an unclassified tile and a   │
- * │  fold tile were the same colour. `docs/design.md`'s two greys section is  │
- * │  explicit that those are two different statements — "there is more here,  │
- * │  ask me" and "I do not know what this is" — and it measures them ΔE 7.7   │
- * │  apart on purpose.                                                       │
- * │                                                                          │
- * │  Invisible, like the ramp's was, because every CSS test measures the      │
- * │  stylesheet and a fallback only fires when there is none. So it is        │
- * │  ENFORCED now: `renderer-treemap.test.ts` parses `styles/tokens.css` as   │
- * │  TEXT and asserts every entry below equals its token. A fallback is a     │
- * │  second copy of a palette, and the only safe second copy is one a test    │
- * │  compares against the first.                                             │
- * └───────────────────────────────────────────────────────────────────────────┘
+/*
+ * ⚠️ `FALLBACK_KIND` AND `FALLBACK_KIND_BASE` WERE HERE, AND THEIR ABSENCE IS
+ * WORTH A LINE BECAUSE OF WHAT THEY COST TO GET RIGHT. They were the second half
+ * of Gotcha 12 — a second copy of a palette that only fires where no CSS test can
+ * see it — and they carried six wrong colours for a whole branch before
+ * `renderer-treemap.test.ts` started comparing them against `styles/tokens.css`
+ * as TEXT. The Kind mode is removed (user decision 2026-08-23) and both maps went
+ * with it; the enumeration that guards the REMAINING fallbacks against the tokens
+ * file is unchanged and is what that lesson actually left behind.
  */
-export const FALLBACK_KIND: Readonly<Record<string, string>> = {
-  // ⚠️ THE FIRST FIVE ARE A PERMUTATION, NOT FIVE NEW COLOURS (ruling 14). The
-  // style reference maps media→violet, code→teal, document→olive, and this file
-  // held media→teal, archive→violet, code→lime. The literals did not move; the
-  // classes wearing them did, so a diff that looks like five retunes is one
-  // relabeling and the min pairwise separation is unchanged at ΔE 36.96.
-  // Two of the reference's own pairs were swapped back: `cache` keeps amber
-  // BECAUSE amber is the `regenerates` badge, pinned across two surfaces, and a
-  // cache is the most recoverable thing on a disk while an archive is the least.
-  //
-  // ⚠️ AND THE PERMUTATION IS RETIRED. The 2026-08-18 ruling made the five
-  // classified rows the BRANCH LEAF values themselves — media = violet leaf,
-  // archive = rose leaf, code = teal leaf, cache = amber leaf, document = lime
-  // leaf — so the two modes share one palette rather than teaching two mappings
-  // off one set of swatches. `cache` still keeps amber, which is what ruling
-  // 14's own argument asked for: amber is the `regenerates` badge and a cache is
-  // the most recoverable thing on a disk. Copied from the tokens, as always.
-  media: '#6B4FC4',
-  archive: '#A85C78',
-  code: '#2F7F78',
-  cache: '#8F6428',
-  document: '#55692F',
-  // ⚠️ THE UNCLASSIFIED BUCKET, LIFTED TWICE. The calm pass took it off dead
-  // navy (`#3A3D45` -> `#4A4E59`); the style reference lifts it again
-  // (`#4A4E59` -> `#565A66`, +18.09 L*) because at the 0.55 alpha floor the
-  // share-0 tile is the darkest thing the Kind mode draws and it was reading as
-  // a hole. Two collisions moved with it, and both are recorded rather than
-  // half-quoted: it WINS against the hatch (ΔE 11.32 -> 19.27 from
-  // `--tm-hatch-a`, closing a shipped near-collision nothing had recorded) and
-  // it WALKS IN against the fold grey (ΔE 15.50 -> 10.59 from `--tm-smaller`).
-  //
-  // ⚠️ LIFTED A THIRD TIME, AND THIS ONE IS A DARKENING RATHER THAN A LIFT:
-  // `#565A66` -> `#3F444F`. It follows the five above it down so the Kind
-  // palette keeps one internal logic; at the two-state alpha its flat and
-  // composited forms sit ΔE 4.42 apart, which is the narrowest of the six and is
-  // recorded at `--tm-kind-other` in `tokens.css` rather than left to be found.
-  //
-  // ⚠️ AND A FOURTH TIME, WARM: `#3F444F` -> `#494339` (suite-style pass,
-  // 2026-08-23). That one is a MIRROR rather than a new decision — L* and a*
-  // held, b* negated — so every gap this class was tuned for survives to hex
-  // quantisation: ΔE 19.80 from `--tm-smaller` against 19.90 cool, 12.23 from
-  // `--tm-kind-base` against 12.19. What did NOT survive is the third lift's own
-  // narration two paragraphs up: it describes `#565A66` and was never re-measured
-  // when `#3F444F` landed, so read those ΔE 19.27 / 10.59 figures as history of
-  // an intermediate value, not as claims about the constant below. The full
-  // correction is at `--tm-kind-other` in `tokens.css`.
-  // Copied from the token, like the five above it.
-  other: '#494339',
-};
-
-/**
- * `--tm-kind-base`'s value: the neutral ground a Kind fill composites over.
- *
- * ⚠️ FALLBACK PENDING THE TOKEN. The styles layer is minting `--tm-kind-base`
- * in the same wave as this change, so at the moment this was written the token
- * may not be in `tokens.css` yet. The source-text test below treats it exactly
- * like the six above the moment it appears — which is the point: if the value
- * the styles layer ships differs from this one, the test goes red HERE rather
- * than the two drifting apart in silence for another branch (Gotcha 12).
- */
-export const FALLBACK_KIND_BASE = '#2E2820';
 
 /**
  * The selection chip's geometry when the tokens cannot be read.
@@ -931,7 +851,8 @@ export const DEFAULT_SELECT_CHIP_INK = '#04241F';
  * its text comparison and this constant did not, so it drifted the moment the
  * token moved. `renderer-treemap.test.ts` now parses `--tm-depth` out of
  * `styles/tokens.css` and asserts this number against it, alongside the ten
- * branch fills and the six Kind colours.
+ * branch fills. (It used to say "and the six Kind colours"; that mode is removed
+ * — 2026-08-23 — and the enumeration lost those six rows with it.)
  *
  * ⚠️ AND THAT TEST HAS NOW EARNED ITS KEEP: the move to 2 (user decision
  * 2026-08-18) went red HERE first, which is exactly the drift it was written to
@@ -987,10 +908,6 @@ export function readBranchFills(read: TokenReader): ReadonlyArray<BranchFill> {
 }
 
 export function readTreemapPalette(read: TokenReader): TreemapPalette {
-  const kind: Record<string, string> = {};
-  for (const name of KIND_CLASSES) {
-    kind[name] = read(`--tm-kind-${name}`).trim() || FALLBACK_KIND[name] || FALLBACK_KIND_BASE;
-  }
   const selectEdge = read('--tm-select-edge').trim() || '#4FD1C5';
 
   return {
@@ -1001,9 +918,7 @@ export function readTreemapPalette(read: TokenReader): TreemapPalette {
     foldAlpha: cssNumber(read('--tm-fold-alpha'), FALLBACK_FOLD_ALPHA),
     foldDot: read('--tm-fold-dot').trim() || FALLBACK_FOLD_DOT,
     foldDotGap: cssNumber(read('--tm-fold-dot-gap'), FALLBACK_FOLD_DOT_GAP, 'px'),
-    kind,
     surface: read('--tm-canvas').trim() || '#1D1A16',
-    kindBase: read('--tm-kind-base').trim() || FALLBACK_KIND_BASE,
     hatch: {
       line: read('--tm-hatch-a').trim() || '#262219',
       ground: read('--tm-hatch-b').trim() || '#201D18',
@@ -1053,14 +968,17 @@ export function readTreemapPalette(read: TokenReader): TreemapPalette {
 
 // --- fills -------------------------------------------------------------------
 
-/** What the fill decision reads off a cell. */
+/**
+ * What the fill decision reads off a cell.
+ *
+ * ⚠️ THREE FIELDS RATHER THAN FIVE SINCE 2026-08-23. `kindClass` and `kindShare`
+ * were here for the Kind colour mode, which is removed; the wire no longer
+ * carries them either.
+ */
 export interface FillCell {
   readonly kind: string;
   readonly depth: number;
   readonly branch: number;
-  readonly kindClass: string;
-  /** 0 to 100. `0` on every synthetic tile — bytes nobody classified. */
-  readonly kindShare: number;
 }
 
 /** A `FillCell` that also knows where it hangs. What the forward pass chains over. */
@@ -1111,146 +1029,30 @@ export interface ChainedFillCell extends FillCell {
    │  about here.                                                               │
    └─────────────────────────────────────────────────────────────────────────────┘ */
 
-/**
- * The share at which a Kind tile stops compositing and wears its class flat.
- *
+/*
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ ALPHA-AS-SHARE IS RETIRED (the 2026-08-18 colour-system ruling), AND │
- * │  IT IS RETIRED FOR A REASON THAT SURVIVES ANY RETUNE OF THE CONSTANT.     │
+ * │  ⚠️ THE KIND MODE'S FOUR CONSTANTS STOOD HERE, AND WHAT IS WORTH KEEPING  │
+ * │  IS THE ARGUMENT RATHER THAN THE NUMBERS.                                 │
  * │                                                                          │
- * │  OPACITY IS THE LEAST COMPARABLE CHANNEL A TREEMAP HAS. Two tiles of the  │
- * │  same class at different alphas sit apart on the canvas, over different   │
- * │  neighbours, at different sizes. Nobody reads a ratio off that — so a     │
- * │  continuous ramp spends a whole channel encoding a magnitude the reader   │
- * │  cannot recover, while the exact number is already a NUMBER, available in │
- * │  the label and in the rail where it can simply be read.                  │
+ * │  `KIND_SHARE_FULL` (50), `KIND_ALPHA_PARTIAL` (0.62), `kindAlpha` and     │
+ * │  `KIND_SHARE_MIN` (1) encoded two rules that outlive the mode they served:│
  * │                                                                          │
- * │  ⚠️ THE OLD 0.55 FLOOR WAS THE IMPLEMENTATION ALREADY CONCEDING THIS. It  │
- * │  existed because a real directory runs 30-60% and `share / 100` over a    │
- * │  near-black ground drew a map of holes — i.e. half the encoding's dynamic │
- * │  range had to be spent making the fill VISIBLE, leaving half to carry the │
- * │  datum, and its own recorded cost was that a 5%-media folder read as more │
- * │  classified than it is. A ramp that must be floored to be legible is a    │
- * │  ramp whose bottom half was never readable.                              │
+ * │   · OPACITY IS THE LEAST COMPARABLE CHANNEL A TREEMAP HAS. Two tiles at   │
+ * │     different alphas sit apart, over different neighbours, at different   │
+ * │     sizes; nobody reads a ratio off that. A ramp that had to be FLOORED   │
+ * │     to stay legible was a ramp whose bottom half was never readable, so   │
+ * │     the ramp became two states.                                          │
  * │                                                                          │
- * │  ⚠️ AND IT CONTRADICTED THE REASON LEAF LIGHTENING IS SUPPRESSED IN THIS   │
- * │  MODE, WHICH IS THE ARGUMENT THAT ACTUALLY SETTLES IT. `cellFill` declines │
- * │  to lighten a Kind leaf because "the mode's whole claim is that two tiles │
- * │  of the same class look the same". Alpha-as-share broke that claim in the │
- * │  same breath, on every tile, and the two rules sat forty lines apart.     │
+ * │   · A DIMMER WRONG CLAIM IS STILL A WRONG CLAIM. The share gate was a     │
+ * │     REFUSAL rather than a lower alpha: below it the tile made no claim at │
+ * │     all and took the branch fill, because a colour is not a thing to      │
+ * │     invent and where the tile SITS is at least true.                     │
  * │                                                                          │
- * │  SO: TWO STATES, NOT A RAMP.                                             │
- * │    share >= 50 ......... flat class colour, no compositing at all.        │
- * │    1 <= share < 50 ..... class colour at `KIND_ALPHA_PARTIAL` over        │
- * │                         `--tm-kind-base`. One fixed value. Reads as       │
- * │                         "this is mostly something else".                  │
- * │    share < 1 ........... no Kind claim; the branch fill. See              │
- * │                         `KIND_SHARE_MIN`, which is unchanged.            │
- * │                                                                          │
- * │  Two states are legible without a legend and survive the neighbour        │
- * │  problem. The DILUTION RULE IS UNTOUCHED — unclassified bytes still count │
- * │  toward the denominator and toward no class's numerator (see              │
- * │  `layout/kind.ts`), they now push a tile across one threshold instead of  │
- * │  sliding it along a ramp.                                                │
+ * │  Both are the same rule this file still lives by everywhere else: a fill  │
+ * │  is a claim about bytes. Removed with the mode, 2026-08-23.              │
  * └───────────────────────────────────────────────────────────────────────────┘
  */
-export const KIND_SHARE_FULL = 50;
 
-/**
- * The one alpha a partially-classified Kind tile wears, over `--tm-kind-base`.
- *
- * ⚠️ A CONSTANT AND NOT A FUNCTION OF THE SHARE. That is the whole point of the
- * two-state rule above; a "slight" reintroduction of share-dependence here is
- * the ramp coming back through a smaller door.
- *
- * ⚠️ AND IT IS NOT MULTIPLIED INTO ANOTHER ALPHA. `LABEL_SECONDARY_ALPHA` was
- * nested inside the ink's own alpha for four passes and painted at 0.6 x 0.62 =
- * 0.372 while claiming 0.62; the lesson recorded there is that nested alphas
- * hide failures, and it applies to this one exactly as much.
- *
- * Measured over the six classes at `--tm-kind-base` `#2E2820`
- * [verified: run 2026-08-18, CIE76; ground re-pointed 2026-08-23]: the flat and
- * composited states separate by ΔE 14.80 (code) to 24.11 (media), except `other`
- * at 4.42 — recorded at `--tm-kind-other` in `tokens.css`. White at 1.00 clears
- * 4.5:1 on all twelve, worst 4.70:1; white at `LABEL_SECONDARY_ALPHA` clears 3:1
- * on all twelve, worst 3.17:1.
- *
- * ⚠️ THE GROUND HEX MOVED AND THE SEPARATIONS DID NOT, WHICH IS THE MIRROR'S
- * WHOLE POINT RATHER THAN AN OVERSIGHT. The suite-style pass took this ground
- * from `#262932` to `#2E2820` by holding L* and a* and negating b*, so distances
- * WITHIN the family are preserved to hex quantisation and the ΔE figures above
- * stand `[verified: run 2026-08-23]`. The painted-ink sweep is likewise
- * unchanged — the fills do not move, so 4.70 / 3.17 are the same twelve numbers.
- * A figure that survives a revaluation is still worth re-checking, and this one
- * was; it is recorded so nobody has to wonder whether it was.
- */
-export const KIND_ALPHA_PARTIAL = 0.62;
-
-/**
- * How much of its class's colour a Kind surface wears, from that class's share.
- *
- * ⚠️ EXPORTED SO THE RAIL AND THE TILE CANNOT DISAGREE, WHICH IS `docs/tasks.md`
- * ITEM 11 CLOSING BY ITS OWN NAMED FIX. The rule used to be spelled twice — once
- * inline here and once in `views/inspector.ts` — and held together by a test that
- * read THIS FILE AS SOURCE TEXT and compared the two expressions. That
- * instrument was correct and the comment beside it named the better fix: "an
- * exported helper, proposed rather than reached for across a pathspec". The
- * two-state rewrite is the pass that gets to apply it, so the copy is gone and
- * `inspector.ts` imports this.
- *
- * ⚠️ THE GROUNDS STAY DIFFERENT AND THAT IS STILL DELIBERATE. The tile
- * composites over `--tm-kind-base`; the rail composites over the panel's own
- * near-black and is attenuated again by `--tm-bar-alpha`. What is shared is the
- * ALPHA RULE — the half that encodes the datum — not the pixel.
- *
- * @param kindShare 0 to 100. Clamped, so a malformed wire value cannot produce
- *   an alpha outside the two states.
- */
-export function kindAlpha(kindShare: number): number {
-  const share = kindShare > 0 ? (kindShare < 100 ? kindShare : 100) : 0;
-  return share >= KIND_SHARE_FULL ? 1 : KIND_ALPHA_PARTIAL;
-}
-
-/**
- * The least of a tile's bytes a class must hold before the tile is painted in it.
- *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ A REFUSAL, NOT A DIMMER, AND THE TWO FAULTS IT SEPARATES ARE         │
- * │  DIFFERENT FAULTS. `kindShare` is the share held by the tile's DOMINANT    │
- * │  class — an argmax — so it can be a class that holds almost none of the    │
- * │  tile. With no gate, a folder whose largest class is 0.4% media was drawn  │
- * │  in media.                                                                │
- * │                                                                          │
- * │  THE FLOOR DOES NOT ANSWER THIS AND RULING 15 MADE IT LOUDER. The floor    │
- * │  answers a LEGIBILITY fault — at `share / 100` that tile was invisible —   │
- * │  and 0.55 fixes it. "This tile is a claim about a class that holds almost  │
- * │  none of it" is a TRUTH fault, and it is worse at 0.55 than it was at      │
- * │  0.25: the same false classification, now painted at over half strength    │
- * │  rather than a quarter. This product's whole argument is that a fill is a  │
- * │  claim about bytes.                                                       │
- * │                                                                          │
- * │  SO IT IS SPELLED AS A GATE AND NOT AS A LOWER ALPHA. A dimmer wrong claim │
- * │  is still a wrong claim, and drawing it faintly re-opens exactly the       │
- * │  legibility fault the floor just closed. Below the gate the tile makes no  │
- * │  Kind claim at all and takes the branch fill — the same answer an          │
- * │  unrecognised class gets, and for the same reason: a colour is not a thing │
- * │  to invent, and where the tile SITS is at least true.                     │
- * │                                                                          │
- * │  ⚠️ THE COST, NAMED RATHER THAN LEFT TO BE FOUND: a reader cannot tell "90 │
- * │  percent files I do not recognise" from "no class reached one percent".    │
- * │  Both come out as the branch hue. Painting `other` for the second would be │
- * │  a different false claim — `--tm-kind-other` means "I looked and could not │
- * │  classify this", and the gate's case is "I classified it and the answer    │
- * │  was not worth saying". `views/inspector.ts` declines to SPEAK `other` for │
- * │  the same reason and records it the same way.                             │
- * │                                                                          │
- * │  ⚠️ IT IS EXPORTED BECAUSE THE RAIL HOLDS THE SAME GATE. `views/inspector. │
- * │  ts` refuses a class fill and the spoken class word below it, and a second │
- * │  spelling of the number is how the rail and the tile came to disagree      │
- * │  about the alpha floor in the first place (deferred item 11).              │
- * └───────────────────────────────────────────────────────────────────────────┘
- */
-export const KIND_SHARE_MIN = 1;
 
 /**
  * Which tiles have no child cells drawn inside them.
@@ -1329,7 +1131,9 @@ export function leafFlags(
  * │  ΔE 19.57–33.59 away from it; the ΔE carries the separation and the ratio │
  * │  is the honest number. The one fold that IS read against bare canvas is   │
  * │  the branchless one, and that is exactly the case `foldGround` answers    │
- * │  `null` for — it keeps flat `--tm-smaller` at 4.05:1.                     │
+ * │  `null` for — it keeps flat `--tm-smaller`, at **3.65:1** on the warm      │
+ * │  canvas (this box read 4.05:1, which was the cool ramp's figure; quoted   │
+ * │  from `tokens.css`'s `[verified: run 2026-08-23]` block).                 │
  * │                                                                          │
  * │  ⚠️ THE VISUAL GATE STILL HOLDS, and it is the same structural argument   │
  * │  read from the other end: 55 percent of something LIGHTER than the canvas,│
@@ -1394,8 +1198,9 @@ export function foldFill(ground: string, palette: TreemapPalette): string {
  * │  `tokens.css` states the contract this implements: "A fold with no branch │
  * │  — the SCAN root's own tail, `branch: -1` — has no parent fill to take,   │
  * │  and that one alone takes flat `--tm-smaller`." The token's whole         │
- * │  derivation (L* 48.51, 4.05:1 on the canvas, ΔE 26.82 from the nearest    │
- * │  branch fill) is a claim about THAT tile, and it only survives if the     │
+ * │  derivation (L* 48.37, **3.65:1** on the canvas, ΔE 25.09 from the teal   │
+ * │  container, the nearest of the ten) is a claim about THAT tile, and it    │
+ * │  only survives if the                                                     │
  * │  tile wears the token rather than a composite of it. On a ZOOMED map no   │
  * │  tile wears it at all.                                                    │
  * └───────────────────────────────────────────────────────────────────────────┘
@@ -1427,15 +1232,16 @@ export function foldGround(
  * `null` parent, which is where that function's whole argument happens.
  *
  * `[verified: run 2026-08-17 — node, 4000 chained composites ≈ 1.2ms]`, which is
- * what makes this affordable at map-change, mode-change and zoom-start frequency
- * and nowhere near affordable per frame. The result is cached; see `rebuildFills`.
+ * what makes this affordable at map-change and zoom-start frequency and nowhere
+ * near affordable per frame. The result is cached; see `rebuildFills`.
+ * (The third caller was a colour-mode change, and that mode is removed —
+ * 2026-08-23.)
  *
  * @param out Written in place and resized to `cells.length`. The caller owns it
  *   so a re-fill of the same map allocates nothing.
  */
 export function buildFills(
   cells: readonly ChainedFillCell[],
-  mode: ColourMode,
   palette: TreemapPalette,
   out: string[],
 ): void {
@@ -1453,7 +1259,7 @@ export function buildFills(
     // slot this pass has not filled — the same hazard `ancestorCells` guards,
     // arriving through the same wire.
     const parentFill = parent > 0 && parent < i ? (out[parent] ?? null) : null;
-    out[i] = cellFill(cell, mode, palette, leaves[i] === 1, parentFill);
+    out[i] = cellFill(cell, palette, leaves[i] === 1, parentFill);
   }
 }
 
@@ -1461,14 +1267,14 @@ export function buildFills(
  * The fill for one tile.
  *
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ `kind` IS SWITCHED ON BEFORE THE MODE, AND AN UNRECOGNISED KIND FALLS │
- * │  THROUGH TO A PLAIN TILE. `shared/ipc.ts` requires exactly that: a        │
+ * │  ⚠️ `kind` IS SWITCHED ON FIRST, AND AN UNRECOGNISED KIND FALLS THROUGH   │
+ * │  TO A PLAIN TILE. `shared/ipc.ts` requires exactly that: a               │
  * │  `default:` that skipped unknown kinds "would silently delete the one     │
  * │  number DriveShark exists to show". The fold tint and the hatch are two   │
  * │  different statements — the fold is a real hoverable tile belonging to    │
  * │  the folder above it, and the hatch is the residual the app could not     │
- * │  attribute — so neither may be resolved from a branch fill, in either     │
- * │  mode.                                                                    │
+ * │  attribute — so neither may be resolved from a branch fill. (It used to   │
+ * │  read "in either mode"; there is one colouring since 2026-08-23.)        │
  * │                                                                          │
  * │  ⚠️ THE DARK NEAR-BLACK IS NOW THE HATCH'S ALONE. It used to be the fold's │
  * │  too, and a reader had no way to tell "there is more here, ask me" from   │
@@ -1490,7 +1296,6 @@ export function buildFills(
  */
 export function cellFill(
   cell: FillCell,
-  mode: ColourMode,
   palette: TreemapPalette,
   isLeaf: boolean = false,
   parentFill: string | null = null,
@@ -1506,38 +1311,13 @@ export function cellFill(
     return ground === null ? palette.smaller : foldFill(ground, palette);
   }
 
-  if (mode === 'kind') {
-    const colour = palette.kind[cell.kindClass];
-    // An unknown class is not a colour to invent. It falls through to the
-    // branch fill, which is at least true about where the tile sits.
-    //
-    // ⚠️ AND SO DOES A CLASS THAT HOLDS ALMOST NONE OF THE TILE. `kindShare` is
-    // an ARGMAX, so a folder whose largest class is 0.4% media was drawn in
-    // media — a claim about bytes that are not there. See `KIND_SHARE_MIN`: it
-    // is a refusal rather than a fainter fill, because a dimmer wrong claim is
-    // still a wrong claim.
-    if (colour !== undefined && cell.kindShare >= KIND_SHARE_MIN) {
-      // ⚠️ AND THE LEAF LIGHTENING DOES NOT APPLY HERE, WHICH IS THE ONE PLACE
-      // THE TWO MODES DELIBERATELY DIVERGE. In Size mode the hue is an identity
-      // and lightening it says "this is the end of the road" without touching
-      // what the tile IS. In Kind mode the colour is the datum: lightening a
-      // `media` leaf would drag it toward a neutral the `media` tiles beside it
-      // are not, so "colour is what this IS" would become "colour is what this
-      // is, unless the map stopped here". The mode's whole claim is that two
-      // tiles of the same class look the same, and container-versus-leaf is
-      // already carried by the nesting stroke and by the map's own geometry.
-      //
-      // ⚠️ AND THAT CLAIM IS WHY THE ALPHA IS TWO STATES RATHER THAN A RAMP —
-      // see `KIND_SHARE_FULL`. A share-driven alpha broke the same claim the
-      // paragraph above defends, forty lines away from it, on every tile.
-      const alpha = kindAlpha(cell.kindShare);
-      // ⚠️ AT FULL STRENGTH THE COMPOSITE IS SKIPPED, NOT PASSED 1.0. Rounding
-      // through `compositeOver` at alpha 1 is value-identical today, and a fill
-      // that is asserted to EQUAL its token — the firewall and the shared-palette
-      // tests both do that by string — must not depend on it staying so.
-      return alpha >= 1 ? colour : compositeOver(colour, alpha, palette.kindBase);
-    }
-  }
+  // ⚠️ A KIND BRANCH STOOD HERE AND THE ONE ARGUMENT WORTH KEEPING IS THE LEAF
+  // LIGHTENING'S. Kind mode suppressed it — a `media` leaf drawn lighter would
+  // have dragged it toward a neutral the `media` tiles beside it are not, so
+  // "colour is what this IS" would have become "colour is what this is, unless
+  // the map stopped here". With one colouring left there is nothing to suppress:
+  // the hue is an identity and the lightening below says "end of the road"
+  // without touching it. Removed with the mode, 2026-08-23.
 
   const fill = palette.branch[cell.branch];
   if (fill === undefined) return palette.smaller;
@@ -3346,40 +3126,19 @@ export function treemapLabel(rootName: string, total: string): string {
 /** The zoom's duration when `--dur-zoom` cannot be read. The engine's `DEFAULT_ZOOM_MS`. */
 export const DEFAULT_ZOOM_MS = 320;
 
-/**
- * The colour-mode cross-fade's duration when `--dur-mode` cannot be read.
+/*
+ * ⚠️ `DEFAULT_MODE_MS` AND `fadeChannel` STOOD HERE, AND THEY ARE GONE WITH THE
+ * COLOUR-MODE CROSS-FADE (2026-08-23). The fade existed for ONE event — Size to
+ * Kind and back — so removing that mode left the whole apparatus (`startFade`,
+ * `stepFade`, `landFade`, `ensureFadeCapacity`, the two channel buffers and the
+ * target-fill array) with nothing to animate. The zoom's own transition is
+ * untouched and does not share a line of it.
  *
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️ IT IS NOT THE ZOOM'S 320ms AND IT MUST NOT BECOME IT. A zoom moves     │
- * │  RECTANGLES: the reader has to follow a shape from where it was to where   │
- * │  it is, and 320ms is how long that takes to read. A mode switch moves      │
- * │  nothing — the same rectangles, in different colours — so the only job of  │
- * │  the duration is to say "this is the same map" rather than to be           │
- * │  followed. 180ms is the style reference's `--dur-mode`, and at a longer    │
- * │  one the map spends a third of a second in colours that mean nothing,      │
- * │  because a blend of two palettes is a member of neither.                   │
- * └───────────────────────────────────────────────────────────────────────────┘
+ * ⚠️ `--dur-mode` WENT WITH THEM. The token is deleted from `styles/tokens.css`
+ * in the same commit rather than left declared and unread — an unreferenced
+ * length is the quietest kind of stale decision, and a fallback constant here
+ * outliving its token (or the reverse) is Gotcha 12 exactly. Neither exists now.
  */
-export const DEFAULT_MODE_MS = 180;
-
-/**
- * One frame of a colour cross-fade: where a channel sits at `t`.
- *
- * ⚠️ LINEAR, DELIBERATELY, AND THE ZOOM'S EASE IS NOT REUSED. An ease exists so
- * a MOVING object accelerates and settles the way the eye expects a thing with
- * mass to; a blend has no position and nothing to settle. Easing it would move
- * the midpoint of the transition away from the midpoint of the colour, so the
- * map would sit longer in one palette than the other for no reason a reader
- * could name. The duration is the design decision here and it is a token.
- *
- * Rounded, because the channel is about to be both a hex byte and a luminance
- * table index, and those two must be the SAME number or the ink can be decided
- * for a colour the tile is not painted.
- */
-export function fadeChannel(from: number, to: number, t: number): number {
-  const clamped = t > 0 ? (t < 1 ? t : 1) : 0;
-  return Math.round(from + (to - from) * clamped);
-}
 
 /** What the zoom decision needs to know beyond the two maps. */
 export interface ZoomConditions {
@@ -4254,7 +4013,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
 
   let palette: TreemapPalette = readTreemapPalette(() => '');
   let zoomDurationMs = DEFAULT_ZOOM_MS;
-  let modeDurationMs = DEFAULT_MODE_MS;
   let maxDepth = 6;
 
   let baseCtx: CanvasRenderingContext2D | null = null;
@@ -4437,7 +4195,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   const gate: GestureGate = createGestureGate();
 
   // What the last render saw, so a notification that changed none of it is free.
-  let lastMode: ColourMode = 'size';
+  // (`lastMode` was one of these until 2026-08-23; there is one colouring now.)
   let lastFilter = '';
   let lastSelection: ReadonlyArray<number> | null = null;
   let lastProgress: Progress | null = null;
@@ -4523,10 +4281,11 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
    * A fresh object literal per tile per tick is fifty small objects ten times a
    * second for the whole length of a scan — the house rule (`AGENTS.md`) is
    * that the repeating path takes no object literals, and a scan is the longest
-   * repeating path in the product. `kindClass` and `kindShare` never move off
-   * their neutral values: there is no snapshot to classify anything against.
+   * repeating path in the product. It carried two more fields, `kindClass` and
+   * `kindShare`, which never moved off their neutral values because there is no
+   * snapshot to classify anything against; the mode that read them is removed.
    */
-  const fillScratch = { kind: 'node', depth: 1, branch: -1, kindClass: '', kindShare: 0 };
+  const fillScratch = { kind: 'node', depth: 1, branch: -1 };
 
   // ---- the zoom ------------------------------------------------------------
   //
@@ -4541,17 +4300,18 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   let zoomTarget: Treemap | null = null;
   let zoomStartedAt = 0;
   /**
-   * The ONE `requestAnimationFrame` this view owns for its two transitions.
+   * The ONE `requestAnimationFrame` this view owns for its transition.
    *
    * ⚠️ ONE HANDLE AND ONE DISPATCHER RATHER THAN A LOOP PER ANIMATION, WHICH IS
    * A CORRECTNESS RULE AND NOT TIDINESS. Two loops can both be live, and both
    * end with a full `clearRect` and a full repaint of the same canvas — so the
    * frame a reader sees is whichever ran second, and the other one's work is a
-   * whole map painted and thrown away. They cannot overlap here: `stepFrame`
-   * runs exactly one of them, and the zoom wins because a re-root changes which
-   * cells exist while a fade only changes their colour. (The tick loop is a
-   * third animation and does NOT share this handle — it owns the canvas only
-   * while `treemap` is null, which is the one state neither of these can be in.)
+   * whole map painted and thrown away. That hazard is why the handle is shared
+   * rather than duplicated, and it is worth keeping stated even now that the
+   * zoom is the only claimant: the colour-mode cross-fade was the second one
+   * until 2026-08-23, and `stepFrame` ran exactly one of the two. (The tick loop
+   * is a third animation and does NOT share this handle — it owns the canvas
+   * only while `treemap` is null, which is the one state the zoom cannot be in.)
    */
   let frameId = 0;
   /**
@@ -4599,53 +4359,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
    */
   const zoomFoldFills: string[] = [];
 
-  // ---- the colour-mode cross-fade ------------------------------------------
-  //
-  // ┌─────────────────────────────────────────────────────────────────────────┐
-  // │  ⚠️ THE GEOMETRY IS UNTOUCHED, AND THAT IS THE WHOLE POINT OF THE SHARED │
-  // │  LAYOUT. Size and Kind are two readings of ONE map: the same cells, the  │
-  // │  same rects, the same labels, in different colours. So the fade owns     │
-  // │  exactly two arrays — the channels each tile starts from and the ones it │
-  // │  ends on — and everything else the paint loop reads is the same object   │
-  // │  it was reading before the switch.                                      │
-  // │                                                                        │
-  // │  ⚠️⚠️ AND THE LABELS ARE NOT SUPPRESSED, WHICH IS THE ONE PLACE THIS      │
-  // │  DELIBERATELY DIFFERS FROM THE ZOOM. The zoom hides them because a label │
-  // │  travelling and rescaling with its tile is text in motion. Nothing about │
-  // │  a label changes across a mode switch — same string, same box, same      │
-  // │  position — so hiding it would invent a reflow: the reader would see the │
-  // │  words vanish and come back, and read a COLOUR change as a relayout.     │
-  // │  The label's INK does not change either, and it used to: it was          │
-  // │  re-decided per frame from the interpolated channels. One palette that    │
-  // │  never reaches the dark-ink threshold means no frame between two of its   │
-  // │  colours can reach it, so the ink is white for the whole flight.          │
-  // └─────────────────────────────────────────────────────────────────────────┘
-  let fading = false;
-  let fadeStartedAt = 0;
-  /**
-   * Three whole channels per cell, at each end of the fade.
-   *
-   * ⚠️ TYPED ARRAYS AND NOT TWO STRING ARRAYS, BECAUSE THE FRAME IS THE HOT
-   * PATH. A fade frame walks every cell; holding the ends as hexes would mean
-   * parsing six characters twice per tile per frame, at 60Hz, for the length of
-   * the transition. Parsing happens ONCE, at the start, and the frame does
-   * arithmetic. Grown, never shrunk — a map that got smaller and then bigger
-   * would otherwise reallocate on every switch.
-   */
-  let fadeFrom = new Uint8Array(0);
-  let fadeTo = new Uint8Array(0);
-  /**
-   * The settled fills the fade lands on, kept so the last frame is EXACT.
-   *
-   * ⚠️ THE FLIGHT MUST NOT BE THE THING THAT DECIDES THE FINAL COLOUR. An
-   * interpolation at `t = 1` and the real answer agree to a rounding error, and
-   * a rounding error in a fill is a tile that is one value off the palette for
-   * the rest of the session — invisible, permanent, and impossible to explain
-   * later. The landing assigns these strings, which are `buildFills`'s own
-   * output for the new mode. Same argument `stepZoom` makes about landing on the
-   * real map rather than on `interpolateCells(pairing, 1)`.
-   */
-  const fadeTargetFills: string[] = [];
 
   /**
    * Re-read every token off the well.
@@ -4663,7 +4376,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     // table rather than a guess, but it is still a design decision, and a
     // number a designer may want to adjust belongs where the rest of them are.
     zoomDurationMs = cssNumber(read('--dur-zoom'), DEFAULT_ZOOM_MS, 'ms');
-    modeDurationMs = cssNumber(read('--dur-mode'), DEFAULT_MODE_MS, 'ms');
     scanTickMs = cssNumber(read('--dur-scan-tick'), DEFAULT_SCAN_TICK_MS, 'ms');
 
     // Both numbers are the same decision — the fallback and the floor a
@@ -4711,8 +4423,8 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     labelWidths.fill(-1);
   }
 
-  function rebuildFills(mode: ColourMode): void {
-    buildFills(cells, mode, palette, fills);
+  function rebuildFills(): void {
+    buildFills(cells, palette, fills);
 
     inks.length = cells.length;
     for (let i = 0; i < cells.length; i += 1) {
@@ -5321,15 +5033,15 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
       fillScratch.kind = cell.kind;
       fillScratch.depth = cell.depth;
       fillScratch.branch = cell.branch;
+      // ⚠️ THIS USED TO CARRY A MODE ARGUMENT PINNED TO `'size'`, AND THE
+      // ARGUMENT FOR PINNING IT IS WHY THE MODE DID NOT SURVIVE ANYWHERE ELSE
+      // EITHER: Kind colour was a per-node classification read out of the
+      // SNAPSHOT, and during a scan there is no snapshot — so it would have
+      // painted fifty identical unclassified tiles and called it a colour
+      // scheme. The structural colour is true at every tick. The mode is gone
+      // (2026-08-23) and the pin is now trivially the only behaviour there is.
       const fill = cellFill(
         fillScratch,
-        // ⚠️ ALWAYS SIZE MODE, WHATEVER THE TOOLBAR SAYS. Kind colour is a
-        // per-node classification read out of the SNAPSHOT, and there is no
-        // snapshot yet — so the Kind mode would paint fifty identical
-        // unclassified tiles and call it a colour scheme. The structural colour
-        // is true at every tick, and the toolbar's choice takes effect on the
-        // map that can honour it.
-        'size',
         palette,
         // ⚠️ EVERY PROVISIONAL TILE IS A CONTAINER, WHICH IS THE HONEST ANSWER
         // RATHER THAN THE CONVENIENT ONE. The scan has not looked inside any of
@@ -5836,11 +5548,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     // to say to, and cuts — or the map went away, in which case the next tick
     // rebuilds the provisional picture from scratch against a fresh scan.
     stopTick();
-    // ⚠️ AND THE FADE STOPS DEAD RATHER THAN LANDING. Its two channel buffers
-    // are indexed BY CELL, and the cell table is about to be a different one —
-    // a landing would write the old map's colours into the new map's slots by
-    // position. `rebuildFills` below is what produces the right ones.
-    fading = false;
     if (!zooming) cancelFrame();
     provisionalDirty = true;
 
@@ -5871,7 +5578,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
       // to hold THIS map's deepest chain, whatever the depth token says.
       ensureOverlayDepth(mapDepthFromOffsets(treemap.depthOffsets.length));
       rebuildCells();
-      rebuildFills(lastMode);
+      rebuildFills();
       rebuildState(lastFilter, lastSelection ?? []);
       base.setAttribute(
         'aria-label',
@@ -5893,18 +5600,13 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
   // ---- the one frame loop --------------------------------------------------
 
   /**
-   * Advance whichever transition is live. See `frameId` for why there is one.
-   *
-   * ⚠️ THE ZOOM WINS WHEN BOTH SOMEHOW ARE. A re-root changes WHICH CELLS EXIST
-   * and the fade indexes its two channel buffers by cell — so a fade frame
-   * running against a half-swapped table would read another map's colours by
-   * position. `startZoom` lands any fade before it begins, so this branch is a
-   * belt on top of that rather than the mechanism.
+   * Advance the transition, if one is live. See `frameId` for why there is one
+   * handle rather than one per animation — the colour-mode cross-fade was the
+   * second claimant until 2026-08-23, and the zoom won whenever both were.
    */
   function stepFrame(now: number): void {
     frameId = 0;
     if (zooming) stepZoom(now);
-    else if (fading) stepFade(now);
   }
 
   /** Ask for a frame, unless one is already coming. */
@@ -5922,10 +5624,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
 
   function stopZoom(): void {
     zooming = false;
-    // ⚠️ ONLY IF NOTHING ELSE WANTS THE FRAME. The handle is shared, so
-    // cancelling it unconditionally here would silently stop a fade that a
-    // landing zoom has just uncovered.
-    if (!fading) cancelFrame();
+    cancelFrame();
     zoomPairing = null;
     // The lookup holds one string per node of two whole maps; a flight that has
     // ended has no reader for them.
@@ -5972,118 +5671,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     requestFrame();
   }
 
-  // ---- the colour-mode cross-fade ------------------------------------------
-
-  /** Room for one map's worth of channels at each end. Grown, never shrunk. */
-  function ensureFadeCapacity(count: number): void {
-    const want = count * 3;
-    if (fadeFrom.length >= want) return;
-    fadeFrom = new Uint8Array(want);
-    fadeTo = new Uint8Array(want);
-  }
-
-  /**
-   * Land the fade: adopt the target fills exactly and repaint once.
-   *
-   * @param paint `false` when the caller is about to repaint anyway, so the map
-   *   is not drawn twice in one turn.
-   */
-  function landFade(paint: boolean): void {
-    if (!fading) return;
-    fading = false;
-    if (!zooming) cancelFrame();
-    for (let i = 0; i < cells.length; i += 1) {
-      const fill = fadeTargetFills[i];
-      if (fill === undefined) continue;
-      fills[i] = fill;
-      // White, always — see `rebuildFills`. Landing must agree with the frames
-      // before it, and with `rebuildFills`, or the ink would blink at the join.
-      inks[i] = palette.inkLight;
-    }
-    if (paint && !zooming) paintBase(true);
-  }
-
-  function stepFade(now: number): void {
-    const count = cells.length;
-    const elapsed = now - fadeStartedAt;
-    if (!(elapsed < modeDurationMs) || count === 0) {
-      landFade(true);
-      return;
-    }
-
-    const t = elapsed / modeDurationMs;
-    for (let i = 0; i < count; i += 1) {
-      const at = i * 3;
-      const r = fadeChannel(fadeFrom[at] ?? 0, fadeTo[at] ?? 0, t);
-      const g = fadeChannel(fadeFrom[at + 1] ?? 0, fadeTo[at + 1] ?? 0, t);
-      const b = fadeChannel(fadeFrom[at + 2] ?? 0, fadeTo[at + 2] ?? 0, t);
-      fills[i] = hexOfRgb(r, g, b);
-      // ⚠️ THE PER-FRAME RE-DECISION IS GONE WITH THE FLIP, AND THE HAZARD IT
-      // EXISTED FOR WENT WITH IT. It was there because a tile whose two modes
-      // wanted different inks crosses the threshold somewhere INSIDE the
-      // transition, so deciding at either end left a label unreadable for half
-      // of it. With both modes drawn from one palette that never reaches the
-      // threshold, no interpolated frame can either: a linear blend between two
-      // colours of luminance <= 0.1734 cannot exceed 0.1734, so there is no
-      // crossing to catch. That is arithmetic, not a measurement of the frames.
-      inks[i] = palette.inkLight;
-    }
-    // ⚠️ LABELS DRAWN, NOT SUPPRESSED — see the fade's box above. Nothing about
-    // them changes across a mode switch, so hiding them would invent a reflow.
-    paintBase(true);
-    requestFrame();
-  }
-
-  /**
-   * Begin a cross-fade from the fills on screen to `mode`'s.
-   *
-   * ⚠️ IT STARTS FROM WHATEVER IS PAINTED, NOT FROM THE PREVIOUS MODE'S PALETTE.
-   * Toggling twice inside 180ms is one gesture a reader will make, and a fade
-   * that restarted from the old mode would jump backwards to a colour the map
-   * had already left.
-   *
-   * @returns `false` when the fade was refused, in which case the caller applies
-   *   the mode outright — no map, no room, reduced motion, or a zoom that owns
-   *   the frame.
-   */
-  function startFade(mode: ColourMode): boolean {
-    const count = cells.length;
-    if (treemap === null || count === 0) return false;
-    if (zooming) return false;
-    if (!(cssWidth > 0) || !(cssHeight > 0)) return false;
-    // ⚠️ ASKED PER SWITCH RATHER THAN CACHED AT MOUNT, for `canZoom`'s reason:
-    // the preference can be turned on mid-session.
-    if (prefersReducedMotion()) return false;
-
-    buildFills(cells, mode, palette, fadeTargetFills);
-    ensureFadeCapacity(count);
-    for (let i = 0; i < count; i += 1) {
-      const from = parseHex(fills[i] ?? '');
-      const to = parseHex(fadeTargetFills[i] ?? '');
-      // ⚠️ ONE UNPARSEABLE END REFUSES THE WHOLE FADE, RATHER THAN LEAVING THAT
-      // TILE OUT OF IT. Every fill the scheme computes is an opaque hex, so this
-      // is the case where a token has been retuned into `rgb()` or `color()` —
-      // and the alternatives are both worse than not animating: a tile
-      // interpolating from a failed parse is 180ms of black, and a per-cell
-      // exemption is a second array to keep in step for a case that has never
-      // happened. Refusing puts the map straight into the new mode, which is
-      // exactly what the reader asked for.
-      if (from === null || to === null) return false;
-      const at = i * 3;
-      fadeFrom[at] = from.r;
-      fadeFrom[at + 1] = from.g;
-      fadeFrom[at + 2] = from.b;
-      fadeTo[at] = to.r;
-      fadeTo[at + 1] = to.g;
-      fadeTo[at + 2] = to.b;
-    }
-
-    fading = true;
-    fadeStartedAt = performance.now();
-    requestFrame();
-    return true;
-  }
-
   /**
    * Fill the flight's lookup: the target's colours, then the source's for
    * whatever the target does not have.
@@ -6105,7 +5692,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     // the motion stopped, which is the exact failure `zoomFillOfNode` exists to
     // prevent one line down.
     zoomFoldFills.push(palette.smaller);
-    buildFills(to.cells, lastMode, palette, zoomTargetFills);
+    buildFills(to.cells, palette, zoomTargetFills);
     for (let i = 0; i < to.cells.length; i += 1) {
       const cell = to.cells[i];
       if (cell === undefined || cell.kind !== 'node' || cell.nodeId < 0) continue;
@@ -6123,13 +5710,12 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     const zoom = deps.zoom;
     if (zoom === undefined) return;
 
-    // ⚠️ ANY FADE LANDS FIRST, AND NOT ONLY BECAUSE THEY SHARE A FRAME.
-    // `buildZoomFills` reads `fills[i]` for every node the TARGET map does not
-    // have, and mid-fade those strings are interpolated colours belonging to
-    // neither mode — so a tile leaving the map would fly out in a blend and the
-    // flight would end on a palette the settled map never contained. The paint
-    // is skipped because `startZoom` repaints on its own first frame.
-    landFade(false);
+    // ⚠️ `buildZoomFills` READS `fills[i]` FOR EVERY NODE THE TARGET MAP DOES
+    // NOT HAVE, so those strings must be settled colours. They always are now;
+    // until 2026-08-23 a colour-mode cross-fade could be in flight, and it was
+    // landed here first — mid-fade a leaving tile would have flown out in a
+    // blend and the flight would have ended on a palette the settled map never
+    // contained.
     buildZoomFills(from, to);
     zoomPairing = zoom.matchCells(from.cells, to.cells);
     zoomTarget = to;
@@ -6185,14 +5771,7 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
     globalThis.matchMedia('(prefers-contrast: more)').addEventListener('change', () => {
       readTokens();
       rebuildPatterns();
-      // ⚠️ A FADE IN FLIGHT IS ABANDONED RATHER THAN LANDED, BECAUSE THE PALETTE
-      // IT WAS FLYING BETWEEN NO LONGER EXISTS. Both of its ends were built from
-      // the tokens this listener has just replaced; `rebuildFills` recomputes
-      // the mode's fills against the new ones, which is the correct destination
-      // and is where the fade was going anyway.
-      fading = false;
-      if (!zooming) cancelFrame();
-      rebuildFills(lastMode);
+      rebuildFills();
       if (!zooming) paintBase(true);
       overlayDirty = true;
     });
@@ -6494,21 +6073,6 @@ export function createTreemapView(deps: TreemapDeps): TreemapView {
         lastProgress = progress;
         provisionalDirty = false;
         if (treemap === null && !zooming) refreshProvisional(progress, false, activeScanJobId);
-      }
-
-      const mode = state.prefs.colourMode ?? 'size';
-      if (mode !== lastMode) {
-        lastMode = mode;
-        // ⚠️ THE FADE IS ASKED FIRST AND ANSWERS WHETHER IT TOOK THE JOB. It
-        // refuses on no map, no room, a zoom in flight, reduced motion or a
-        // palette it cannot interpolate — and every one of those wants the
-        // SHIPPED behaviour, which is the mode applied outright. Writing it this
-        // way round means the cut is one branch rather than five conditions
-        // spelled twice.
-        if (!startFade(mode)) {
-          rebuildFills(mode);
-          if (!zooming) paintBase(true);
-        }
       }
 
       if (state.filter !== lastFilter || state.selectedIds !== lastSelection) {

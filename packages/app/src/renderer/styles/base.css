@@ -772,25 +772,19 @@ input[type='checkbox']:checked::after {
        lifting it for contrast would make a tile lie about how deep it is. Depth
        is data.
 
-       ⚠️ THE THIRD ONE IS RAISED TO KEEP A PAIR APART, NOT TO MAKE ONE OBJECT
-       FINDABLE, AND IT IS THE ONE THAT WOULD BE DELETED AS REDUNDANT. Kind
-       mode's unclassified grey moved to `#4A4E59` on the calm pass, which put it
-       ΔE 3.12 from the RAISED fold grey — so switching this mode on would have
-       rendered "there is more here" and "I do not know what this is" as one
-       colour, in the mode whose entire job is telling things apart.
-       ⚠️ AND THE PAIR IT KEEPS APART SPENT TWO PASSES NOT ACTUALLY BEING KEPT
-       APART BY THE STATED RECIPE: the raised half was left at +27.59 L* when its
-       resting half moved in 2026-08-18, and nothing here or in the suite could
-       see it, because this block re-points NAMES and the tests pinned HEXES. The
-       suite-style pass re-derived all three at +18 and the suite now pins all
-       three raised values, so the next resting move goes red. Full record at
-       `--tm-kind-other-contrast` in tokens.css. It is not
-       the class HUES being retuned for contrast: "other" is the absence of a
-       class and its colour carries no data, while the alpha that does carry data
-       (the byte share) is untouched. Full argument at
-       `--tm-kind-other-contrast` in tokens.css. */
+       ⚠️ THERE WAS A THIRD RE-POINT AND IT IS REMOVED WITH THE KIND COLOUR MODE
+       (2026-08-23). `--tm-kind-other` — the unclassified grey — was raised here
+       to keep a PAIR apart rather than to make one object findable, which made it
+       the one line in this block somebody would delete as redundant. The lesson
+       it left is about THIS BLOCK and outlives it: **this block re-points NAMES
+       and the tests pin HEXES**, so when a resting value moved in 2026-08-18 and
+       its raised half did not, the shipped lift was +27.59 L* against a stated
+       +18.0 recipe and nothing anywhere could go red (gotcha 17 — an assertion
+       that pins an output cannot notice that its input was replaced). The
+       suite-style pass re-derived every raised value at +18 and the suite now
+       pins each of them, so the next resting move DOES go red. Whatever is added
+       to this block next inherits that arrangement. */
     --tm-smaller: var(--tm-smaller-contrast);
     --tm-hatch-edge: var(--tm-hatch-edge-contrast);
-    --tm-kind-other: var(--tm-kind-other-contrast);
   }
 }

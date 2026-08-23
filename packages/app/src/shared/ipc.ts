@@ -508,28 +508,16 @@ export interface TreemapParams {
  * boundary.
  */
 /**
- * The six classes the Kind colour mode can paint, as the wire spells them.
- *
- * ⚠️ ONE SPELLING, BECAUSE THERE ARE NOW TWO WIRE SHAPES CARRYING IT. It was
- * written inline on `CellWire.kindClass` while a tile was the only thing that
- * had a class; `ChildRowWire` carries the same fact about a child the map never
- * drew, and a second literal union would be a second place for the engine's
- * `KIND_ORDER` to drift away from. Extracted rather than re-typed: the two
- * fields are the same claim about the same table.
- *
- * ⚠️ THE UNION IS THE ENGINE'S `KIND_ORDER`, MEMBER FOR MEMBER, AND THE TWO ARE
- * CHANGED TOGETHER OR NOT AT ALL. `main/scan-service.ts` indexes `KIND_ORDER`
- * with the engine's `Uint8` and assigns the result into this type, so a member
- * added there and not here is a type error at that assignment — which is the
- * intended failure. A member added HERE and not there is the one that would
- * compile: a string the renderer has a colour for and nothing ever produces.
- *
- * ⚠️ `'other'` IS A REAL ANSWER RATHER THAN A NULL. A thing nobody could
- * classify is uncoloured at a share of zero, which is the honest picture; a
- * missing field would invite a renderer to pick a colour for it.
+ * ⚠️ `KindClassWire` STOOD HERE, AND THE KIND COLOUR MODE TOOK IT WITH IT (user
+ * decision, 2026-08-23). It was the engine's `KIND_ORDER` re-spelled for the
+ * wire, carried on `CellWire` and `ChildRowWire` as `kindClass`/`kindShare`; all
+ * four fields and the union left together, because a class on a wire that
+ * nothing paints is a fact crossing a security boundary for no reader. The
+ * classification table itself survives in the engine as a DELETION-SAFETY rule
+ * (`regenerates`), which never travelled on this wire and does not now — see
+ * `docs/briefs/kind-removal-context.md`. `8608c6d`, tag `kind-mode-final`, is
+ * the last commit that has all of it.
  */
-export type KindClassWire = 'media' | 'archive' | 'code' | 'cache' | 'document' | 'other';
-
 export interface CellWire {
   /**
    * The node this tile is, or `-1` when the tile does not stand for one.
@@ -592,26 +580,6 @@ export interface CellWire {
    * took, decided once by layout order so a re-render cannot recolour the map.
    */
   branch: number;
-  /**
-   * What this tile mostly IS, for the Kind colour mode. The union, why it is
-   * one spelling, and why `'other'` is an answer rather than a null are at
-   * `KindClassWire`.
-   */
-  kindClass: KindClassWire;
-  /**
-   * What fraction of this tile's bytes `kindClass` accounts for, 0 to 100.
-   *
-   * ⚠️ ROUNDED DOWN BY THE ENGINE, AND IT MUST STAY THAT WAY. A share the user
-   * can check against the inspector should never be rounded UP to a hundred it
-   * did not reach — 99.6% of a folder being video is not "all of it", and the
-   * renderer draws the class's colour at exactly this opacity, so a directory
-   * that is a genuine mixture reads as a wash rather than as a winner.
-   *
-   * `0` on every synthetic tile: a fold and hidden space are bytes nobody
-   * classified, and claiming otherwise would paint the one part of the map
-   * that stands for "we could not tell" in the colour of something we could.
-   */
-  kindShare: number;
   /**
    * Is this tile a directory?
    *
@@ -1080,10 +1048,6 @@ export interface ChildRowWire {
    * has no picture at all.
    */
   isDir: boolean;
-  /** For the Kind colour mode. See `KindClassWire`. */
-  kindClass: KindClassWire;
-  /** 0 to 100, rounded DOWN by the engine — `CellWire.kindShare` carries the rule. */
-  kindShare: number;
 }
 
 /**
@@ -1415,6 +1379,18 @@ export interface FitWindowParams {
 /**
  * What the user can change. Deliberately small — `docs/tasks.md` P2.3 asks that
  * settings "contain nothing that needs explaining".
+ *
+ * ⚠️ `colourMode` LEFT WITH THE KIND MODE (user decision, 2026-08-23), AND IT
+ * TOOK A DECISION RECORD WITH IT THAT IS NOT SUPERSEDED. The field's doc box was
+ * where the `'age'` mode's refusal was written down, and that refusal still
+ * stands on its own terms: the frozen 32-byte node record
+ * (`docs/snapshot-format.md`) carries no mtime, so an Age colour mode cannot be
+ * computed from a snapshot at all — adding it is a FORMAT REVISION, eight more
+ * bytes on every one of eight million nodes, not a string added to a union. It
+ * is deferred with the inspector's "modified N days ago" line
+ * (`docs/briefs/treemap-context.md`, decision 2). The removed field and the
+ * argument in full are at `8608c6d`, tag `kind-mode-final`; the removal itself is
+ * `docs/briefs/kind-removal-context.md`.
  */
 export interface Prefs {
   // ⚠️ THE SUNBURST'S `rings` AND `minSweepDeg` LEFT HERE AT THE END OF THE
@@ -1444,21 +1420,6 @@ export interface Prefs {
    * constant is that the CLI and the app must lay a snapshot out identically.
    */
   minTilePx: number;
-  /**
-   * How the map is coloured: by branch, or by what the files ARE.
-   *
-   * ⚠️ `'age'` IS DELIBERATELY ABSENT FROM THIS UNION, AND ITS ABSENCE IS A
-   * DECISION WITH A DATE ON IT. The design spec asks for a third mode keyed on
-   * when a file was last touched, and the frozen 32-byte record
-   * (`docs/snapshot-format.md`) carries no mtime and no last-used date — so the
-   * mode cannot be computed from a snapshot at all, whatever the UI offers.
-   * Adding it is a FORMAT-REVISION decision (eight more bytes on every one of
-   * eight million nodes), not a string added to a union, and writing it here
-   * first would produce a colour mode that persists, round-trips and paints
-   * nothing. It is deferred with the inspector's "modified N days ago" line
-   * (`docs/briefs/treemap-context.md`, decision 2).
-   */
-  colourMode: 'size' | 'kind';
 }
 
 /**

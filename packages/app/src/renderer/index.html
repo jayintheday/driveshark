@@ -117,11 +117,13 @@
       │                                                                       │
       │  ⚠️ A CONTROL INSIDE A DRAG REGION IS UNCLICKABLE UNLESS IT IS        │
       │  `no-drag` — the press moves the window instead, which looks like a   │
-      │  dead button. base.css states that rule against this id; it now has   │
-      │  the two mode buttons, a <select>, a <label> and a text field to      │
-      │  cover, where it used to have only the version chip. The <label> is   │
-      │  the one that needs saying out loud, because base.css exempts         │
-      │  controls BY ELEMENT and a <label> is not one — see the box at it.    │
+      │  dead button. base.css states that rule against this id; it has the   │
+      │  stepper's buttons, a <select>, a <label> and a text field to cover,  │
+      │  where it used to have only the version chip. (It had two mode        │
+      │  buttons too, until the Kind mode was removed on 2026-08-23.) The     │
+      │  <label> is the one that needs saying out loud, because base.css      │
+      │  exempts controls BY ELEMENT and a <label> is not one — see the box   │
+      │  at it.                                                               │
       └───────────────────────────────────────────────────────────────────────┘
     -->
     <div id="titlebar">
@@ -130,15 +132,21 @@
         │  THE TOOLBAR. `views/toolbar.ts` FILLS IT; THE MARKUP PLACES ONLY   │
         │  WHAT THE ELEMENT CONTRACT HAS TO SEE.                             │
         │                                                                    │
-        │  The three ids here are the three controls of                      │
+        │  The ids here are the controls of                                  │
         │  docs/briefs/treemap-context.md's chrome contract, and each is a   │
         │  NATIVE element on purpose: a <select> and a text <input> arrive   │
         │  with keyboard behaviour, VoiceOver behaviour and Voice Control    │
         │  matching that a div-with-a-role has to re-implement and gets      │
-        │  wrong. `#colour-mode` is the exception because it is a PAIR of    │
-        │  buttons whose pressed state is the whole control — the view       │
-        │  builds those, so their labels and `aria-pressed` come from one    │
-        │  place rather than from markup that has to be kept in step.        │
+        │  wrong.                                                            │
+        │                                                                    │
+        │  ⚠️ THERE WAS A THIRD, `#colour-mode`, AND IT WAS THE EXCEPTION —  │
+        │  a view-built PAIR of buttons whose pressed state was the whole    │
+        │  control, so their labels and `aria-pressed` came from one place   │
+        │  rather than from markup that had to be kept in step. The Kind     │
+        │  colour mode is removed (user decision 2026-08-23) and a           │
+        │  one-segment control is a label that looks pressable, so the whole │
+        │  element went with it. The exception that is left is the VOLUME    │
+        │  NAME, immediately below.                                          │
         │                                                                    │
         │  ⚠️ THE VOLUME NAME IS BUILT BY THE VIEW TOO, for the same reason  │
         │  and one more: it is a READ-OUT of `state.crumbs[0]`, so markup    │
@@ -157,7 +165,6 @@
         └─────────────────────────────────────────────────────────────────────┘
       -->
       <div id="toolbar" class="toolbar" role="toolbar" aria-label="Chart controls" hidden>
-        <div id="colour-mode" class="toolbar__modes" role="group" aria-label="Colour by"></div>
         <!--
           THE DETAIL STEPPER. A `-`, a glyph and a `+` in a trough, ported from
           BooksyBear's cover-size zoom (`components.css` `.zoom`,

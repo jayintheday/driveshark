@@ -456,24 +456,14 @@ describe('payload readers', () => {
     expect(result.data.minTilePx).toBeGreaterThanOrEqual(2);
   });
 
-  it('accepts the treemap preference keys and coerces a colour mode it cannot draw', async () => {
+  it('accepts the treemap preference keys and refuses the retired one', async () => {
     const handler = createRequestHandlers(createHarness().services)[REQ.setPrefs];
     const set = (patch: unknown): Promise<unknown> => handler(patch);
 
-    expect(await set({ depth: 5, minTilePx: 4, colourMode: 'kind' })).toMatchObject({
+    expect(await set({ depth: 5, minTilePx: 4 })).toMatchObject({
       ok: true,
-      data: { depth: 5, minTilePx: 4, colourMode: 'kind' },
+      data: { depth: 5, minTilePx: 4 },
     });
-
-    // ⚠️ `'age'` IS COERCED, NOT STORED, AND NOT REFUSED EITHER. The key is
-    // real, so refusing it would be the wrong answer; the VALUE names a mode
-    // the frozen record cannot compute (no mtime), so keeping it would persist
-    // a setting that renders a blank map with no explanation.
-    expect(await set({ colourMode: 'age' })).toMatchObject({
-      ok: true,
-      data: { colourMode: 'size' },
-    });
-    expect(await set({ colourMode: 42 })).toMatchObject({ ok: true, data: { colourMode: 'size' } });
 
     // Out of range is clamped, like every other preference.
     const clamped = (await set({ depth: 99, minTilePx: 0 })) as {
@@ -482,9 +472,20 @@ describe('payload readers', () => {
     expect(clamped.data.depth).toBe(6);
     expect(clamped.data.minTilePx).toBe(2);
 
-    // And a misspelled KEY is still a refusal — the allowlist grew, it did not
-    // become a suggestion.
-    expect(await set({ colorMode: 'kind' })).toMatchObject({ ok: false });
+    // ⚠️ `colourMode` IS NOW A REFUSAL RATHER THAN A COERCION, AND THAT IS THE
+    // ASSERTION THE REMOVAL LEAVES BEHIND. It was a real key with an allowlist
+    // that turned an unrenderable value — `'age'` — back into `'size'`; the
+    // Kind colour mode's removal (2026-08-23) took the field, the allowlist and
+    // the mode together. A build that shipped the field back onto the wire and
+    // nowhere else would pass every other test in this file: nothing would read
+    // it, `normalise` would drop it on the next write, and the renderer would
+    // report success for a change that did not happen — which is exactly the
+    // shape `EDITABLE_PREF_KEYS` exists to refuse.
+    expect(await set({ colourMode: 'kind' })).toMatchObject({ ok: false });
+    expect(await set({ colourMode: 'size' })).toMatchObject({ ok: false });
+
+    // And a misspelled KEY is still a refusal — the allowlist shrank, it did
+    // not become a suggestion.
     expect(await set({ minTile: 4 })).toMatchObject({ ok: false });
   });
 

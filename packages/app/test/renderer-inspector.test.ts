@@ -22,7 +22,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { formatBytes as engineFormatBytes } from '@driveshark/engine';
+// ⚠️ THE RULE ITSELF, NOT A STUB OF IT. `badgeRegenerates` is a deletion-safety
+// surface and `renderer-risk.test.ts` set the precedent for the confirm sheet's
+// half of the same claim: a stub pins the plumbing and leaves the engine's table
+// free to drift under it, which on this claim means the day somebody moves a row
+// nothing goes red.
+import { formatBytes as engineFormatBytes, regenerates } from '@driveshark/engine';
 
 // The composer the rail imports rather than respelling. Checked here as the
 // inspector's contract with it — `app-scan-service.test.ts` owns its own table.
@@ -63,7 +68,6 @@ import {
   headerSpoken,
   insideLabel,
   itemCountLine,
-  kindToken,
   listBasisLine,
   packStats,
   pathDisplay,
@@ -77,18 +81,12 @@ import {
   rowRerootTarget,
   rowTypeWord,
   scanChildren,
-  speaksKind,
   spokenHidden,
   useWireList,
-  withAlpha,
   type CellLike,
+  type InspectorDeps,
   type RootFacts,
 } from '../src/renderer/views/inspector.js';
-// ⚠️ THE MAP'S OWN LIST OF CLASSES, IMPORTED RATHER THAN RESPELLED. The rail
-// says a word for a class exactly where the map paints a colour for one, so the
-// two sets are one contract — and a class added to `views/treemap.ts` and not to
-// the rail is a tile a sighted user can see and a listener cannot hear.
-import { KIND_ALPHA_PARTIAL, KIND_CLASSES, KIND_SHARE_FULL, kindAlpha } from '../src/renderer/views/treemap.js';
 
 const TOKENS_CSS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -100,9 +98,6 @@ const INSPECTOR_TS = join(
   dirname(fileURLToPath(import.meta.url)),
   '../src/renderer/views/inspector.ts',
 );
-
-/** The map, likewise — the rail copies one expression out of it. See `kindAlpha`. */
-const TREEMAP_TS = join(dirname(fileURLToPath(import.meta.url)), '../src/renderer/views/treemap.ts');
 
 
 // ⚠️ `SCAN_COPY_TS` IS GONE WITH THE TEST THAT READ IT. It pointed at
@@ -418,138 +413,31 @@ describe('branchToken — against the stylesheet, not against itself', () => {
   });
 });
 
-describe('kindToken', () => {
-  it('names a token for each class the wire declares', () => {
-    for (const kind of ['media', 'archive', 'code', 'cache', 'document', 'other']) {
-      expect(kindToken(kind)).toBe(`--tm-kind-${kind}`);
-    }
-  });
+/* ⚠️⚠️ THREE DESCRIBES WERE HERE AND THE KIND-REMOVAL PASS TOOK ALL THREE.
+   Recorded rather than silently dropped, because two of them were the closing
+   instruments of a `docs/tasks.md` item and the third's absence changes what
+   this file exports-tests.
 
-  it('says nothing for a class nobody declared', () => {
-    // The forward-compatibility rule `CellWire.kind` states for tiles, one field
-    // over: a member added to the union and not to the stylesheet falls back to
-    // the branch colour rather than resolving to nothing.
-    expect(kindToken('video')).toBe('');
-    expect(kindToken('')).toBe('');
-    expect(kindToken('--tm-kind-media')).toBe('');
-  });
-});
+   `kindToken` — the `--tm-kind-<class>` token name, and the forward-compatible
+   empty answer for a class the stylesheet does not declare.
 
-/**
- * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ `docs/tasks.md` ITEM 11, CLOSED BY DELETION RATHER THAN BY A TEST.   │
- * │                                                                          │
- * │  The item: the rail floored a Kind fill at its own 0.35 while the tile    │
- * │  floored at 0.25, so two surfaces drew one datum two ways. The rail then  │
- * │  adopted the tile's FORMULA — the right call, since sharing only the      │
- * │  constant leaves a clamp and a remap answering 0.60 and 0.82 at the same  │
- * │  share — and the two spellings were held together by reading the OTHER    │
- * │  FILE AS SOURCE TEXT. That instrument was correct and its own comment      │
- * │  named the better fix: "an exported helper, proposed rather than reached  │
- * │  for across a pathspec."                                                  │
- * │                                                                          │
- * │  The 2026-08-18 ruling rewrote the rule (ramp -> two states), which is    │
- * │  the pass that gets to apply it. `views/treemap.ts` exports `kindAlpha`;  │
- * │  this file's copy is gone; the tests below exercise the ONE function and  │
- * │  the last of them asserts the copy cannot come back.                     │
- * │                                                                          │
- * │  The GROUND is still not shared and still deliberately so: the tile       │
- * │  composites over `--tm-kind-base`, the rail over the panel's near-black,  │
- * │  attenuated again by `--tm-bar-alpha`.                                   │
- * └───────────────────────────────────────────────────────────────────────────┘
- */
-describe('kindAlpha — one rule for the rail and the tile', () => {
-  it('is the MAP\u2019s function, not a second spelling of it', () => {
-    // Imported from `views/treemap.ts`, so the next revision moves both surfaces
-    // or neither. A literal here would pass today and be item 11 again tomorrow.
-    expect(kindAlpha(100)).toBe(1);
-    expect(kindAlpha(0)).toBe(KIND_ALPHA_PARTIAL);
-    expect(KIND_ALPHA_PARTIAL).toBeGreaterThan(0);
-    expect(KIND_ALPHA_PARTIAL).toBeLessThan(1);
-  });
+   `kindAlpha` — item 11, closed by DELETION rather than by a test: the rail had
+   floored a Kind fill at 0.35 while the tile floored at 0.25, so two surfaces
+   drew one datum two ways; the rail then adopted the tile's formula by importing
+   `views/treemap.ts`'s exported `kindAlpha`, and the last assertion in the block
+   forbade this file from re-copying it. The item's SUBJECT is gone, so the item
+   is closed a second time and the cross-view import with it — the surviving
+   guard is in `rowTypeWord`'s block, which asserts this view imports nothing
+   from `./treemap.js` at all.
 
-  it('answers exactly two values, which is the whole of the ruling', () => {
-    // ⚠️ THE OLD SPELLING ASSERTED A RAMP — `kindAlpha(60)` was 0.82 and
-    // `kindAlpha(20)` was 0.64, both derived from a floor plus a remap. Alpha
-    // no longer carries the share at all; it carries which SIDE of the
-    // threshold the share is on. Two answers over 101 inputs.
-    const answers = new Set(Array.from({ length: 101 }, (_, share) => kindAlpha(share)));
-    expect([...answers].sort()).toEqual([KIND_ALPHA_PARTIAL, 1]);
-  });
+   `withAlpha` — a SECOND, byte-identical copy of `lib/rects.ts`'s function,
+   declared in `views/inspector.ts` and read by exactly one caller: the Kind
+   branch of `fillFor`, compositing a class colour at its byte share. With that
+   branch gone it had no production reader, and a tested export with none is the
+   dead code gotcha 12 is about, one door along. `lib/rects.ts` keeps its copy
+   and `renderer-treemap.test.ts` keeps testing it.
 
-  it('switches at the threshold rather than near it', () => {
-    expect(kindAlpha(KIND_SHARE_FULL - 1)).toBe(KIND_ALPHA_PARTIAL);
-    expect(kindAlpha(KIND_SHARE_FULL)).toBe(1);
-    expect(KIND_SHARE_FULL).toBe(50);
-  });
-
-  it('is weakly monotone, because more of a class must never draw fainter', () => {
-    let previous = -1;
-    for (let share = 0; share <= 100; share += 1) {
-      const alpha = kindAlpha(share);
-      expect(alpha).toBeGreaterThanOrEqual(previous);
-      previous = alpha;
-    }
-  });
-
-  it('clamps a share the wire should never send', () => {
-    // `kindShare` is 0-100 by contract and arrives as JSON. A value outside it
-    // is a wrong answer, not an invalid alpha the browser drops.
-    expect(kindAlpha(-5)).toBe(KIND_ALPHA_PARTIAL);
-    expect(kindAlpha(140)).toBe(1);
-    expect(kindAlpha(Number.NaN)).toBe(KIND_ALPHA_PARTIAL);
-    expect(kindAlpha(Number.POSITIVE_INFINITY)).toBe(1);
-  });
-
-  it('cannot be re-copied into this file without failing', () => {
-    /* ⚠️ THE SOURCE-TEXT PIN INVERTED. It used to assert that BOTH files carried
-       the same expression; now it asserts that only ONE does. The duplication is
-       the defect, so the instrument that used to reconcile the copies is the
-       right place to forbid a second one — otherwise item 11 reopens silently
-       the next time somebody wants the rail to "not depend on the map". */
-    const inspector = readFileSync(INSPECTOR_TS, 'utf8');
-    expect(inspector).not.toMatch(/(export\s+)?function kindAlpha\s*\(/);
-    expect(inspector).toContain("from './treemap.js'");
-    // And the owner still owns it, so this is not passing because both are gone.
-    expect(readFileSync(TREEMAP_TS, 'utf8')).toMatch(/export function kindAlpha\s*\(/);
-  });
-});
-
-describe('withAlpha', () => {
-  it('composites a share into a hex colour', () => {
-    expect(withAlpha('#8B6FF0', 0.62)).toBe('rgb(139 111 240 / 0.62)');
-    expect(withAlpha('#4FD1C5', 1)).toBe('rgb(79 209 197 / 1)');
-  });
-
-  it('reads the short form, which a token may well be written in', () => {
-    expect(withAlpha('#fff', 0.5)).toBe('rgb(255 255 255 / 0.5)');
-    expect(withAlpha('#08a', 1)).toBe('rgb(0 136 170 / 1)');
-  });
-
-  it('trims, because `getPropertyValue` does not', () => {
-    expect(withAlpha('  #000000  ', 0.25)).toBe('rgb(0 0 0 / 0.25)');
-  });
-
-  it('clamps a share that is not one', () => {
-    expect(withAlpha('#ffffff', 4)).toBe('rgb(255 255 255 / 1)');
-    expect(withAlpha('#ffffff', -1)).toBe('rgb(255 255 255 / 0)');
-    expect(withAlpha('#ffffff', Number.NaN)).toBe('rgb(255 255 255 / 0)');
-  });
-
-  it('rounds the share rather than printing seventeen digits of it', () => {
-    expect(withAlpha('#ffffff', 1 / 3)).toBe('rgb(255 255 255 / 0.333)');
-  });
-
-  it('hands back anything it cannot parse, at full strength', () => {
-    // A token that resolved to something else is still a colour. An unparsed one
-    // is a better failure than a declaration the browser drops on the floor,
-    // which would leave the dot with no box at all.
-    expect(withAlpha('var(--tm-kind-media)', 0.4)).toBe('var(--tm-kind-media)');
-    expect(withAlpha('rebeccapurple', 0.4)).toBe('rebeccapurple');
-    expect(withAlpha('#12345', 0.4)).toBe('#12345');
-    expect(withAlpha('', 0.4)).toBe('');
-  });
-});
+   Restoration is one revert of one commit — `docs/briefs/kind-removal-context.md`. */
 
 // --- the badges -------------------------------------------------------------
 
@@ -575,20 +463,140 @@ describe('the three badges', () => {
     expect(badgeFolder('hidden', true, true)).toBe(false);
   });
 
-  it('says regenerates for a cache and for nothing else', () => {
-    // The confirm sheet's own rule, from the same classifier that colours the
-    // tile — one table, so the badge and the deletion warning cannot disagree.
-    expect(badgeRegenerates('node', 'cache')).toBe(true);
-    expect(badgeRegenerates('node', 'media')).toBe(false);
-    expect(badgeRegenerates('node', 'other')).toBe(false);
-    expect(badgeRegenerates('smaller', 'cache')).toBe(false);
-    expect(badgeRegenerates('hidden', 'cache')).toBe(false);
-  });
-
   it('says unreadable for hidden space and for nothing else', () => {
     expect(badgeUnreadable('hidden')).toBe(true);
     expect(badgeUnreadable('node')).toBe(false);
     expect(badgeUnreadable('smaller')).toBe(false);
+  });
+});
+
+/**
+ * ┌───────────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️⚠️ A DELETION-SAFETY SURFACE, AND THE GAP THE KIND-REMOVAL MAP FOUND.  │
+ * │                                                                           │
+ * │  `badgeRegenerates` read `CellWire.kindClass === 'cache'` — the COLOUR    │
+ * │  MODE's field — so taking the mode's wire fields out blind would have     │
+ * │  killed this badge and its spoken `regenerates` SILENTLY. Nothing in the  │
+ * │  suite was looking: the badge/chip pairing test in                        │
+ * │  `renderer-styles.test.ts` compares CSS TOKEN NAMES, `PANEL.regenerates`  │
+ * │  is a string table that never asks who reads it, and the fourteen-step    │
+ * │  VoiceOver script checks the FDA band's two button names rather than      │
+ * │  this. Three green instruments, none of them pointed here.                │
+ * │                                                                           │
+ * │  Ruling K3 re-sources the badge from the engine's `regenerates(name,      │
+ * │  isDir)` — the confirm sheet's own rule — and this block is the test that │
+ * │  was missing. It is driven with the ENGINE'S OWN RULE rather than a stub, │
+ * │  on `renderer-risk.test.ts`'s precedent: a stub pins the plumbing and     │
+ * │  leaves the table free to drift under it.                                 │
+ * │                                                                           │
+ * │  ⚠️ WHAT IT DOES NOT COVER, said rather than assumed: that the badge      │
+ * │  ELEMENT is shown. There is no DOM in this suite. The two source-text     │
+ * │  assertions at the end are the nearest reachable thing, and they are what │
+ * │  answers gotcha 17's sixth shape — an instrument that never looks where   │
+ * │  the defect would be. Every table case below passes with the badge        │
+ * │  entirely unwired.                                                        │
+ * └───────────────────────────────────────────────────────────────────────────┘
+ */
+describe('the regenerates badge, re-sourced from the engine rule', () => {
+  it('says regenerates for a directory the engine says comes back', () => {
+    expect(badgeRegenerates('node', 'Caches', true, regenerates)).toBe(true);
+    expect(badgeRegenerates('node', 'node_modules', true, regenerates)).toBe(true);
+    expect(badgeRegenerates('node', 'DerivedData', true, regenerates)).toBe(true);
+  });
+
+  it('says regenerates for a file the engine says comes back', () => {
+    // The badge is not a folder claim. `badgeFolder` is the folder claim; this
+    // one answers "if this goes, does it come back", which a build artefact
+    // answers as readily as a cache directory.
+    expect(badgeRegenerates('node', 'build.log', false, regenerates)).toBe(true);
+    expect(badgeRegenerates('node', 'main.o', false, regenerates)).toBe(true);
+  });
+
+  it('says nothing for anything else, which is the negative half', () => {
+    // Without this, a function that always answered `true` would pass every
+    // assertion above.
+    expect(badgeRegenerates('node', 'Documents', true, regenerates)).toBe(false);
+    expect(badgeRegenerates('node', 'holiday.mov', false, regenerates)).toBe(false);
+    expect(badgeRegenerates('node', 'thesis.pdf', false, regenerates)).toBe(false);
+  });
+
+  it('never promises a repository comes back', () => {
+    // ⚠️ THE ONE ROW THE TABLE IS ONE TABLE FOR. `lib/risk.ts`: the obvious
+    // reading of "special directories that classify their subtree" puts `.git`
+    // beside `Caches`, and the confirm sheet would then tell somebody their
+    // repository will come back. It classifies as `code`. This badge is the
+    // SECOND surface making that promise and is held to the same row — which is
+    // the whole point of asking one rule rather than inferring a second answer.
+    expect(badgeRegenerates('node', '.git', true, regenerates)).toBe(false);
+  });
+
+  it('passes `isDir` through rather than assuming it', () => {
+    // The special-directory table is consulted ONLY for a directory, so a file
+    // called `Caches` is not a cache. A wiring that hardcoded `true` — or that
+    // dropped the argument — would pass every assertion above.
+    expect(badgeRegenerates('node', 'Caches', false, regenerates)).toBe(false);
+  });
+
+  it('is never claimed for a synthetic tile', () => {
+    // A fold is a bucket and hidden space is a residual: neither is a node,
+    // neither can be trashed, and neither can be told it comes back. Their names
+    // are composed copy rather than anything on somebody's disk.
+    expect(badgeRegenerates('smaller', 'Caches', true, regenerates)).toBe(false);
+    expect(badgeRegenerates('hidden', 'Caches', true, regenerates)).toBe(false);
+  });
+
+  it('is SILENT when the rule was never injected, never confidently wrong', () => {
+    // ⚠️ THE DIRECTION MATTERS MORE THAN THE VALUE. A missing badge UNDERSTATES
+    // how recoverable a deletion is; the opposite — telling somebody a folder
+    // comes back when nothing knows that — is the sentence this product must
+    // never print. `views/confirm.ts` made the identical trade for the identical
+    // reason: `main.ts` is orchestrator-owned, so the dep is optional.
+    expect(badgeRegenerates('node', 'Caches', true, undefined)).toBe(false);
+  });
+
+  it('takes the engine rule at the type the engine exports it at', () => {
+    // ⚠️ A COMPILE-TIME ASSERTION WEARING A TEST'S CLOTHES, and it makes the
+    // half a source-text grep cannot: `toContain('regenerates?: RegeneratesRule')`
+    // passes against a dep declared at the WRONG signature, and main's one-line
+    // injection would then be the thing that goes red — in a file no agent on
+    // this pass may edit. `tsc` is what reads this line (`npm run typecheck -w
+    // packages/app` covers `test/**`); vitest only proves it is reachable.
+    const deps: Pick<InspectorDeps, 'regenerates'> = { regenerates };
+    expect(deps.regenerates).toBe(regenerates);
+  });
+
+  it('is asked by the painter, with the rule main injects', () => {
+    // ⚠️ THE ASSERTION THE TABLE CASES CANNOT MAKE, AND THE ONE WHOSE ABSENCE
+    // IS THE DEFECT THIS SUITE EXISTS FOR: all seven above pass with the badge
+    // painted from nothing at all.
+    const source = readFileSync(INSPECTOR_TS, 'utf8');
+    expect(source).toContain('regenerates?: RegeneratesRule;');
+    expect(source).toContain('const regeneratesRule = deps.regenerates;');
+    expect(source).toContain(
+      'badgeRegenerates(head.kind, head.name, head.isDir, regeneratesRule)',
+    );
+  });
+
+  it('reads the name and the flag off the subject, not the retired wire field', () => {
+    // The negative half of the re-source. `head.kindClass` was the badge's
+    // source until ruling K3; a view still reading it would not compile against
+    // today's wire, and WOULD compile again the moment somebody re-added the
+    // field — which is exactly the silent reopening this asserts against.
+    //
+    // ⚠️ THE BODY RATHER THAN THE FILE, AND THE FIRST SPELLING OF THIS TEST GOT
+    // IT WRONG: a whole-file `not.toContain("kindClass === 'cache'")` went red
+    // against the function's own DOC COMMENT, which quotes the retired
+    // expression in order to explain what replaced it. An assertion a history
+    // note can trip is an assertion that punishes recording the history.
+    const source = readFileSync(INSPECTOR_TS, 'utf8');
+    expect(source).toContain('head.isDir = cell?.isDir ?? false;');
+    expect(source).not.toMatch(/head\.kindClass/);
+
+    const from = source.indexOf('export function badgeRegenerates(');
+    expect(from, 'badgeRegenerates is gone — this test is measuring nothing').toBeGreaterThan(0);
+    const body = source.slice(from, source.indexOf('\n}', from));
+    expect(body).toContain('return rule(name, isDir);');
+    expect(body).not.toContain('kindClass');
   });
 });
 
@@ -1853,7 +1861,7 @@ describe('the badge bar after the type word came back to it', () => {
     // would render a badge that is never shown — or worse, never hidden.
     expect(BADGE_KINDS).toHaveLength(3);
     expect(badgeFolder('node', true, null)).toBe(true);
-    expect(badgeRegenerates('node', 'cache')).toBe(true);
+    expect(badgeRegenerates('node', 'Caches', true, regenerates)).toBe(true);
     expect(badgeUnreadable('hidden')).toBe(true);
   });
 
@@ -1869,173 +1877,91 @@ describe('the badge bar after the type word came back to it', () => {
   });
 });
 
-// --- the class word, and the mode it belongs to ------------------------------
+// --- the type word, and what it stopped saying -------------------------------
 
 /**
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ THIS SUITE USED TO BE ABOUT A DOT, AND THE REWRITE IS THE POINT OF   │
- * │  RULING 20 RATHER THAN A CONSEQUENCE OF IT.                                │
- * │                                                                          │
- * │  The style reference says "no coloured bullet dots — the bar is the       │
- * │  visual". The disc was `aria-hidden`, so on the first reading a listener  │
- * │  loses nothing by its deletion. That reading is wrong: the class word was │
- * │  NOT SPOKEN ANYWHERE and `writeRow` had no `kindClass` argument at all,   │
- * │  so the decoration was the only carrier the fact had — and this rail is   │
- * │  the whole accessibility surface (ruling 9). Deleting it alone would have │
- * │  taken a fact off that surface.                                          │
- * │                                                                          │
- * │  So `speaksKind` keeps the mode question it was born with and answers it  │
- * │  about a WORD, and `rowTypeWord` is where the word is composed.           │
+ * │  ⚠️⚠️ THIS SUITE WAS ABOUT A DOT, THEN ABOUT A CLASS WORD, AND IS NOW     │
+ * │  ABOUT NEITHER — WHICH IS WHY WHAT IS LEFT LOOKS THIN.                    │
+ * │                                                                           │
+ * │  The style reference deleted the coloured bullet dot (ruling 20). The     │
+ * │  disc was `aria-hidden`, so on a first reading a listener lost nothing by │
+ * │  it; that reading was wrong, because the class word was spoken NOWHERE    │
+ * │  and `writeRow` had no `kindClass` argument at all, so the decoration was │
+ * │  the only carrier the fact had — and this rail is the whole accessibility │
+ * │  surface (ruling 9). Ruling 20 therefore moved the class into the row's   │
+ * │  sentence in the same commit, gated on the colour mode by `speaksKind`.   │
+ * │                                                                           │
+ * │  ⚠️ THE KIND-REMOVAL PASS THEN DELETED THE MODE (user decision,           │
+ * │  2026-08-23). `speaksKind` had one mode left to answer about,             │
+ * │  `CellWire.kindClass` and `kindShare` are off the wire, and `rowTypeWord` │
+ * │  is the folder-word-or-silence slot it was before ruling 20. Nothing      │
+ * │  leaves the accessibility surface with it: the class was spoken only      │
+ * │  because the MAP was painting it, and the map is not.                     │
+ * │                                                                           │
+ * │  What survives below is exactly the cases that PREDATE the class word.    │
+ * │  Restoration of the rest is one revert of one commit —                    │
+ * │  `docs/briefs/kind-removal-context.md`.                                   │
  * └───────────────────────────────────────────────────────────────────────────┘
  */
-describe('speaksKind — a fact with a job, or no fact', () => {
-  it('says the class in Kind mode, where the class is the datum', () => {
-    expect(speaksKind('kind')).toBe(true);
-  });
-
-  it('stays silent in Size mode, where every row is one parent’s hue', () => {
-    // ⚠️ THE DESIGN REVIEW'S FINDING 8, VERBATIM: "every bullet dot is the same
-    // violet, so the dots carry no information". Every row in this panel is a
-    // child of ONE parent and branch hue is inherited from that parent, so in
-    // Size mode the colour cannot vary — and the class is not what the map is
-    // encoding, so a word for it would be one more thing said on every row of
-    // every sweep for no fact gained.
-    expect(speaksKind('size')).toBe(false);
-  });
-
-  it('treats a mode it has not been taught as Size mode', () => {
-    // The forward-compatibility rule `kindToken` states one field over: a member
-    // added to the preference and not to this view must fall back to the
-    // conservative answer rather than claiming a class the map is not painting.
-    expect(speaksKind('')).toBe(false);
-    expect(speaksKind('age')).toBe(false);
-    expect(speaksKind('KIND')).toBe(false);
-  });
-});
-
-describe('rowTypeWord — the fact the dot was carrying, said instead', () => {
-  it('puts the class beside the shape, in the slot `folder` already had', () => {
+describe('rowTypeWord — the slot between the name and the size', () => {
+  it('says `folder` where the caller has evidence of one, in `PANEL`\u2019s spelling', () => {
     // ⚠️ THE SLOT MATTERS AS MUCH AS THE WORD. docs/accessibility.md fixes a row
-    // as name, what-it-is, size, share; a fifth clause on the end would have
-    // moved the size and the share away from where a listener sweeping the list
-    // expects to find them.
-    expect(rowTypeWord(true, 'media', 96, true)).toBe('media folder');
-    expect(rowTypeWord(true, 'cache', 100, true)).toBe('cache folder');
+    // as name, what-it-is, size, share; a clause appended after the share would
+    // have moved both numbers away from where a listener sweeping the list
+    // expects to find them. And the word is never spelled here: two spellings of
+    // one word is how the rail and the badge strip come to disagree about what
+    // they are describing.
+    expect(rowTypeWord(true)).toBe(PANEL.folder.spoken);
+    expect(PANEL.folder.spoken).toBe('folder');
   });
 
-  it('says the class alone where the map cannot prove a folder', () => {
+  it('is SILENCE for the other answer, never the word `file`', () => {
     // A file, or a folder drawn at the deepest level the map goes to — which is
-    // silence about the shape, never the word `file`.
-    expect(rowTypeWord(true, 'media', 96, false)).toBe('media');
-    expect(rowTypeWord(true, 'code', 42, false)).toBe('code');
+    // silence about the shape rather than a claim made from exactly the evidence
+    // that is missing. There is no such key in `PANEL` to spell it with.
+    expect(rowTypeWord(false)).toBe('');
+    expect(Object.keys(PANEL)).not.toContain('file');
   });
 
-  it('says only `folder` in Size mode, which is the negative half', () => {
-    // ⚠️ WITHOUT THIS, A FUNCTION THAT ALWAYS SAID THE CLASS WOULD PASS EVERY
-    // ASSERTION ABOVE. The mode is what the user chose the map to ENCODE, and a
-    // rail describing a picture nobody is looking at is the failure `speaksKind`
-    // exists to prevent.
-    expect(rowTypeWord(false, 'media', 96, true)).toBe(PANEL.folder.spoken);
-    expect(rowTypeWord(false, 'media', 96, false)).toBe('');
-  });
-
-  it('refuses a class under one percent, which is exactly the fill’s own gate', () => {
-    // `rowFill` paints a class colour only at `kindShare >= 1`, because a wash
-    // drawn in "media" at 0.4% is a claim about a tile that is mostly something
-    // else. A word said on weaker evidence than the colour would be the rail
-    // asserting what the map declines to.
-    expect(rowTypeWord(true, 'media', 0.9, true)).toBe(PANEL.folder.spoken);
-    expect(rowTypeWord(true, 'media', 0, false)).toBe('');
-    expect(rowTypeWord(true, 'media', Number.NaN, false)).toBe('');
-    expect(rowTypeWord(true, 'media', 1, false)).toBe('media');
-  });
-
-  it('refuses a class nobody declared, on `kindToken`’s own rule', () => {
-    expect(rowTypeWord(true, 'video', 100, true)).toBe(PANEL.folder.spoken);
-    expect(rowTypeWord(true, '', 100, false)).toBe('');
-  });
-
-  /**
-   * ⚠️⚠️ THE ONE DELIBERATE DIVERGENCE BETWEEN THE WORD AND THE FILL, NAMED
-   * HERE BECAUSE AN EXEMPTION NOBODY NAMES IS A BLIND SPOT.
-   *
-   * `other` is the classifier's fallback and a real answer with real bytes, so
-   * the TILE is painted `--tm-kind-other` and a row could say something. It says
-   * nothing, for three reasons recorded at `KIND_WORDS`: `other folder` is
-   * ambiguous in speech ("the other folder"), the obvious replacement word
-   * `unclassified` is the engine's name for a different quantity, and
-   * `--tm-kind-other` is the one Kind fill with no hue — so no hue, no word.
-   *
-   * THE COST IS REAL: a listener cannot tell "90% files I do not recognise" from
-   * "no class reached 1%". A sighted user can. It is a decline, not a gap.
-   */
-  it('is silent for the fallback class, in both positions', () => {
-    expect(rowTypeWord(true, 'other', 100, false)).toBe('');
-    expect(rowTypeWord(true, 'other', 100, true)).toBe(PANEL.folder.spoken);
-    // …and it is the SAME answer the sub-one-percent case gives, which is the
-    // indistinguishability the box above records rather than hides.
-    expect(rowTypeWord(true, 'other', 100, true)).toBe(rowTypeWord(true, 'media', 0.4, true));
-  });
-
-  it('says a word for every other class the MAP paints', () => {
-    // ⚠️ AGAINST `views/treemap.ts`'s OWN LIST, NOT AGAINST A COPY OF IT. A
-    // class added to the map's palette and not to the rail's table would be a
-    // colour on screen with nothing said about it, and the rail is the
-    // accessible form of that screen.
-    for (const kind of KIND_CLASSES) {
-      const said = rowTypeWord(true, kind, 100, false);
-      if (kind === 'other') expect(said).toBe('');
-      else expect(said).toBe(kind);
-    }
-    expect(KIND_CLASSES).toHaveLength(6);
-  });
-
-  it('spells `folder` once, from `PANEL.folder.spoken`', () => {
-    // ⚠️ THE PRICE OF PRECOMPOSING `media folder` RATHER THAN BUILDING IT PER
-    // ROW. The table writes the word out twice so the hover path allocates
-    // nothing; this is what stops the two spellings drifting, and it is the same
-    // instrument the separator's copy was held to before `lib/scan-copy.ts`
-    // exported it.
-    for (const kind of KIND_CLASSES) {
-      const alone = rowTypeWord(true, kind, 100, false);
-      if (alone === '') continue;
-      expect(rowTypeWord(true, kind, 100, true)).toBe(`${alone} ${PANEL.folder.spoken}`);
-    }
-  });
-
-  it('never lets a colour preference decide whether a folder is called a folder', () => {
-    // The shape claim is the map's evidence, not the palette's. A row that
-    // dropped `folder` in Kind mode would say less about the same directory
-    // because the user changed what the tiles are coloured by.
-    for (const saysKind of [true, false]) {
-      for (const kind of [...KIND_CLASSES, 'video']) {
-        expect(rowTypeWord(saysKind, kind, 100, true)).toContain(PANEL.folder.spoken);
-      }
-    }
+  it('takes no colour mode, because there is no longer one to take', () => {
+    // ⚠️ THE DELETION'S OWN NEGATIVE HALF, AS SOURCE TEXT. Every table
+    // assertion above passes against a four-argument `rowTypeWord` that ignores
+    // its first three parameters, so the shape is pinned here instead — and with
+    // it the three declarations the class word was composed from. Item 11's
+    // cross-view import is the fourth, pinned by its own absence.
+    const source = readFileSync(INSPECTOR_TS, 'utf8');
+    expect(source).toContain('export function rowTypeWord(isFolder: boolean): string {');
+    expect(source).not.toMatch(/function speaksKind\s*\(/);
+    expect(source).not.toMatch(/const KIND_WORDS\b/);
+    expect(source).not.toMatch(/function kindToken\s*\(/);
+    expect(source).not.toContain("from './treemap.js'");
   });
 });
 
 /**
  * ┌───────────────────────────────────────────────────────────────────────────┐
- * │  ⚠️⚠️ THE TWO ASSERTIONS NO TABLE-TEST CAN MAKE, AND GOTCHA 17's SIXTH     │
- * │  SHAPE IS WHY THEY ARE HERE: the instrument that never looks where the     │
- * │  defect is.                                                               │
- * │                                                                          │
- * │  Everything above proves `rowTypeWord` composes the right string. Nothing  │
- * │  above proves the ROW EVER ASKS IT — there is no DOM in this suite, so a   │
- * │  wiring that fell back to the old `PANEL.folder.spoken` literal would pass │
- * │  every test in this file while the class word reached nobody, which is     │
- * │  precisely the fact ruling 20's deletion was allowed to remove only        │
- * │  because it was replaced.                                                 │
- * │                                                                          │
- * │  So the view is read as SOURCE TEXT, the same instrument `branchToken`     │
- * │  above uses against `tokens.css`. WHAT THIS DOES NOT COVER, stated rather  │
- * │  than assumed: that the string reaches the right ELEMENT, and that a       │
- * │  screen reader reads it. Those are the M7 pass (step 5) and a launched     │
+ * │  ⚠️⚠️ THE ASSERTION NO TABLE-TEST CAN MAKE, AND GOTCHA 17's SIXTH SHAPE   │
+ * │  IS WHY IT IS HERE: the instrument that never looks where the defect is.  │
+ * │                                                                           │
+ * │  Everything above proves `rowTypeWord` composes the right string. Nothing │
+ * │  above proves the ROW EVER ASKS IT — there is no DOM in this suite, so a  │
+ * │  writer that fell back to a bare `PANEL.folder.spoken` literal would pass │
+ * │  every test in this file while the slot's composer reached nobody.        │
+ * │                                                                           │
+ * │  ⚠️ ITS SUBJECT SURVIVED TWO DELETIONS. It was written to pin the fact    │
+ * │  ruling 20 was allowed to take off the canvas only because it was         │
+ * │  replaced here; the Kind-removal pass then took the fact itself, and what │
+ * │  is left is the wiring claim — which is the half that was load-bearing.   │
+ * │                                                                           │
+ * │  So the view is read as SOURCE TEXT, the same instrument `branchToken`    │
+ * │  above uses against `tokens.css`. WHAT THIS DOES NOT COVER, stated rather │
+ * │  than assumed: that the string reaches the right ELEMENT, and that a      │
+ * │  screen reader reads it. Those are the M7 pass (step 5) and a launched    │
  * │  window.                                                                  │
  * └───────────────────────────────────────────────────────────────────────────┘
  */
-describe('the disc is gone from the view and the fact it carried is not', () => {
+describe('the row writer asks for the sentence rather than composing one', () => {
   const source = readFileSync(INSPECTOR_TS, 'utf8');
 
   /** `writeRow`'s body: from its signature to the next doc comment in the closure. */
@@ -2478,20 +2404,21 @@ describe('choosing between the map and the wire', () => {
 });
 
 describe('the wire row says what it is on the evidence it actually has', () => {
-  it('takes the folder word from `isDir` and the class word from the same gate as the fill', () => {
+  it('takes the folder word from `isDir`', () => {
     // ⚠️ `badgeFolder`'s TWO-EVIDENCE RULE DOES NOT APPLY HERE AND THE
     // SUBSTITUTE IS STRONGER, NOT WEAKER. That rule exists because the map's
     // own answer — "it has children drawn under it" — is false of every tile on
     // the deepest drawn level. A wire row has no drawing at all, and the
     // snapshot's flag bit is both the only evidence there is and the evidence
     // `badgeFolder` itself prefers when `tree:details` has answered.
-    expect(rowTypeWord(false, 'media', 96, true)).toBe(PANEL.folder.spoken);
-    expect(rowTypeWord(false, 'media', 96, false)).toBe('');
-    expect(rowTypeWord(true, 'media', 96, true)).toBe(`media ${PANEL.folder.spoken}`);
-    // And the class word is held to the fill's own `>= 1` gate, so a row cannot
-    // say a class the bar declines to paint.
-    expect(rowTypeWord(true, 'media', 0, false)).toBe('');
-    expect(rowTypeWord(true, 'media', 1, false)).toBe('media');
+    expect(rowTypeWord(true)).toBe(PANEL.folder.spoken);
+    expect(rowTypeWord(false)).toBe('');
+    // …and the writer asks with that flag rather than with a drawn-children
+    // guess it does not have. ⚠️ THE SECOND CLAUSE THIS BLOCK USED TO CHECK IS
+    // GONE WITH THE COLOUR MODE: the class word was held to the fill's own
+    // `>= 1` gate so a row could not say a class the bar declined to paint, and
+    // both halves of that pairing left in one commit.
+    expect(readFileSync(INSPECTOR_TS, 'utf8')).toContain('rowTypeWord(child.isDir),');
   });
 });
 
@@ -2585,17 +2512,23 @@ describe('the wire list is wired the way its argument says', () => {
   });
 
   it('resolves a wire row’s colour through the one function the drawn rows use', () => {
-    // ⚠️ GOTCHA 12'S SHAPE, PRE-EMPTED. A second copy of the `>= 1` refusal,
-    // the `kindAlpha` remap and the container-versus-leaf choice would drift
-    // apart the first time either was tuned, and only one of the two copies is
-    // exercised by the map's own tests.
-    expect(bodyOf('rowFill')).toContain('return fillFor(cell.kindClass, cell.kindShare, cell.branch, isLeaf, mode);');
+    // ⚠️ GOTCHA 12'S SHAPE, PRE-EMPTED — AND THE FUNCTION IT PINS MOVED WHEN THE
+    // SECOND RULE LEFT. It used to be `fillFor`, split out of `rowFill` so a
+    // wire row — a class, a share and its parent's branch, and no cell — could
+    // reach the Kind branch without a second copy of the `>= 1` refusal, the
+    // `kindAlpha` remap and the container-versus-leaf choice. With the Kind mode
+    // gone there is one rule and `branchColor` IS it, so both call sites are
+    // pinned to that rather than to a wrapper with nothing left to wrap.
+    expect(bodyOf('rowFill')).toContain('return branchColor(cell.branch, isLeaf);');
     const wire = bodyOf('fillRowsFromWire');
-    expect(wire).toContain('fillFor(row.kindClass, row.kindShare, branch, !row.isDir, mode)');
+    expect(wire).toContain('branchColor(branch, !row.isDir)');
     // The branch is the SUBJECT's, because `CellWire.branch` is inherited from
     // the depth-1 ancestor — which is why no branch rides the child wire.
     expect(wire).toContain('const branch = treemap.cells[target]?.branch ?? -1;');
-    expect(source.match(/function fillFor\(/g) ?? []).toHaveLength(1);
+    // The negative half: the wrapper is deleted rather than shadowed, and there
+    // is exactly ONE resolver for both paths to have been pinned to.
+    expect(source.match(/function fillFor\(/g) ?? []).toHaveLength(0);
+    expect(source.match(/function branchColor\(/g) ?? []).toHaveLength(1);
   });
 
   it('cannot ask for more rows than the pool can hold', () => {
