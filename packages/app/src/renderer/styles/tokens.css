@@ -253,17 +253,31 @@
   color-scheme: dark;
 
   /* ---- surfaces -----------------------------------------------------------
-     ⚠️ REVALUED FOR THE TREEMAP ERA, AND THE WARM CHARCOAL IS RETIRED ON THIS
-     BRANCH. The old ramp was `#1a1714` and its family — warm, per house physics
-     §3.2. The treemap spec (docs/briefs/treemap-context.md §Tokens) replaces it
-     with a near-neutral, very slightly blue-cool ramp, and that is a DECISION
-     rather than a drift: a treemap covers every pixel of its canvas with
-     saturated fills, so the ground it sits on is seen only as the gaps between
-     them — four pixels wide when this was written, two since the design review
-     halved the gutter, which makes the argument stronger rather than weaker. A
-     warm ground tints every one of those gaps; a neutral one disappears, which
-     is what a gap is for. The NAMES are unchanged so no unowned view has to
-     be edited — only the values moved.
+     ⚠️⚠️ THE WARM CHARCOAL IS BACK, AND THIS IS THE SECOND REVALUATION OF THE
+     SAME FIVE NAMES. The suite-style pass (2026-08-23,
+     `docs/briefs/suite-style-context.md`, user decision D3) returns the ramp to
+     the suite's `#1a1714` family — the values these names held before the
+     treemap revision cooled them. The NAMES have never moved, which is why two
+     revaluations have cost no unowned view an edit.
+
+     THE ARGUMENT THAT IS BEING OVERRULED IS KEPT, BECAUSE IT IS A GOOD ONE AND
+     WHOEVER READS THIS NEXT WILL RE-DERIVE IT. It ran: a treemap covers every
+     pixel of its canvas with saturated fills, so the ground is seen only as the
+     gaps between them — two pixels wide since the design review halved the
+     gutter — and a warm ground tints every one of those gaps while a neutral one
+     disappears, which is what a gap is for.
+
+     WHAT BEAT IT WAS A CLAIM ABOUT A DIFFERENT SURFACE. That argument is about a
+     2px seam; the user's finding was about the whole window — DriveShark "feels
+     too different stylistically" from Cast Gorilla, BooksyBear and StreamMagpie,
+     which share this ramp. A seam nobody can name loses to an app that reads as
+     a different product from its three siblings. Both claims are true; they are
+     about different things, and only one of them is what a person notices.
+
+     ⚠️ SO DO NOT "FIX" THE GAPS BY COOLING THE RAMP AGAIN. If the tinted seam
+     ever becomes a real complaint, the lever is the CHART's lift above
+     `--surface-0` (the escape hatch the pass named and did not need), not the
+     family — cooling the family is the round trip this comment exists to stop.
 
      `--surface-0` is the window body; things ON it use 1/2; `--surface-3` floats
      (popover, toast, menu). */
@@ -306,9 +320,15 @@
   --surface-inspector: var(--surface-0); /* the inspector rail */
   --surface-collector: var(--surface-0); /* the collector strip */
 
-  /* Hover/active washes for things with no surface of their own. Neutral white:
-     with the ramp no longer warm there is nothing for a cream wash to agree
-     with, and it would read as a stain rather than as light. */
+  /* Hover/active washes for things with no surface of their own. Neutral white,
+     AND THEY STAY WHITE NOW THAT THE RAMP IS WARM AGAIN — which is worth a
+     sentence, because the reason they were white is gone and the value did not
+     move. The retired reason: "with the ramp no longer warm there is nothing for
+     a cream wash to agree with". The standing one is the suite's own practice —
+     Cast Gorilla's sheet is warm end to end and its washes are neutral white, so
+     "warm ground implies cream wash" is not a rule this suite has
+     `[verified: source — all three sibling repos surveyed, suite-style pass]`.
+     A wash is light falling on a surface, not a tint applied to it. */
   --wash-hover: rgb(255 255 255 / 0.06);
   --wash-active: rgb(255 255 255 / 0.11);
 
@@ -317,7 +337,17 @@
      over `--wash-hover`, so a chip reads as a shape at rest rather than only
      when the pointer is on it. Translucent rather than an opaque step on the
      neutral ramp, so a chip keeps working on any of the four surfaces it can
-     land on. (Was cream `240 235 225`; retinted with the ramp.)
+     land on.
+
+     ⚠️ CREAM AGAIN SINCE THE SUITE-STYLE PASS, BUT NOT THE CREAM IT USED TO BE,
+     AND THE DIFFERENCE IS THE RECIPE DOING ITS JOB. This token has held three
+     values: cream `240 235 225` before the treemap revision, `231 232 236` while
+     the ramp was cool, and `243 239 231` now. The last one is not a restoration —
+     it is `--text` `#f3efe7` read off the ramp, exactly as the sentence above
+     says. The pre-treemap value was three channels away from that, because it was
+     the HAIRLINE cream (still visible at `--line-*-contrast`) borrowed for a job
+     it was never derived for. Following the stated recipe is what closed the gap;
+     do not "restore" `240 235 225` on the strength of it looking familiar.
 
      No `--hairline` alias is minted alongside them: `--line-faint` is already
      that value and already means it, and two names for one decision is how a
@@ -326,14 +356,33 @@
   --chip-bg-hover: rgb(243 239 231 / 0.12);
 
   /* ---- lines --------------------------------------------------------------
-     ⚠️ OPAQUE NOW, NOT TRANSLUCENT CREAM, AND THAT IS A CONSEQUENCE OF THE
-     SURFACE INVERSION ABOVE. The old hairlines were `rgb(240 235 225 / 0.06…)`,
+     ⚠️ OPAQUE, NOT TRANSLUCENT CREAM — AND SINCE THE SUITE-STYLE PASS THEY ARE
+     OPAQUE CREAM, WHICH MAKES THIS THE ONE GROUP WHERE THE ORIGINAL ARGUMENT
+     SURVIVED THE RETINT WITH MOST OF ITS FORCE GONE. Say the whole thing plainly
+     rather than leaving a sentence that no longer measures true.
+
+     THE ARGUMENT AS WRITTEN: the old hairlines were `rgb(240 235 225 / 0.06…)`,
      which works when every surface they land on is within a step or two of the
-     body. The treemap window has the canvas a clear step ABOVE the chrome, so
-     one alpha renders as two visibly different lines depending on which side of
-     the seam it fell on. The spec gives opaque values instead
-     (`#23252C` hairline, `#1C1E24` internal) and they are the same line
-     everywhere.
+     body. The treemap window has the canvas a clear step ABOVE the chrome, so one
+     alpha renders as two visibly different lines depending on which side of the
+     seam it fell on. Opaque values are the same line everywhere.
+
+     ⚠️ MEASURED, AND THE SEAM HALVED WHEN THE RAMP WENT WARM: one cream alpha
+     over `--surface-0` against the same alpha over the canvas is ΔE 3.11 on the
+     cool ramp and **1.54** on the warm one `[verified: run 2026-08-23 — spike]`.
+     3.11 is a difference somebody can point at; 1.54 is under the ~2.3 where two
+     large flat areas stop being two, so the two-lines-from-one-alpha defect is
+     now essentially imperceptible. THE OPAQUE VALUES STAY ANYWAY, and that is a
+     user decision (D3) rather than an inherited default: a hairline whose colour
+     depends on which side of a boundary it landed on is a mechanism nobody wants
+     back, and the value of not having to re-check it every time a surface moves
+     is larger than the 1.54 it now buys. What must NOT survive is the claim that
+     the seam is why — it is a reason that has mostly spent itself, and the
+     honest statement is that the decision outlived its own measurement.
+
+     ⚠️ THE VALUES ARE CREAM-OVER-GROUND FLATTENINGS, NOT NEW GREYS: cream at
+     .06 / .075 / .11 composited over `--surface-2` (ruling P2 — the lightest
+     ground these land on, so the opaque value is a floor rather than an average).
 
      `--line` is the default; `--line-strong` survives against `--surface-2`;
      `--line-faint` separates items inside an already-bordered container.
@@ -342,11 +391,27 @@
      structural. Strokes appear on selection and focus, not at rest.
 
      ⚠️ MEASURED, BECAUSE "INVISIBLE" IS THE POINT AND IS ALSO THE RISK. Against
-     `--surface-0` these are 1.20 / 1.30 / 1.53:1 [verified: run] — the same
-     register as the cream ones they replace, deliberately below any text
-     threshold, because they are not information but separation. It is exactly
-     why the `prefers-contrast: more` block at the foot of base.css exists rather
-     than being someone's later idea.
+     `--surface-0` these are 1.32 / 1.38 / 1.53:1 `[verified: run 2026-08-23]`,
+     up from 1.20 / 1.30 / 1.53 on the cool ramp. Still deliberately below any
+     text threshold, because they are not information but separation — and still
+     exactly why the `prefers-contrast: more` block at the foot of base.css exists
+     rather than being someone's later idea.
+
+     ⚠️ THE SENTENCE THAT USED TO STAND HERE — "the same register as the cream
+     ones they replace" — IS NOW FALSE AND IS DELETED RATHER THAN SOFTENED. The
+     bottom of the register compressed: the three lines used to span 1.20–1.53
+     and now span 1.32–1.53, so the faint and default steps are nearer each other
+     and nearer the strong one than they were. That is what a cream-over-warm-
+     ground flattening produces and it was accepted, not aimed at.
+
+     ⚠️ AND ONE INVERSION CAME WITH IT, RECORDED BECAUSE IT LOOKS LIKE A BUG:
+     `--line-faint` (L* 19.08) NOW SITS ABOVE `--surface-3` (L* 16.29), so a
+     faint separator inside a popover is lighter than the popover — 1.08:1, which
+     reads as the ghost of a highlight rather than as a divider. It is the direct
+     output of the recipe (flatten over `--surface-2`, ruling P2) and the pass
+     accepted it rather than minting a fourth line value for one container. If it
+     is ever fixed, the fix is a popover-scoped `--line-faint`, not a change to
+     the shared value.
 
      `--line-strong` is DERIVED — the spec names two borders and this app has
      three strengths; it continues the pair's step so a control's border still
@@ -356,34 +421,52 @@
   --line-strong: #3c382f;
 
   /* ---- text ---------------------------------------------------------------
-     A near-neutral ramp, five steps, from the spec's four plus one derived tail.
-     `--text` is primary; `--text-2` for secondary rows and prose; `--text-dim`
-     for legible-but-recessive labels; `--text-muted` for hints and counts;
-     `--text-faint` for the uppercase micro-labels ("VOLUMES", "HIDDEN SPACE")
-     and the most recessive metadata.
+     THE SUITE'S CREAM RAMP, five steps, taken directly (suite-style pass, user
+     decision D3). `--text` is primary; `--text-2` for secondary rows and prose;
+     `--text-dim` for legible-but-recessive labels; `--text-muted` for hints and
+     counts; `--text-faint` for the uppercase micro-labels ("VOLUMES", "HIDDEN
+     SPACE") and the most recessive metadata.
 
-     On `--surface-0` `#08090B`: 16.3 / 7.9 / 6.1 / 4.15 / 3.17:1, and on the
-     canvas `#0E0F13`: 15.6 / 7.6 / 5.9 / 3.99 / 2.82:1 [verified: run].
+     On `--surface-0` `#1A1714`: 15.56 / 13.84 / 10.08 / 6.02 / 3.19:1, and on the
+     canvas `#1D1A16`: 15.11 / 13.44 / 9.79 / 5.84 / 3.10:1
+     `[verified: run 2026-08-23]`.
 
-     ⚠️ THE RAMP FALLS AWAY FASTER THAN THE ONE IT REPLACES, AND THE NUMBER THAT
-     MOVED MOST IS `--text-muted`: 6.0:1 BEFORE, 4.15:1 NOW — under AA. That is
-     the spec's ramp faithfully, and it is recorded rather than quietly absorbed,
-     because several rules in components.css were written when this step cleared
-     AA. Two of them were moved up to `--text-dim` where their own comments
-     made a measured AA claim this revaluation would have falsified — the
-     titlebar's version chip (deleted with the chip on the design review; the
-     refusal it recorded is kept at the hole in components.css §2, because the
-     next recessive string in the chrome meets the same question) and
-     `#scan-summary`. The rest — placeholders, the disclosure summary, the
-     inspector's key column, the toolbar's `Detail:` label, `.num--dim` — are
-     labels beside a value rather than the value, and stay. THE STEP IS NOW
-     "hints and counts", NOT A BODY STEP: anything a user has to read takes
-     `--text-dim` or above. Escalated in the styles agent's report.
+     ⚠️⚠️ THE PARAGRAPH THAT STOOD HERE SAID THE RAMP "FALLS AWAY FASTER THAN THE
+     ONE IT REPLACES", AND THE WARM RAMP INVERTS IT: IT FALLS AWAY MORE SLOWLY.
+     On `--surface-0`, step by step, cool -> warm: `--text` 16.27 -> 15.56,
+     `--text-2` 7.91 -> 13.84, `--text-dim` 6.10 -> 10.08, `--text-muted`
+     4.15 -> 6.02, `--text-faint` 3.17 -> 3.19. Only the primary step gives
+     anything up (it is ink on a lighter body now); the three middle steps rise
+     hard, and the tail is unmoved. This is recorded as an INVERSION rather than
+     deleted, because the retired version is what somebody will re-derive from the
+     hex values alone and conclude the file is out of date.
 
-     `--text-faint` is DERIVED (the spec's ramp stops at four). 3.17:1 lands it
-     within a rounding of the 3.2:1 the old faint step carried, so the role it
-     dresses — 10px uppercase labels that are never the only statement of
-     anything — is unchanged. */
+     ⚠️ THE CONSEQUENCE THAT MATTERS: `--text-muted` IS BACK OVER AA, 4.15 -> 6.02.
+     The cool ramp put it under, which is why two rules were escalated to
+     `--text-dim` — the titlebar's version chip (since deleted with the chip on
+     the design review; the refusal it recorded is kept at the hole in
+     components.css §2) and `#scan-summary`.
+
+     ⚠️ RULING P11: THOSE ESCALATIONS DO NOT MOVE IN THIS PASS, and the reason is
+     not that the premise survived — the premise is gone. Moving them back is a
+     visible quieting of two live surfaces, and NOTHING IN THIS PASS HAS BEEN SEEN
+     ON A DISPLAY. They are named here as re-openable AFTER launch QA, by somebody
+     looking at the window, rather than reverted on arithmetic by somebody looking
+     at this file. THE STEP IS A BODY STEP AGAIN on the numbers; whether it should
+     be spent like one is a design question this pass deliberately did not answer.
+
+     The rest — placeholders, the disclosure summary, the inspector's key column,
+     the toolbar's `Detail:` label, `.num--dim` — are labels beside a value rather
+     than the value, and were always going to stay whichever way the step moved.
+
+     `--text-faint` is DERIVED (the spec's ramp stops at four). 3.19:1 on the body,
+     3.10:1 on the canvas, so the role it dresses — 10px uppercase labels that are
+     never the only statement of anything — is unchanged through both
+     revaluations. ⚠️ ITS CANVAS FIGURE WAS RECORDED HERE AS 2.82:1 AND THAT WAS
+     ALREADY WRONG BEFORE THIS PASS: the cool `#5D606A` on the cool `#0E0F13`
+     measures **3.05:1**, not 2.82 `[verified: run 2026-08-23 — spike]`. Corrected
+     rather than overwritten, because a stale number that got quietly replaced by
+     a true one teaches nothing about how it got there. */
   --text: #f3efe7;
   --text-2: #e8e2d6;
   --text-dim: #c9c2b4;
@@ -472,8 +555,8 @@
        --accent-soft   the .13 tint (selected row, hover fills)
        --accent-line   the .22 hairline
        --accent-text   the lifted tint used for accent-coloured TEXT on dark —
-                       8.83:1 on `--surface-0` and 8.49:1 on `--surface-chart`,
-                       measured, because the fill value itself (5.34:1) is right
+                       7.91:1 on `--surface-0` and 7.69:1 on `--surface-chart`,
+                       measured, because the fill value itself (4.78:1) is right
                        for a ground and thin for type. It is now the LOWER of the
                        two figures on the canvas rather than the higher, because
                        the canvas is above the body in this ramp and no longer
@@ -481,14 +564,21 @@
        --accent-badge  the 12–14% tint behind an icon, per house rule §3.11 —
                        icons never sit naked.
 
-     Measured on `--surface-0` `#08090B` [verified: run]: `--accent` 5.34:1,
-     `--accent-hover` 7.50:1, `--accent-active` 4.64:1, `--accent-text` 8.83:1;
-     and with `--text-on-accent` ON the three fills, 5.27 / 7.40 / 4.58:1 — so a
-     primary button's label still never drops below AA in any of its three
-     states, which is the property the hover and active steps are chosen for.
-     They are tighter than the cyan's were (6.8 / 8.5 / 5.0) because a saturated
-     violet is a darker fill than a desaturated cyan at the same role, and the
-     ink is fixed by the spec.
+     Measured on `--surface-0` `#1A1714` `[verified: run 2026-08-23]`: `--accent`
+     4.78:1, `--accent-hover` 6.72:1, `--accent-active` 4.16:1, `--accent-text`
+     7.91:1. ⚠️ EVERY ONE OF THOSE FELL WHEN THE RAMP WENT WARM — the fills did
+     not move, the ground rose under them — and the cool figures were 5.34 / 7.50
+     / 4.64 / 8.83. All four still clear AA, with `--accent-active` closest at
+     4.16:1, and that margin is now the binding one: it is the number to re-check
+     before any future lift of `--surface-0`, because it is the first thing that
+     goes under.
+
+     The inks ON the three fills are unchanged at 5.27 / 7.40 / 4.58:1 — both the
+     fills and `--text-on-accent` held — so a primary button's label still never
+     drops below AA in any of its three states, which is the property the hover
+     and active steps are chosen for. They are tighter than the cyan's were
+     (6.8 / 8.5 / 5.0) because a saturated violet is a darker fill than a
+     desaturated cyan at the same role, and the ink is fixed by the spec.
 
      ⚠️ THE HOVER AND ACTIVE STEPS ARE ALSO CHOSEN TO STAY OFF THE BRANCH RAMP,
      which is a constraint the cyan never had. The obvious hover `#A088F4` sits
@@ -511,8 +601,9 @@
      state that has to be told apart from "what is under the pointer" and from
      "what the keyboard is on" AT THE SAME TIME, on the same tile.
 
-     Teal `#4FD1C5`, 10.68:1 on `--surface-0` and 10.27:1 on the canvas
-     [verified: run]. It lives in the ROLE namespace beside `--accent` rather
+     Teal `#4FD1C5`, 9.57:1 on `--surface-0` and 9.29:1 on the canvas
+     `[verified: run 2026-08-23]` — down from 10.68 / 10.27 on the cool ramp, the
+     fill unmoved and the ground risen. It lives in the ROLE namespace beside `--accent` rather
      than inside `--tm-*` on purpose: that is what makes the firewall clause
      below a statement about crossing a namespace boundary rather than a
      statement about one family's internal wiring. The only sanctioned crossing
@@ -530,24 +621,53 @@
      acts on — which is the single most important question the interface has to
      answer, on a chart you navigate by sweeping.
 
-     ⚠️ IT SURVIVED THE RAMP CHANGE UNCHANGED, AND THAT IS A DECISION RATHER THAN
-     AN OVERSIGHT. Every other cream value in this file went neutral with the
-     surfaces, which makes `--focus` the ONLY WARM COLOUR LEFT IN THE APP — and
-     that is now doing work the two-cursors rule used to get from hue alone. The
-     treemap has THREE marks that can land on one tile at once: a hover edge
-     (`--tm-hover-edge`, the neutral primary text colour), a selection edge (teal)
-     and this ring. Neutral-vs-teal-vs-cream is three distinguishable answers;
-     making the ring neutral too would have collapsed two of them. Measured:
-     17.29:1 on `--surface-0`, and ΔE 11.6 from `--tm-hover-edge` [verified:
-     run]. Do not "finish the migration" by neutralising it.
+     ⚠️ THE ARGUMENT THAT USED TO SIT HERE — "every other cream value went
+     neutral, which makes `--focus` the ONLY WARM COLOUR LEFT" — IS RETIRED WITH
+     THE SUITE RESTYLE, AND WHAT REPLACES IT IS NARROWER RATHER THAN WEAKER. On a
+     warm ground the ring is no longer told apart by being the one warm thing; it
+     is told apart by being the one near-white thing, and by the 2px offset that
+     puts it outside the control against bare ground. `--focus` `#F7EEDD` measures
+     15.49:1 on `--surface-0` and 15.05:1 on the canvas, and it is ΔE 4.98 from
+     `--tm-hover-edge` — close enough that hue alone no longer separates the two
+     marks, which is why the offset and the 2px weight stopped being cosmetic and
+     became the distinction itself. Do not remove the offset, and do not
+     neutralise the ring: the first deletes the separation, the second deletes
+     what is left of the hue. `[verified: run — spike 2026-08-23; ruling P3,
+     docs/briefs/suite-style-context.md]`
 
-     ⚠️ THE OFFSET IS LOAD-BEARING RATHER THAN COSMETIC, AND HERE IS THE NUMBER.
-     base.css draws the ring as `outline: 2px solid var(--focus)` with
-     `outline-offset: 2px`, so it sits OUTSIDE the control, against the page
-     ground, where cream measures 15.5:1. Drawn ON an accent fill it would
-     measure 2.4:1 [verified: run] — below any threshold, on the one affordance
-     a keyboard user cannot do without. Remove the offset and the ring silently
-     stops working on exactly the primary buttons it matters most on. */
+     ⚠️ RULING P3 (exit 3): THE COLLISION IS ACCEPTED AND BOTH HALVES HOLD.
+     `--focus` stays `#F7EEDD` — its "not negotiable" status is the two-cursors
+     doctrine, not a hue budget — and `--tm-hover-edge` stays a `var(--text)`
+     bridge, because it is one of the two sanctioned firewall crossings and
+     minting a literal for it re-opens ruling 8. The alternative on the table was
+     a third cream, and a third cream is how a palette starts lying about which
+     decisions it holds.
+
+     ⚠️ SO THE THREE-MARKS DISTINCTION IS RE-ARGUED ON GEOMETRY RATHER THAN HUE,
+     AND THAT MAKES TWO PIECES OF GEOMETRY LOAD-BEARING THAT WERE PREVIOUSLY JUST
+     TASTEFUL. The treemap still has THREE marks that can land on one tile at
+     once, and here is what now tells them apart:
+
+       HOVER      `--tm-hover-edge`, 2px, drawn ON the tile's own boundary.
+       SELECTION  teal, 2px, ON the boundary, plus a ✓ chip. Hue does this one.
+       FOCUS      cream, 2px, at `outline-offset: 2px` — OUTSIDE the boundary,
+                  with a gap of ground between it and the tile.
+
+     The focus ring is the only one of the three that is not touching the thing it
+     marks. That separation, not its temperature, is what a reader resolves at
+     ΔE 4.98. THE OFFSET AND THE 2px WIDTH MAY NOT BE REMOVED BY A LATER PASS
+     WITHOUT RE-OPENING THIS RULING — they were cosmetic when hue carried the
+     distinction and they are the mechanism now.
+
+     ⚠️ AND THE OFFSET WAS ALREADY LOAD-BEARING FOR A SECOND, OLDER REASON, WHICH
+     IS WHY REMOVING IT FAILS TWICE. base.css draws the ring as
+     `outline: 2px solid var(--focus)` with `outline-offset: 2px`, so it sits
+     against the page ground, where cream measures **15.49:1**. Drawn ON an accent
+     fill it would measure **3.24:1** — on the one affordance a keyboard user
+     cannot do without. ⚠️ THAT SECOND FIGURE WAS RECORDED HERE AS 2.4:1 AND WAS
+     ALREADY WRONG BEFORE THIS PASS: neither the accent nor the ring moved, so
+     3.24 was the true value the whole time `[verified: run 2026-08-23 — spike]`.
+     The conclusion is unchanged and the number was never checked. */
   --focus: #f7eedd;
 
   /* THE KEYBOARD CURSOR'S SEAT, AND IT IS A CREAM WASH RATHER THAN THE NEUTRAL
@@ -562,28 +682,60 @@
 
      ⚠️ THE RING DOES THE PRIMARY WORK AND THIS WASH IS THE SUPPORTING CUE, which
      is worth stating because the obvious reading is the other way round. Measured
-     on `--surface-inspector` [verified: run]: the pointer's wash sits 1.18:1 off
-     the rail, this seat 1.58:1, and the two are only 1.34:1 apart FROM EACH
-     OTHER. That gap is a real step but it is not a distinction anybody reads at a
-     glance — what actually says "the keyboard is here" is the 2px `--focus`
-     outline at 15.1:1 that lands with it. The wash's job is to make the row read
-     as a seated, settled thing rather than as a rectangle with a ring round it.
+     on `--surface-inspector` `[verified: run 2026-08-23]`: the pointer's wash sits
+     1.17:1 off the rail, this seat 1.56:1, and the two are only 1.33:1 apart FROM
+     EACH OTHER. That gap is a real step but it is not a distinction anybody reads
+     at a glance — what actually says "the keyboard is here" is the 2px `--focus`
+     outline that lands with it, at **15.49:1 against the rail ground it sits on**
+     (`outline-offset: 2px` puts it there rather than on the seat; on the seat
+     itself it would be 9.94:1). The wash's job is to make the row read as a
+     seated, settled thing rather than as a rectangle with a ring round it.
 
-     It was 0.10 and is 0.16 for exactly that reason: at 0.10 the two seats were
-     1.11:1 apart, which is close enough to be a rendering difference rather than
-     a signal. 0.16 is as far as it goes before the ink on the row starts paying —
-     `--text-2` on this seat is 8.5:1, against 10.3:1 at the old value.
+     ⚠️ THE RING'S FIGURE WAS RECORDED HERE AS "15.1:1" WITH NO GROUND NAMED, AND
+     THAT IS THE DEFECT RATHER THAN THE DIGITS. 15.1 is what cream measures on the
+     warm CANVAS (15.05), so it was a pre-treemap figure quoted against the rail,
+     left standing through the whole cool era where the true rail figure was 17.29.
+     It is right again by coincidence and wrong by attribution. A contrast ratio
+     without its ground is half a claim; both grounds are named above.
+
+     It was 0.10 and is 0.16 for exactly the reason two paragraphs up: at 0.10 the
+     two seats were 1.11:1 apart, which is close enough to be a rendering
+     difference rather than a signal. 0.16 is as far as it goes before the ink on
+     the row starts paying — `--text-2` on this seat is 8.88:1, against 10.63:1 at
+     the old alpha.
 
      Cream rather than white so the difference is one of HUE as well as strength,
-     and cream rather than the accent for the reason `--focus` gives at length: a
-     seat that shared the selection colour would make "focused" and "selected" the
-     same signal. */
+     ⚠️ AND THAT CLAUSE IS WEAKER THAN IT WAS: with the ramp warm again, white and
+     cream are no longer opposites, and what separates this seat from
+     `--wash-hover` is mostly the 0.16-against-0.06 strength. The seat survives on
+     the strength difference and on the ring above it; see ruling P3 at `--focus`,
+     which is the same erosion arriving at the same place. Cream rather than the
+     accent for the reason `--focus` gives at length: a seat that shared the
+     selection colour would make "focused" and "selected" the same signal. */
   --focus-soft: rgb(247 238 221 / 0.16);
 
   /* ---- status -------------------------------------------------------------
      The suite's hues. The `-soft` pairs are the tinted banner/toast fills, mixed
-     onto the warm surface so they inherit the theme rather than carrying their
-     own. On `--surface-0`: ok 7.8:1, warn 9.2:1, error 5.3:1 [verified: run]. */
+     onto the surface so they inherit the theme rather than carrying their own.
+     On `--surface-0`: ok 7.77:1, warn 9.19:1, error 5.34:1
+     `[verified: run 2026-08-23]`.
+
+     ⚠️ THOSE THREE FIGURES WERE ALREADY IN THIS FILE, AS 7.8 / 9.2 / 5.3, AND
+     THEY WERE WRONG FOR THE WHOLE COOL ERA — they are PRE-TREEMAP measurements
+     against the warm `#1a1714` body that nobody re-took when the ramp went
+     neutral (where the true values were 8.68 / 10.26 / 5.96). The warm ramp makes
+     them right again to a rounding. Recorded rather than silently kept, because
+     "the number still matches" and "the number was checked" look identical in a
+     file, and this trio is the proof that they are not the same claim. Note also
+     that the sentence above used to say "mixed onto the warm surface" while the
+     surface was cool — the prose drifted the same way and in the same direction.
+
+     ⚠️ ONE REAL LOSS, MEASURED AND NOT HIDDEN: `--error` on `--error-soft` falls
+     4.35:1 -> **3.97:1**, because the soft recipe mixes onto `--surface-2` and
+     that ground rose. It is the chip label at `--fs-xs`, so it is under AA for
+     body text. Recorded here rather than fixed: lifting `--error` moves a suite
+     role colour, and re-mixing the soft recipe moves every banner in the app —
+     both are decisions, and this pass's remit was the neutrals. */
   --ok: #5fbf6a;
   --warn: #eab04c;
   --warn-soft: color-mix(in srgb, var(--warn) 14%, var(--surface-2));
@@ -1249,7 +1401,7 @@
      WHO READS IT: `views/treemap.ts` only, through `readTreemapPalette`, as
      `palette.kindBase`. It is never painted by a rule in this cascade and never
      appears alone on screen — the alpha floor below guarantees a tile always
-     carries at least 55% of its class over it. The view keeps `#262932` as its
+     carries at least 55% of its class over it. The view keeps `#2E2820` as its
      FALLBACK so a stylesheet that failed to load paints a wrong ground rather
      than no map; the two must stay equal.
 
@@ -1257,13 +1409,36 @@
 
        base = compositeOver(class, 0.55 + share/100 * 0.45, --tm-kind-base)
 
-     WHY IT IS NOT `--tm-canvas`, WHICH IS WHAT IT REPLACED. The canvas is
-     `#0E0F13`, which is very nearly black, so a floored read of a class over it
-     is very nearly black too — and the tile the user is pointing at looked like
-     a hole in the map rather than a quiet member of a class. Lifting the GROUND
-     rather than raising the floor further is what kept the share readable at the
-     calm pass's 0.25 floor: the alpha ran the full range and still meant what it
-     said, over a surface a colour can be seen on.
+     WHY IT IS NOT `--tm-canvas`, WHICH IS WHAT IT REPLACED. The canvas was
+     `#0E0F13` when this was written, very nearly black, so a floored read of a
+     class over it was very nearly black too — and the tile the user is pointing
+     at looked like a hole in the map rather than a quiet member of a class.
+     Lifting the GROUND rather than raising the floor further is what kept the
+     share readable at the calm pass's 0.25 floor: the alpha ran the full range
+     and still meant what it said, over a surface a colour can be seen on.
+
+     ⚠️⚠️ RULING P6, AND IT IS ARITHMETIC RATHER THAN A CHOICE — READ IT BEFORE
+     TRYING TO "RESTORE" THE SEPARATION. The suite-style pass took the canvas from
+     `#0E0F13` to `#1D1A16`, which is a lighter ground, so this token's distance
+     from the thing it exists not to be **fell from ΔE 12.94 to 7.68**
+     `[verified: run 2026-08-23 — spike, CIE76]`. The gap is smaller and the
+     reasoning above still holds at the smaller number; what does NOT exist is a
+     value that buys it back. The chain, in full, because it has four links and
+     each one is somebody's next idea:
+
+       1. Restoring ΔE ~12.9 needs this ground about **+6 L*** (16.52 -> ~22.5).
+       2. `--tm-kind-other` composites toward this ground and would have to rise
+          with it, or the unclassified tile collapses into its own base.
+       3. `--tm-smaller` is derived against `--tm-kind-other` (ΔE 19.80, the
+          two-greys rule) and would have to rise with THAT.
+       4. `--tm-smaller` is already at Y 0.17089, **0.0025 under the 0.1734
+          ceiling** that the rose leaf `#A85C78` sets — the worst-case fill
+          luminance the label-ink crossover is pinned to. Step 3 walks straight
+          through it, and the rose leaf is a branch hue, which decision D4 froze.
+
+     So the four-link chain ends at a pin that does not move, and 7.68 is
+     ACCEPTED. It is written down here rather than left to be re-derived because
+     the first three links each look like a local fix.
      ⚠️ THE STYLE-REFERENCE PASS THEN RAISED THE FLOOR AS WELL, 0.25 -> 0.55, SO
      THIS GROUND IS NOW SEEN THROUGH AT MOST 45% OF A TILE. That is the cost
      recorded at the group header — half the encoding's range spent — and it does
@@ -1448,8 +1623,23 @@
      darker than any fold. The second lift and the 0.55 alpha floor are one
      decision and they land together.
 
-     WHAT THE SECOND LIFT BOUGHT AND WHAT IT COST, all four measured
-     [verified: run 2026-08-17, CIE76]:
+     ⚠️⚠️ READ THE DATE ON THE TABLE BELOW BEFORE READING A NUMBER IN IT. IT IS A
+     RECORD OF THE SECOND LIFT (`#4A4E59` -> `#565A66`, style-reference pass) AND
+     ITS "AFTER" COLUMN IS `#565A66` — WHICH HAS NOT BEEN THIS TOKEN'S VALUE SINCE
+     THE 2026-08-18 RULING DARKENED IT TO `#3F444F`, TWO PASSES AGO. It sits
+     directly above the declaration and reads like a description of the shipped
+     value; it is not, and it was already not before the suite-style pass.
+     Confirmed by re-measurement: every figure in it reproduces exactly against
+     `#565A66` and none of them against the value that shipped
+     `[verified: run 2026-08-23]`. Same defect as the +27.59 lift recorded at
+     `--tm-kind-other-contrast` — the other half of this same pair, stale from the
+     same event, found the same way. **A value moved and four narrations did not.**
+
+     The table is KEPT as the history of that lift, with the warm figures for the
+     SHIPPED value beside each row. Where a row says "->", the left side is the
+     calm pass's `#4A4E59` and the right side is `#565A66`; "NOW" is `#494339` on
+     the warm ramp `[verified: run 2026-08-23, CIE76]`.
+
        vs `--tm-hatch-a` `#191B21`     ⚠️ A REAL WIN AND THE ONE NOBODY WAS
                                         LOOKING FOR. Compare the fills as
                                         PAINTED, not as declared: the share-0
@@ -1459,6 +1649,13 @@
                                         BLOCKED-SPACE tile were converging, and
                                         those are the two statements on this map
                                         it would be worst to confuse.
+                                        NOW: painted `#3D372E` against hatch-a
+                                        `#262219`, ΔE 10.06 — the third lift
+                                        (`#565A66` -> `#3F444F`) gave most of
+                                        this win back and nobody re-measured it.
+                                        Still nearly the 11.32 the pass set out
+                                        to fix, so it is a standing item rather
+                                        than a regression to this pass.
        vs `--tm-hatch-edge` `#4A4D57`  ⚠️ AND A SECOND ONE, LARGER, THAT WAS
                                         NEVER RECORDED ANYWHERE: the shipped
                                         `#4A4E59` was ΔE 0.81 from the hatch's
@@ -1468,6 +1665,14 @@
                                         5.59 away. Nothing had measured that
                                         pair; it is logged here so the next
                                         value of either has to clear it.
+                                        NOW: ΔE 7.05, the widest this pair has
+                                        been — the warm hatch edge took a
+                                        deliberate +3 L* to hold its 2.27:1
+                                        findability floor and that lift spends
+                                        itself here as a bonus. The "no margin
+                                        left" warning this row used to carry is
+                                        discharged; the instruction to re-clear
+                                        it stands.
        vs `--tm-smaller` `#71737B`     ⚠️ THE COST, AND IT WALKS IN: ΔE 15.50 ->
                                         10.59 at full share, 27.72 -> 19.80 at
                                         the alpha floor. THE TWO-GREYS PAIR IS
@@ -1485,14 +1690,37 @@
                                         ⚠️ Do NOT restate the reference's claim
                                         that this grey is "well clear of both".
                                         Half of it is false and this is the half.
+                                        NOW: ΔE 19.80 at full share and 25.03 at
+                                        the alpha floor — the third lift walked
+                                        the pair back OUT, so the "tightest since
+                                        the calm pass" sentence above describes
+                                        `#565A66` and not the shipped value. The
+                                        structural argument stands either way.
        vs `--tm-kind-base` `#262932`   ΔE 16.56 -> 21.67 (an all-unclassified
                                         region does not vanish into its own
                                         ground, and vanishes less than it did)
-       vs `--tm-canvas` `#0E0F13`      2.78:1, up from 2.30:1
+                                        NOW: ΔE 12.23 against `#2E2820`, and
+                                        6.91 for the PAINTED floor tile against
+                                        the same ground. The floor figure is the
+                                        one that matters and it is the one this
+                                        row never carried.
+       vs `--tm-canvas` `#0E0F13`      2.78:1, up from 2.30:1.
+                                        NOW: 1.77:1 against `#1D1A16`. Two
+                                        movements, one this pass and one not:
+                                        the third lift darkened the fill and the
+                                        suite-style pass raised the ground. This
+                                        is a FILL rather than ink, so there is no
+                                        threshold under it — but it is why the
+                                        `prefers-contrast` pair exists, and that
+                                        pair answers at 3.44:1.
      Label ink is unaffected in KIND and moves in STRENGTH: the class is `light`
-     at every share and every plate strength, because it tops out at Y 0.1025
-     against `contrastText`'s crossover of 0.1992, and the worst NAME contrast
-     anywhere in its range is 6.89:1 at the ink this pass lands (white at 1.00).
+     at every share and every plate strength, because it tops out well under
+     `contrastText`'s crossover of 0.1992. ⚠️ THE TWO FIGURES THIS SENTENCE
+     CARRIED — Y 0.1025 and a worst NAME contrast of 6.89:1 — ARE `#565A66`'S,
+     stale from the same third lift as the table above. The shipped value tops out
+     at **Y 0.0573** with a worst white NAME contrast of **9.79:1** across the
+     whole share range `[verified: run 2026-08-23]`; both moved in the SAFE
+     direction, which is why nothing noticed.
      It was 3.40:1 at the old grey and the old 0.60 ink [verified: run
      2026-08-17].
 
@@ -1630,7 +1858,7 @@
 
        ·  the SCAN ROOT'S OWN TAIL, `branch: -1` — the one fold with no parent
           fill to take. It is drawn flat in this grey, and it is the only fold
-          read against bare canvas, which is what the 4.05:1 below is now a claim
+          read against bare canvas, which is what the 3.65:1 below is now a claim
           about. ⚠️ A ZOOMED root's own tail is NOT this case: it carries the
           branch the zoom inherited and is tinted from it, so on a zoomed map
           this reader disappears and only the rail's dot is left
@@ -1638,11 +1866,15 @@
           grey slab, about a third of the canvas, inside a teal branch].
        ·  the rail's fold row dot, `views/inspector.ts` `SMALLER_DOT`.
 
-     ⚠️ HOLDING `#71737B` THROUGH THAT NARROWING IS DELIBERATE, NOT INERTIA. Two
-     records are pinned to this exact value and both would have to be redone for
-     no gain: `--tm-smaller-contrast` `#9FA2AA` at the foot of this file has been
-     re-derived from it TWICE, and the two-greys separation against
-     `--tm-kind-other` is documented at ΔE 15.50 (15.51 raised). Re-pointing a
+     ⚠️ HOLDING THE VALUE THROUGH THAT NARROWING IS DELIBERATE, NOT INERTIA. Two
+     records are pinned to it and both would have to be redone for no gain:
+     `--tm-smaller-contrast` (`#A7A099` since the suite-style pass) at the foot of
+     this file has been re-derived from it THREE times now, and the two-greys
+     separation against `--tm-kind-other` is documented — ΔE 19.80 at rest, 19.68
+     raised, on the warm ramp. (This paragraph read `#71737B` / `#9FA2AA` /
+     ΔE 15.50 / 15.51 before the suite-style pass mirrored the family warm; the
+     ARGUMENT is what it is for, and the argument did not depend on the digits.)
+     Re-pointing a
      token whose remaining two uses are both correct at the value it has, in
      order to invalidate two derivations that are also correct, is a change with
      a cost and no benefit. The arithmetic below is therefore kept in full: it is
@@ -1668,9 +1900,16 @@
      group [verified: run 2026-08-17]:
 
        ·  LIGHTER THAN THE CANVAS, which is the rule that forced the move.
-          `#0E0F13` is L* 4.35; this is L* 48.51. Contrast on the canvas goes
-          1.37:1 -> 4.05:1, so the tile reads as a tile from across the window
-          and its label has a ground with room on it (white ink 4.73:1).
+          The canvas was `#0E0F13`, L* 4.35, against this token's L* 48.51, and
+          contrast on the canvas went 1.37:1 -> 4.05:1.
+          ⚠️ THE SUITE-STYLE PASS MIRRORED BOTH ENDS AND THE MARGIN NARROWED:
+          this token is `#78726B` (L* 48.37 — the mirror holds L* and a* and
+          negates b*, so the lightness barely moves) and the canvas rose to
+          `#1D1A16` (L* 9.46), giving **3.65:1** `[verified: run 2026-08-23]`.
+          Still a tile rather than a hole, by a wide margin — the rule is
+          "lighter than the canvas" and this is 2.35x its luminance — but the
+          headroom is smaller and the direction is worth knowing: every future
+          lift of `--surface-chart` spends this number.
        ·  THE TWO-GREYS GAP WAS CARRIED AND THEN SPENT, AND THE SECOND HALF OF
           THAT SENTENCE IS THE STYLE-REFERENCE PASS'S. At the design review this
           token came out ΔE 15.50 from `--tm-kind-other` `#4A4E59`, against the
@@ -1688,10 +1927,19 @@
           the darker. That follows the calm pass's own finding that the fold is
           the prominent object — "there is more here" is an invitation, and "I do
           not know what this is" is an absence of information.
-       ·  NEUTRAL BESIDE THE FIVE BRANCH HUES. C* 4.75, and the nearest branch
-          fill of the ten is the teal container at ΔE 26.82, so no fold tile can
-          be mistaken for a coloured one at any nesting level.
-       ·  ΔE 31.91 from `--tm-kind-base`, so the Kind mode's ground and the fold
+       ·  NEUTRAL BESIDE THE FIVE BRANCH HUES. C* 4.80 (was 4.75), and the
+          nearest branch fill of the ten is the **teal container at ΔE 25.09**
+          `[verified: run 2026-08-23]`, so no fold tile can be mistaken for a
+          coloured one at any nesting level.
+          ⚠️ THIS ROW NAMED THE WRONG SWATCH FOR TWO PASSES, AND IT WAS WRONG
+          BEFORE THIS ONE. It read "the teal container at ΔE 26.82" — but at the
+          old `#71737B` the teal CONTAINER was **24.06** and 26.82 is the teal
+          LEAF. The row named the nearest fill and quoted the second-nearest's
+          number, so it overstated the margin by 2.76 and would have kept doing
+          so through any revaluation. Both spellings are measured now; the
+          conclusion never depended on which, which is exactly why nobody caught
+          it.
+       ·  ΔE 31.90 from `--tm-kind-base` (was 31.91), so the Kind mode's ground and the fold
           are not the same statement either. ⚠️ THIS ALSO CLOSES THE RESIDUAL THE
           CALM PASS RECORDED AND COULD NOT FIX: an unclassified tile at the 0.25
           alpha floor composited to `#2F323C` and sat ΔE 3.4 from a fold tile,
@@ -1700,13 +1948,21 @@
           argument is no longer load-bearing; keep it as history, not as a
           dependency.
 
-     ⚠️ ONE NEAR-MISS, RECORDED BECAUSE IT LOOKS LIKE A COLLISION AND IS NOT.
-     `#71737B` is ΔE 3.27 from `--tm-kind-other-contrast` `#767A85`. The two can
-     never be on screen together: under `prefers-contrast: more` base.css
-     re-points BOTH greys at once, so the resting fold grey and the raised
-     unclassified grey are values from two different palettes. The pair that
-     matters is measured in both palettes and is 15.50 at rest against 15.51
-     raised.
+     ⚠️ ONE NEAR-MISS, RECORDED BECAUSE IT LOOKS LIKE A COLLISION AND IS NOT, AND
+     IT IS STILL HERE AFTER THE RETINT. This token is ΔE **2.92** from
+     `--tm-kind-other-contrast` `#756E63` — tighter than the 3.27 the row recorded
+     against `#767A85`, which was itself two values ago. The two can never be on
+     screen together: under `prefers-contrast: more` base.css re-points BOTH greys
+     at once, so the resting fold grey and the raised unclassified grey are values
+     from two different palettes and a reader sees one or the other, never the
+     pair. The pair that DOES matter is measured in both palettes and is 19.80 at
+     rest against 19.68 raised `[verified: run 2026-08-23]`.
+
+     ⚠️ THE CROSS-PALETTE NUMBER IS THE ONE TO IGNORE, DELIBERATELY, and it is
+     written down only so nobody "fixes" it: a value from the resting palette and
+     a value from the raised one cannot collide, because nothing ever resolves
+     both. Tightening 2.92 would mean tuning against a pairing the cascade makes
+     impossible, and every such tune costs a real gap somewhere it is possible.
 
      There is no `--tm-free`, and the sunburst's `--dv-free` had no successor
      for the same reason. Free space is not drawn in the
@@ -1753,8 +2009,30 @@
      exactly the thing §7 of components.css forbids. A value that changes when the
      LIST changes is not a transition; it is a different list.
 
+     ⚠️⚠️ EVERY FIGURE IN THE BLOCK BELOW IS A COOL-RAMP MEASUREMENT AND IS NOT
+     RE-MEASURED HERE, DELIBERATELY. It was taken against `--surface-0` `#08090B`
+     and `--text-dim` `#8B8E99`, and the suite-style pass moved BOTH — the ground
+     to `#1A1714` and the ink to `#C9C2B4`. So the numbers below describe a
+     configuration the app no longer has.
+
+     THEY ARE LEFT RATHER THAN REPLACED BECAUSE THE PASS COULD NOT REPRODUCE THE
+     MODEL BEHIND THEM. A straight "branch fill at alpha over the rail ground,
+     `--text-dim` on top" gives 4.39–13.65 / 8.40–21.52 / worst ink 4.99:1 on the
+     COOL palette, against the 6.34–14.04 / 11.28–21.79 / 4.29:1 recorded here
+     `[verified: run 2026-08-23]` — so this block's instrument is doing something
+     that reconstruction is not, and writing warm numbers from a model that
+     disagrees with the recorded one would put a DIFFERENT measurement under the
+     same sentence. That is worse than a stale figure, because it would look
+     checked. Whoever owns the bar's paint path re-measures this block with the
+     original instrument and re-dates it.
+
+     ⚠️ ONE DIRECTION IS SAFE TO STATE: the ink clause gets BETTER, not worse.
+     `--text-dim` went 6.10:1 -> 10.08:1 on the body, so the 4.29:1 sub-AA worry
+     in the last bullet is very likely discharged by the retint — but "very
+     likely" is not a measurement and it is not written as one.
+
      MEASURED OVER ALL TEN BRANCH FILLS ON THE RAIL'S OWN GROUND (`--surface-0`
-     `#08090B`) `[verified: run 2026-08-18]`:
+     `#08090B`, cool) `[verified: run 2026-08-18]`:
        ·  THE BAR STAYS VISIBLE AT THE QUIET END, which is the floor 0.14 has to
           clear. Against the bare rail the bar sits ΔE 6.34–14.04 at 0.14 and
           11.28–21.79 at 0.22 — the low end of both is the rose container, and
@@ -3041,20 +3319,27 @@
      further in the direction it already went. They are the two objects on the
      map that a low-vision reader most needs to find. The hatch edge is
      deliberately quiet at rest because it outlines a fill that is nearly the
-     ground: 2.27 -> 3.82:1 on the canvas [verified: run].
+     ground: 2.29 -> 4.40:1 on the canvas `[verified: run 2026-08-23]`.
 
-     ⚠️⚠️ `--tm-smaller-contrast` IS RE-DERIVED, `#52555F` -> `#9FA2AA`, AND THE
-     REASON IS THAT ITS BASE MOVED PAST IT. The design review re-pointed
-     `--tm-smaller` from `#2A2C33` (L* 18.07) to `#71737B` (L* 48.51), so the old
-     raised value was DARKER than the resting one — an increased-contrast palette
+     ⚠️⚠️ `--tm-smaller-contrast` IS RE-DERIVED, AND IT HAS BEEN TWICE NOW, EACH
+     TIME BECAUSE ITS BASE MOVED. The design review re-pointed `--tm-smaller` from
+     `#2A2C33` (L* 18.07) to `#71737B` (L* 48.51), so the old raised value
+     `#52555F` was DARKER than the resting one — an increased-contrast palette
      that made its object harder to find, which is the one thing this group may
-     never do. It is not a retune of a value that was still right; it is the same
-     value re-derived from a base that moved.
+     never do; it became `#9FA2AA`. The suite-style pass then mirrored the resting
+     grey warm to `#78726B` and this half followed IN THE SAME COMMIT, to
+     `#A7A099`. Neither was a retune of a value that was still right; both are the
+     same value re-derived from a base that moved.
+
+     ⚠️ FOLLOWING IN THE SAME COMMIT IS THE WHOLE DISCIPLINE, and the file has one
+     counter-example to prove it: `--tm-kind-other-contrast` did NOT follow its
+     base in 2026-08-18 and spent two passes at +27.59 L* against a stated +18.0
+     recipe, green the entire time. That is written up at that token.
 
      THE DERIVATION IS THE GROUP'S OWN, UNCHANGED: +18.0 L* on the resting value
      with a* and b* held, which is exactly the lift `--tm-kind-other-contrast`
-     takes. L* 48.51 -> 66.61, and the fold tile goes 4.05 -> 7.50:1 on the canvas
-     [verified: run 2026-08-17, CIE76].
+     takes. L* 48.37 -> 66.26 (+17.88), and the fold tile goes 3.65 -> 6.71:1 on
+     the canvas `[verified: run 2026-08-23, CIE76]`.
 
      ⚠️ IT IS ALSO STILL CHOSEN AGAINST `--tm-kind-other`, WHICH IS THE CONSTRAINT
      THAT DECIDES ITS LAST DIGIT, AND THE RETIRED VERSION OF THAT ARGUMENT IS KEPT
@@ -3065,8 +3350,10 @@
      ΔE 10.5 apart. That was written when the fold grey was the DARKER of the
      pair and was climbing towards the other one. It is now the LIGHTER of the
      two and is climbing away, so the risk has changed direction and the number
-     is checked the same way: ΔE 10.67 from `--tm-kind-other-contrast` `#838794`
-     raised, against ΔE 10.59 at rest [verified: run 2026-08-17]. THE GAP IS
+     is checked the same way: since the suite-style pass, ΔE **19.68** from
+     `--tm-kind-other-contrast` `#756E63` raised, against ΔE **19.80** at rest
+     `[verified: run 2026-08-23]` — the pair that read 10.67 / 10.59 while the
+     raised half was stale (see that token). THE GAP IS
      CARRIED RATHER THAN RE-ARGUED, at both ends, which is the property this pair
      has had since the calm pass minted the second half of it — the raised pair
      has tracked the resting pair to within 0.08 through four revaluations, and
@@ -3096,25 +3383,48 @@
 
      So the unclassified grey takes its OWN raise, built the same way as every
      other value in this group: the same decision pushed further in the direction
-     it already went. It was `#4A4E59` -> `#767A85`; since the style-reference
-     pass lifted the resting grey to `#565A66` it is `#565A66` -> `#838794`,
-     re-derived rather than nudged and by the identical recipe — a* and b* held,
-     L* 38.29 -> 56.38, a lift of +18.09 against the group's stated +18.0
-     `[verified: run 2026-08-17, CIE76]`.
+     it already went. It was `#4A4E59` -> `#767A85`, then `#565A66` -> `#838794`,
+     and since the suite-style pass it is `#494339` -> `#756E63` — a* and b* held,
+     L* 28.71 -> 46.76, a lift of **+18.05** against the group's stated +18.0
+     `[verified: run 2026-08-23, CIE76]`.
+
+     ⚠️⚠️ AND THAT RE-DERIVATION CORRECTED A STALE VALUE, WHICH IS THE REAL RECORD
+     ON THIS TOKEN. `#838794` was +18.09 L* from `#565A66` — a RESTING value the
+     2026-08-18 colour-system ruling retired when it darkened `--tm-kind-other` to
+     `#3F444F` (L* 28.79). The raised half never moved with it, so the shipped
+     lift was **+27.59 L***, not the +18.0 this group's every other sentence
+     claims, for five days and two passes. Nothing went red: the test pinned the
+     HEX and this comment narrated the retired pair, so the recipe and the value
+     had quietly stopped being the same statement (gotcha 17 — an assertion that
+     pins an output cannot notice that its input was replaced). Found by the
+     suite-style spike re-measuring the recipe against the shipped pair rather
+     than reading either. THE LESSON IS THE PAIRING: whenever a resting value in
+     this family moves, its raised half moves in the SAME COMMIT, and the suite
+     now has value pins on all three raised halves so the next one goes red.
+
+     ⚠️ COST OF THE CORRECTION, STATED RATHER THAN BURIED: this token falls
+     5.34:1 -> **3.44:1** on the canvas. That is still nearly double its own
+     resting value's 1.77:1, which is the entire job of a `-contrast` pair, and
+     the raised family tracks the resting family again (19.68 against 19.80;
+     7.01 against 7.05) where at +27.59 it did not.
 
      ⚠️ AND THE NEAR-MISS THIS TOKEN WAS WRITTEN TO AVOID GOT FURTHER AWAY RATHER
      THAN NEARER, which is worth stating because the resting pair went the other
-     way: raised, the two greys are ΔE 10.67 apart against 10.59 at rest, so the
+     way: raised, the two greys are ΔE 19.68 apart against 19.80 at rest, so the
      raise still carries the gap it is given. It cannot manufacture one.
 
-     ⚠️ THAT LAST SENTENCE HAS BEEN CORRECT WITH THREE DIFFERENT PAIRS OF NUMBERS
+     ⚠️ THAT LAST SENTENCE HAS BEEN CORRECT WITH FOUR DIFFERENT PAIRS OF NUMBERS
      AND THAT IS THE POINT OF IT. At the calm pass the pair was ΔE 15.02 raised
      against 15.28 at rest, with `--tm-smaller-contrast` at `#52555F`; the design
      review then lifted `--tm-smaller` itself, `#52555F` was re-derived to
-     `#9FA2AA` by the identical +18 L*, and the pair now measures ΔE 15.51 raised
-     against 15.50 at rest. THIS TOKEN DID NOT MOVE IN THAT PASS — the value
-     opposite it did, twice, and each time the lift was re-checked rather than
-     assumed. THE GAP IS CARRIED, NOT RE-ARGUED; the numbers are the receipts.
+     `#9FA2AA` by the identical +18 L*, and the pair measured ΔE 15.51 raised
+     against 15.50 at rest; the style-reference pass moved the resting grey and
+     this half did not follow, which is the +27.59 defect recorded above and is
+     also why the pair read 10.67 against 10.59 — A GAP THAT LOOKED CARRIED AND
+     WAS NOT. Since the suite-style pass re-derived both ends warm it is 19.68
+     raised against 19.80 at rest. THE GAP IS CARRIED, NOT RE-ARGUED; the numbers
+     are the receipts, and the one time they disagreed by nine ΔE nobody was
+     reading them.
 
      ⚠️ RAISING THIS ONE IS ALLOWED AND RAISING THE CLASS HUES IS NOT, and the
      line between them is the same one the ramp gets. In Kind mode the ALPHA
@@ -3125,12 +3435,14 @@
      it: the ground is what a 0%-share tile reads as, and lifting it would move
      every class at once for a remedy only one of them needs.
 
-     It clears `--tm-hatch-edge-contrast` by ΔE 9.51 — it was 4.41, which was
-     close for two greys and was not the two-greys failure (that rule is about
-     two FILLS a reader has to tell apart, and the hatch edge is a 1px dashed RIM
-     around a hatched fill they never abut). The style-reference pass's lift
-     doubled it anyway. 5.34:1 on the canvas, up from 4.46:1
-     [verified: run 2026-08-17]. */
+     It clears `--tm-hatch-edge-contrast` by ΔE **7.01** — it has read 4.41, then
+     9.51, and 4.41 was close for two greys but was never the two-greys failure
+     (that rule is about two FILLS a reader has to tell apart, and the hatch edge
+     is a 1px dashed RIM around a hatched fill they never abut). 7.01 is the warm
+     figure and it tracks the resting pair's 7.05, which is the property to watch
+     rather than the digit `[verified: run 2026-08-23]`. Contrast on the canvas is
+     3.44:1 — see the cost paragraph above, which is where that number's fall from
+     5.34 is argued. */
   --tm-kind-other-contrast: #756e63;
 
   /* THE IN-ROW PROGRESS FRACTION, 0..1, SET BY JAVASCRIPT. Declared here with a
@@ -3153,13 +3465,27 @@
    THAT IS DELIBERATE AND IT IS A RECORDED FOLLOW-UP, NOT A SHIPPED STATE.
    The treemap design is DARK-FIRST by decision (`docs/briefs/treemap3-styles.md`):
    the spec supplies one ramp, and deriving a second one is a design pass nobody
-   has done. The alternatives were both worse. Deleting the block would make
-   light mode the retrofit of every consuming sheet that the block was written to
-   prevent — the exact cost `docs/design.md` argues is unpayable later and cheap
-   now. Keeping the OLD cream values would have been worse still: a `data-theme`
-   attribute that resolved half the file to a warm palette retired on this branch
-   and half to the new one, which is a state nobody designed and that would look
-   like a bug in a feature nobody shipped.
+   has done (ruling P2 of the suite-style pass re-affirms it; BooksyBear's own
+   `:root[data-theme='light']` is the recorded template for whoever ships it).
+   The alternatives were both worse. Deleting the block would make light mode the
+   retrofit of every consuming sheet that the block was written to prevent — the
+   exact cost `docs/design.md` argues is unpayable later and cheap now. Letting
+   the two blocks hold DIFFERENT values would have been worse still: a
+   `data-theme` attribute that resolved half the file to one palette and half to
+   another is a state nobody designed and would look like a bug in a feature
+   nobody shipped.
+
+   ⚠️⚠️ AND "MIRROR" IS NOW AN ASSERTION RATHER THAN AN INTENTION, BECAUSE IT HAD
+   ALREADY SILENTLY STOPPED BEING TRUE. Until the suite-style pass, nothing
+   anywhere compared a value in this block to its dark twin — the suite checked
+   only that this block declares no LENGTHS and no ORPHANS, i.e. the shape of the
+   mirror and never its contents. Under that gap the `--line-*-contrast` trio
+   here drifted to a different colour AND different alphas from the dark block's
+   and stayed green (ruling P8). `renderer-styles.test.ts` now asserts
+   byte-equality across every prop this block restates, and that assertion found
+   exactly those three when it was first run. If you add a token to the dark
+   block, add it here with the SAME BYTES or the suite goes red — which is the
+   whole point, and is cheaper than the four passes the trio survived.
 
    So the STRUCTURE is preserved — every colour token still has a pair, the
    mechanism still works, the tests that hold its shape still hold — and the

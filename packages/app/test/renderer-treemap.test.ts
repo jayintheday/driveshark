@@ -838,6 +838,16 @@ describe('readTreemapPalette', () => {
     // finding this fallback carries. It used to be `#2A2C33` against a `#0E0F13`
     // canvas — a hole in the map where the one object meaning "there is more
     // here" should have been.
+    //
+    // ⚠️ THE ASSERTION IS RELATIONAL AND THAT IS WHY IT SURVIVED TWO
+    // REVALUATIONS UNEDITED. It compares the two values rather than pinning
+    // either, so the design review's lift and the suite-style pass's warm mirror
+    // (`#71737B` -> `#78726B`, canvas `#0E0F13` -> `#1D1A16`) both pass through
+    // it without a rewrite. The MARGIN did narrow — 4.05:1 to 3.65:1, or 2.35x
+    // the canvas by raw luminance `[verified: run 2026-08-23]` — and the margin
+    // is pinned separately in the fill-gate suites below, where a number belongs.
+    // A relational assertion and a measured pin are two different jobs; this file
+    // now does both, in two places, on purpose.
     expect(PALETTE.smaller).toBe(FALLBACK_SMALLER);
     expect(relativeLuminance(PALETTE.smaller) ?? 0).toBeGreaterThan(
       relativeLuminance(PALETTE.surface) ?? 0,
@@ -2004,21 +2014,27 @@ describe.each([
     /* ┌─────────────────────────────────────────────────────────────────────────┐
        │  ⚠️⚠️ THE GATE ABOVE PINS ITS OWN SUBSET'S WORST CASE, NOT THE MAP'S.   │
        │  The darkest fold the map can paint is a fold inside a LOW-SHARE KIND   │
-       │  TILE, which that sweep has no row for. After the 2026-08-18 ruling     │
-       │  moved every fill into the dark half of its hue:                        │
+       │  TILE, which that sweep has no row for. Since the suite-style pass     │
+       │  (2026-08-23) raised the canvas to `#1D1A16`:                          │
        │                                                                        │
-       │    fold inside Kind other @ share 1    #24272e    4.20x the canvas      │
-       │    fold over branch 4 (lime container) #283117    5.62x   <- the pin     │
-       │    fold over branch 0 (violet cont.)   #30275f    6.03x                 │
+       │    fold inside Kind other @ share 1    #302b24    2.35x the canvas      │
+       │    fold over branch 4 (lime container) #2f3619    3.13x   <- the pin    │
+       │    fold over branch 0 (violet cont.)   #372c61    3.29x                 │
        │                                                                        │
-       │  `[verified: run 2026-08-18 — through cellFill, both palettes]`.        │
+       │  `[verified: run 2026-08-23 — through cellFill, both palettes]`. The    │
+       │  cool figures these replace, for the record: `#24272e` 4.20x,           │
+       │  `#283117` 5.62x, `#30275f` 6.03x.                                      │
        │                                                                        │
-       │  ⚠️ THE RATIOS ALL FELL AND THAT IS THE PALETTE WORKING, NOT ERODING.   │
-       │  A fold is its parent mixed toward the canvas, so darkening every       │
-       │  parent necessarily darkens every fold. The RULE is unchanged and still │
-       │  holds — 4.20x is well above 1.0x — and the quantity that matters for   │
-       │  legibility went the other way: the darkest fold's own white label is   │
-       │  14.95:1, against 4.5:1 required.                                       │
+       │  ⚠️ THE RATIOS ALL FELL AGAIN, TWICE NOW, AND FOR TWO DIFFERENT         │
+       │  REASONS. In 2026-08-18 the FILLS darkened (a fold is its parent mixed  │
+       │  toward the canvas, so darkening every parent darkens every fold). In   │
+       │  2026-08-23 the CANVAS rose instead — the folds barely moved and the    │
+       │  denominator did. Same direction, opposite mechanism, and the second    │
+       │  one is the one that has a floor: the rule is "above the canvas", so a  │
+       │  rising canvas is the only movement that can ever reach it. The RULE is │
+       │  unchanged and still holds — 2.35x is well above 1.0x — and the         │
+       │  quantity that matters for legibility is still on the right side: the   │
+       │  darkest fold's own white label is 14.03:1, against 4.5:1 required.     │
        │                                                                        │
        │  ⚠️ THE UNIT IS RAW RELATIVE LUMINANCE, NOT WCAG CONTRAST. This repo    │
        │  has confused the two on this exact pair before — 7.88x and 1.61:1 were │
@@ -2626,14 +2642,21 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     // │  darkest parent. That used to be the violet container (`#382d6c`,    │
     // │  7.88x). After the 2026-08-18 ruling the darkest fill in the family  │
     // │  is the LIME container, and the worst case in this sweep is          │
-    // │  `fold over branch 4` -> `#283117`, Y 0.02709, which is 5.62x the    │
-    // │  canvas's 0.00482 [verified: run 2026-08-18].                        │
+    // │  `fold over branch 4` -> `#2F3619`, Y 0.03313, which is 3.13x the    │
+    // │  canvas's 0.01058 `[verified: run 2026-08-23]`. (It read `#283117`,  │
+    // │  Y 0.02709, 5.62x against the cool canvas's 0.00482.)                │
     // │                                                                     │
-    // │  ⚠️ THE MARGIN SHRANK AGAIN AND THAT IS ARITHMETIC, NOT EROSION. A   │
-    // │  fold is its parent mixed toward the canvas, so darkening every      │
-    // │  parent darkens every fold by construction. The RULE is what this    │
-    // │  gate asserts and it holds at 5.62x; the ruling's proposed L* floor  │
-    // │  for folds was refused because at these values it fires zero times.  │
+    // │  ⚠️ THE MARGIN SHRANK AGAIN AND THAT IS ARITHMETIC, NOT EROSION —    │
+    // │  BUT THE ARITHMETIC IS NOT THE SAME ARITHMETIC TWICE. In 2026-08-18  │
+    // │  the numerator fell: a fold is its parent mixed toward the canvas,   │
+    // │  so darkening every parent darkens every fold by construction. In    │
+    // │  2026-08-23 the DENOMINATOR rose: the warm canvas is 2.19x the       │
+    // │  luminance of the cool one, and the fold barely moved. Only the      │
+    // │  second kind can reach 1.0x, so a future lift of `--surface-chart`   │
+    // │  is the movement this gate is actually watching for. The RULE is     │
+    // │  what this gate asserts and it holds at 3.13x; the ruling's proposed │
+    // │  L* floor for folds was refused because at these values it fires     │
+    // │  zero times.                                                        │
     // │                                                                     │
     // │  ⚠️⚠️ LABEL THE UNIT. 7.88x IS A RAW RELATIVE-LUMINANCE RATIO, AND   │
     // │  THE WCAG CONTRAST RATIO ON THE SAME PAIR IS 1.61:1                  │
@@ -2655,7 +2678,8 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     };
 
     // The darkest FOLD is the one over the lime container, the darkest fill in
-    // the family. `#283117`, Y 0.02709.
+    // the family. `#2F3619`, Y 0.03313 (was `#283117`, Y 0.02709, before the
+    // suite-style pass mirrored the canvas warm).
     const fold = darkest((what) => what.startsWith('fold'));
     expect(fold.what).toBe('fold over branch 4');
     expect(fold.fill).toBe('#2f3619');
@@ -2688,13 +2712,20 @@ describe('the fill gate: nothing on the map is darker than the canvas', () => {
     // ⚠️ AND THE FOLD KEEPS THE TITLE UNDER THE NEW PALETTE, WHICH IS NOT
     // AUTOMATIC. The Kind classes darkened too, so the unclassified tile was a
     // live candidate again; measured, the lime fold is darker than every Kind
-    // composite in this sweep. Darkest overall `#283117` at 5.62x the canvas as
-    // a RAW luminance ratio. Both clauses are ONE-WAY RATCHETS stated under the
-    // measurement, not at it.
+    // composite in this sweep. Darkest overall `#2F3619` at 3.13x the canvas as
+    // a RAW luminance ratio (`#283117` at 5.62x before the suite-style pass).
+    // Both clauses are ONE-WAY RATCHETS stated under the measurement, not at it.
+    //
+    // ⚠️ THE WARM MIRROR DID NOT CHANGE WHICH ROW WINS, AND THAT IS THE PROPERTY
+    // THESE PINS PROTECT. Every ratio fell when the canvas rose, but the row
+    // NAMES are identical on both palettes — `fold over branch 4` here, `fold
+    // inside Kind other @ share 1` in the sibling gate. A revaluation that
+    // re-pointed the worst case at a different object would fail on the name
+    // before it failed on the number, which is why the name is asserted first.
     //
     // ⚠️ THIS SWEEP STILL DOES NOT SEE FOLDS INSIDE KIND TILES — the exemption
     // is named in `everyFill`, and the sibling gate that DOES sweep them finds
-    // `#24272e` at 4.20x. That is the map's true worst case; this is this
+    // `#302b24` at 2.35x. That is the map's true worst case; this is this
     // sweep's. Naming both is the point of having two.
     const overall = darkest(() => true);
     expect(overall.fill).toBe('#2f3619');
@@ -2848,15 +2879,34 @@ describe('the label ink, measured as PAINTED rather than as declared', () => {
 
   it('clears 3:1 on every line of every surface, which it did not before', () => {
     // ⚠️ THE FLOORS ARE ONE-WAY RATCHETS UNDER THE MEASUREMENT, NOT AT IT.
-    // Measured over all 627 `[verified: run 2026-08-18]`:
+    // Measured over all 627 `[verified: run 2026-08-23]`:
     //
-    //   worst NAME   4.21:1   (was 3.12:1)   kind archive 83%, `#b86078`
-    //   worst SIZE   3.37:1   (was 2.10:1)   the same fill
-    //   worst QUIET  3.08:1   (was 1.95:1)   the same fill
+    //   worst NAME   4.70:1   kind archive 83%, `#b86078`
+    //   worst SIZE   3.74:1   the same fill
+    //   worst QUIET  3.17:1   the same fill
     //
     // All three worst cases are the SAME surface and it is the crossover fill —
     // the tile where the two inks are equally bad, which is the palette's floor
     // by construction rather than by luck.
+    //
+    // ⚠️ THE THREE NUMBERS THIS COMMENT CARRIED — 4.21 / 3.37 / 3.08, "was
+    // 3.12 / 2.10 / 1.95" — WERE ALREADY STALE BEFORE THE SUITE-STYLE PASS.
+    // They are the style-reference pass's figures against the palette the
+    // 2026-08-18 ruling then withdrew; the ruling moved every fill into the dark
+    // half of its hue, which raised all three, and only the sibling assertion
+    // four rows down (`worst 4.70:1, on the rose leaf`) was updated. The
+    // assertions never noticed because they are floors — `>4.2` is satisfied by
+    // 4.70 just as well as by 4.21 — so a comment and a test can disagree by half
+    // a point indefinitely. THAT IS THE COST OF A RATCHET AND IT IS WORTH PAYING:
+    // the floor is the promise, the narration is the record, and only the
+    // narration needs re-taking when the palette moves.
+    //
+    // ⚠️ THE SUITE-STYLE PASS ITSELF CHANGED NONE OF THEM, WHICH WAS CHECKED
+    // RATHER THAN ASSUMED. The ink is white and the fills do not move — decision
+    // D4 froze the ten branch and six Kind hues — so every surface in this sweep
+    // is the colour it was. The one row that DID move is the branchless fold
+    // (`#71737B` -> `#78726B`), and it is the loudest-ratio row asserted below at
+    // 0.8018, unchanged to four places.
     let worstName = Number.POSITIVE_INFINITY;
     let worstSize = Number.POSITIVE_INFINITY;
     let worstQuiet = Number.POSITIVE_INFINITY;
@@ -2888,7 +2938,18 @@ describe('the label ink, measured as PAINTED rather than as declared', () => {
     // The reference's own one-loud-thing rule, and the reason the ceiling had to
     // move rather than the size alpha: fixing the floor with alpha alone needs
     // α ≈ 0.96, at which the number is 97% as loud as the name. Worst measured
-    // ratio 0.8212, on `kind cache 6%` `[verified: run 2026-08-18]`.
+    // ratio **0.8018**, on `fold branchless #78726B`
+    // `[verified: run 2026-08-23]`.
+    //
+    // ⚠️ THE FIGURE AND THE SURFACE RECORDED HERE — 0.8212 on `kind cache 6%` —
+    // WERE BOTH ALREADY WRONG BEFORE THE SUITE-STYLE PASS, from the same
+    // withdrawn palette as the three floors in the block above. Note that the
+    // SURFACE moved as well as the number: a stale ratio is a wrong digit, but a
+    // stale surface name sends the next reader to tune a tile that is not the
+    // binding one. The row that binds today is the branchless fold — which is
+    // also the ONE value in this sweep the suite-style pass moved — so this
+    // figure is re-taken after any change to `--tm-smaller`, not assumed to have
+    // survived it.
     let loudest = 0;
     let where = '';
     for (const { what, fill } of SURFACES) {

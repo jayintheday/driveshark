@@ -303,19 +303,30 @@ select {
      `<select>` cannot contain markup. CSP-safe (`img-src 'self' data:`).
 
      ⚠️ THE ONLY RAW COLOUR LITERAL IN THIS FILE, and it is the first of the two
-     exemptions the header names. The stroke is `--text-faint` (#5D606A)
+     exemptions the header names. The stroke is `--text-faint` (#6E675C)
      hardcoded because a data URI cannot read a custom property — keep it in step
      with that token by hand. `background-size` is the glyph's own geometry and
      belongs to the same exception.
 
-     ⚠️ IT HAS ALREADY DRIFTED ONCE AND BEEN CAUGHT, WHICH IS THE ARGUMENT FOR
-     THE "BY HAND" WARNING BEING WORTH MORE THAN IT LOOKS. The treemap revision
-     revalued the text ramp from warm cream to near-neutral, `--text-faint` went
-     `#6E675C` -> `#5D606A`, and this URI was still drawing a warm brown chevron
-     in a window with no warm colour left in it — a mismatch nothing in the build
-     can see, on the one value in the sheet that no test can compare to its
-     token. Whoever revalues `--text-faint` next edits this line in the same
-     commit. */
+     ⚠️ IT HAS DRIFTED ONCE, BEEN CAUGHT, AND HAS NOW BEEN MOVED BACK — WHICH IS A
+     BETTER ARGUMENT FOR THE "BY HAND" WARNING THAN THE FIRST HALF ALONE WAS. The
+     treemap revision revalued the text ramp from warm cream to near-neutral,
+     `--text-faint` went `#6E675C` -> `#5D606A`, and this URI was still drawing a
+     warm brown chevron in a window with no warm colour left in it — a mismatch
+     nothing in the build could see. The suite-style pass then took the ramp back
+     to cream, `#5D606A` -> `#6E675C`, and this line moved WITH it in the same
+     commit, which is the protocol working rather than the drift repeating.
+     ⚠️ NOTE WHAT THAT COINCIDENCE WOULD HAVE DONE HAD NOBODY EDITED THIS LINE:
+     the original drifted value would have become correct again on its own, and
+     the file would have looked maintained for a reason that was pure luck. It is
+     the same shape as the status trio and the `--focus` figures in tokens.css —
+     three places in one pass where a stale value was rescued by the ramp coming
+     back rather than by anybody checking.
+     There IS a test now (`renderer-styles.test.ts`, "the <select> chevron data
+     URI carries the current --text-faint") and it derives the expectation from
+     the token, so the two cannot part again — but it postdates the drift, which
+     is why the warning stays. Whoever revalues `--text-faint` next edits this
+     line in the same commit. */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E675C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right var(--space-2) center;
@@ -497,9 +508,22 @@ input[type='checkbox']:checked::after {
    The glyphs must be the same width or a value that is only changing its
    MEANING also changes its POSITION.
 
-   Space Mono is already monospaced, so this is belt and braces for the face —
-   and it is the belt that matters if `--font-num` ever falls back to a system
-   stack on a corrupt install. */
+   ⚠️ THIS PARAGRAPH NAMED A FACE THE APP DOES NOT SHIP, AND HAS SINCE THE
+   TREEMAP REVISION RETIRED THE VENDORED FONTS. It read "Space Mono is already
+   monospaced, so this is belt and braces for the face". `--font-num` today is
+   `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace` — a SYSTEM stack,
+   so there is no vendored face to be belt-and-braces for and the fallback case
+   the sentence hedged against is the ONLY case. `tabular-nums` is therefore
+   doing real work here rather than duplicating the face's own metrics.
+   `[verified: source — tokens.css `--font-num`]`
+
+   ⚠️ AND IT BECOMES TRUE AGAIN IN THE FONTS WAVE, WHICH IS WHY IT IS CORRECTED
+   RATHER THAN DELETED. User decision D1 returns vendored Space Mono, at which
+   point the original sentence is right and the numeric advance changes with it
+   (SF Mono 6.6226 px/char at 11px -> Space Mono 6.7320, +1.65%). Anything in the
+   suite that models the mono advance is measured against the SHIPPED face in
+   that commit, not scaled — the fit ladder re-chooses per tile, so a scaled
+   number is a different answer wearing the same units. */
 .num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -733,7 +757,14 @@ input[type='checkbox']:checked::after {
        mode's unclassified grey moved to `#4A4E59` on the calm pass, which put it
        ΔE 3.12 from the RAISED fold grey — so switching this mode on would have
        rendered "there is more here" and "I do not know what this is" as one
-       colour, in the mode whose entire job is telling things apart. It is not
+       colour, in the mode whose entire job is telling things apart.
+       ⚠️ AND THE PAIR IT KEEPS APART SPENT TWO PASSES NOT ACTUALLY BEING KEPT
+       APART BY THE STATED RECIPE: the raised half was left at +27.59 L* when its
+       resting half moved in 2026-08-18, and nothing here or in the suite could
+       see it, because this block re-points NAMES and the tests pinned HEXES. The
+       suite-style pass re-derived all three at +18 and the suite now pins all
+       three raised values, so the next resting move goes red. Full record at
+       `--tm-kind-other-contrast` in tokens.css. It is not
        the class HUES being retuned for contrast: "other" is the absence of a
        class and its colour carries no data, while the alpha that does carry data
        (the byte share) is untouched. Full argument at

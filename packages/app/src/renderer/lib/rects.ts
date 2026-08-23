@@ -469,9 +469,19 @@ export function withAlpha(hex: string, alpha: number): string {
  *
  * Two colours where the sunburst's `HatchSpec` had one: the treemap's hidden
  * tile is not a hatch OVER a fill, it IS the hatch — `--tm-hatch-a` lines over
- * a `--tm-hatch-b` ground, `#191B21`/`#141519` at 135° with a 1px dashed
- * `#4A4D57` rim. The dashed edge is stroked by the caller, because it follows
+ * a `--tm-hatch-b` ground, `#262219`/`#201D18` at 135° with a 1px dashed
+ * `#5A534A` rim. The dashed edge is stroked by the caller, because it follows
  * the tile's rounded path and a pattern cannot.
+ *
+ * ⚠️ THE THREE HEXES ABOVE ARE ILLUSTRATIVE, NOT AUTHORITATIVE, and they have
+ * been revalued twice — cool `#191B21`/`#141519`/`#4A4D57` under the treemap
+ * revision, warm again since the suite-style pass. NOTHING IN THIS FILE READS
+ * THEM: the values arrive from `readTreemapPalette`, which reads the tokens.
+ * They are quoted so the shape of the thing is readable here, and they are
+ * quoted in a comment precisely so that being wrong costs a reader a moment
+ * rather than costing the map a colour. The two hatch stripes are `--surface-2`
+ * and `--surface-1` BY CONSTRUCTION, so they move with the ramp for free; the
+ * rim is its own decision and does not.
  *
  * ⚠️ THE ANGLE MOVED 45° -> 135° AND THE STRIPE 2px -> 6px WITH THE STYLE
  * REFERENCE; the width is the token, the angle is `hatchStripeLines`. The old

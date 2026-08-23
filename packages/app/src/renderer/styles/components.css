@@ -388,14 +388,28 @@ body {
    the value a reader would GUESS belongs on the quietest string in the window —
    which is how a measured decision gets undone by somebody who thought they
    were changing nothing. The merge's own brief asked for it here, twice, and
-   the rule refused twice. `--text-dim` is 6.10:1 and is still the quietest ink
-   the chrome may use for anything a human is ever asked to read aloud.
+   the rule refused twice. `--text-dim` is 10.08:1 on the warm body and is still
+   the quietest ink the chrome may use for anything a human is ever asked to read
+   aloud.
 
    It also carried the era's sharpest example of a claim going stale without its
    rule changing: the comment measured 5.5:1 for `--text-muted` against the warm
    ramp, the treemap revision revalued that token to `#6F727C` (4.15:1 on the
-   new chrome), and a rule whose entire justification was clearing AA was
+   cool chrome), and a rule whose entire justification was clearing AA was
    quietly under it. That is the failure mode AGENTS.md is about.
+
+   ⚠️ AND THE SUITE-STYLE PASS HAS NOW CLOSED THE CIRCLE ON IT, WHICH IS WORTH
+   MORE THAN THE ORIGINAL WARNING. `--text-muted` is `#9C958A` and 6.02:1 on the
+   warm chrome `[verified: run 2026-08-23]` — back over AA, and near enough the
+   5.5:1 this comment first recorded that the escalation's premise is simply
+   gone. THE ESCALATION STAYS ANYWAY (ruling P11): moving this rule back down is
+   a visible quieting of a live surface, and nothing in the suite-style pass has
+   been seen on a display. It is named as re-openable after launch QA.
+   ⚠️ NOTE THE SHAPE, BECAUSE IT IS THE POINT: the number came back on its own
+   when the ramp did. A rule that is right again by coincidence looks exactly
+   like a rule that was maintained, and the only difference is whether somebody
+   measured. Three other places in this pass had the same rescue — the chevron
+   URI in base.css, the status trio and the `--focus` figures in tokens.css.
 
    [verified: source — both figures are the text ramp's, as recorded at
    `--text-faint` and `--text-dim` in tokens.css.] */
@@ -3340,8 +3354,10 @@ button.crumb:hover {
    21's render paints the whole clause — `Bin · empty` — in `--selection`. On the
    empty bin that is one small word; on a full one the same rule would put
    `3 items · 18.4 GB` in the brightest ink in the window, permanently, in a strip
-   whose other two regions are `--text-dim`. `--selection` is #4FD1C5 on a #08090B
-   bar: the byte total would be the loudest text on screen for the whole session,
+   whose other two regions are `--text-dim`. `--selection` is #4FD1C5 on a #1A1714
+   bar — 9.57:1, and it was 10.68:1 on the cool bar this sentence was written
+   against; the retint quietened it by a tenth and changed nothing about the
+   argument. The byte total would still be the loudest text on screen for the whole session,
    which is the failure `docs/design.md` records against an accent-filled standing
    notice. The count and the total keep their own inks; the NAME and its key are
    the mark. `.collector__count` and `.collector__total` are a few rules down.

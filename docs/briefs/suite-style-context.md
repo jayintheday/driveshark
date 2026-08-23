@@ -236,6 +236,12 @@ Wave 2 metric re-pins (A3): renderer-gate.test.ts 110 (6.7320), 342
 (188.50), provenance comment 96–108; renderer-treemap.test.ts 4408, 5639
 (6.7320/11), 5640 (95.8202), 5631, and the RE-RUN censuses 4390–96.
 
+⚠️ Ledger erratum (orchestrator, caught by A1 measuring): the loudest-ratio
+correction below said 0.8002 — that is the COOL baseline; the figure to
+record after the flip is **0.8018** (§Derivations had it right; A1 measured
+0.80175 live). The stale record also named the wrong surface: the binding
+row is `fold branchless #78726B`, not `kind cache 6%`.
+
 Prose corrections (C2) — including five records stale BEFORE this pass:
 `--text-faint` canvas figure 2.82→3.05; `--focus` on accent 2.4→3.24;
 ok/warn/error 7.8/9.2/5.3 are pre-treemap warm figures that become right
@@ -301,11 +307,37 @@ until Wave 2.
 - **P10: the five stale records the spike found are corrected in C2 with
   their own `[verified: run]` marks** — wrong-before-this-pass is stated
   in each correction so the history stays honest.
+- **P11 (A1 Stage-1 escalation): the two rules escalated to `--text-dim`
+  when `--text-muted` lost AA stay WHERE THEY ARE.** The warm ramp restores
+  `--text-muted` to 6.02:1, so the escalation's premise is gone — but
+  moving them back is a visible quieting of two live surfaces in a pass
+  nobody has yet seen on a display. The tokens.css paragraph records the
+  inversion (the warm ramp falls away MORE SLOWLY, not faster) and names
+  the two rules as re-openable after launch QA; C2 carries the rewrite.
+- **P12 (C1, orchestrator): two assertion gaps A1 found are closed in the
+  same commit as the flip** — the light block's mirror claim is now a
+  byte-equality assertion (it caught P8's three divergences as its negative
+  control's control), and `--tm-smaller-contrast`/`--tm-hatch-edge-contrast`
+  got value pins beside the kind-other one, so the next resting-value move
+  turns all three raised halves red at once. Both proven by asserted-
+  mutation negative controls `[verified: run 2026-08-23]`.
 
-## §Per-agent contracts
+## §Open items carried by the pass
 
-*(Issued with each wave; recorded here as briefs go out.)*
-
-## §Rulings made during the pass
-
-*(Appended as they happen.)*
+1. **The `--tm-bar-alpha` measurement block is NOT re-measured** (A1, C2,
+   refusal — the right kind). Its recorded cool figures (6.34–14.04 /
+   11.28–21.79 / worst ink 4.29:1) do not reproduce under a straight
+   reconstruction (which gives 4.39–13.65 / 8.40–21.52 / 4.99:1 on the same
+   cool palette), so the original instrument did something the
+   reconstruction does not — warm numbers from the model would be a
+   different measurement under the same sentence, worse than a stale figure
+   because it would look checked. Recorded in place; `--text-dim`'s
+   10.08:1 "likely discharges the sub-AA worry" is marked *likely*, not
+   measured. Needs the original instrument re-built or the rail measured
+   live during launch QA.
+2. **Four rules rescued by coincidence, now named at their sites** (A1):
+   the chevron URI, the status trio's figures, the `--focus` figures, and
+   `--text-muted`'s AA all became true again when the warm ramp returned —
+   a rule that is right again by coincidence looks exactly like a rule
+   that was maintained. Each site now says so.
+3. **P11's two escalated rules** are re-openable after launch QA.

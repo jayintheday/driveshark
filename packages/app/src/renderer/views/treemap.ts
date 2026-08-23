@@ -837,6 +837,16 @@ export const FALLBACK_KIND: Readonly<Record<string, string>> = {
   // palette keeps one internal logic; at the two-state alpha its flat and
   // composited forms sit ΔE 4.42 apart, which is the narrowest of the six and is
   // recorded at `--tm-kind-other` in `tokens.css` rather than left to be found.
+  //
+  // ⚠️ AND A FOURTH TIME, WARM: `#3F444F` -> `#494339` (suite-style pass,
+  // 2026-08-23). That one is a MIRROR rather than a new decision — L* and a*
+  // held, b* negated — so every gap this class was tuned for survives to hex
+  // quantisation: ΔE 19.80 from `--tm-smaller` against 19.90 cool, 12.23 from
+  // `--tm-kind-base` against 12.19. What did NOT survive is the third lift's own
+  // narration two paragraphs up: it describes `#565A66` and was never re-measured
+  // when `#3F444F` landed, so read those ΔE 19.27 / 10.59 figures as history of
+  // an intermediate value, not as claims about the constant below. The full
+  // correction is at `--tm-kind-other` in `tokens.css`.
   // Copied from the token, like the five above it.
   other: '#494339',
 };
@@ -1130,12 +1140,21 @@ export const KIND_SHARE_FULL = 50;
  * 0.372 while claiming 0.62; the lesson recorded there is that nested alphas
  * hide failures, and it applies to this one exactly as much.
  *
- * Measured over the six classes at `--tm-kind-base` `#262932`
- * [verified: run 2026-08-18, CIE76]: the flat and composited states separate by
- * ΔE 14.80 (code) to 24.11 (media), except `other` at 4.42 — recorded at
- * `--tm-kind-other` in `tokens.css`. White at 1.00 clears 4.5:1 on all twelve,
- * worst 4.70:1; white at `LABEL_SECONDARY_ALPHA` clears 3:1 on all twelve,
- * worst 3.17:1.
+ * Measured over the six classes at `--tm-kind-base` `#2E2820`
+ * [verified: run 2026-08-18, CIE76; ground re-pointed 2026-08-23]: the flat and
+ * composited states separate by ΔE 14.80 (code) to 24.11 (media), except `other`
+ * at 4.42 — recorded at `--tm-kind-other` in `tokens.css`. White at 1.00 clears
+ * 4.5:1 on all twelve, worst 4.70:1; white at `LABEL_SECONDARY_ALPHA` clears 3:1
+ * on all twelve, worst 3.17:1.
+ *
+ * ⚠️ THE GROUND HEX MOVED AND THE SEPARATIONS DID NOT, WHICH IS THE MIRROR'S
+ * WHOLE POINT RATHER THAN AN OVERSIGHT. The suite-style pass took this ground
+ * from `#262932` to `#2E2820` by holding L* and a* and negating b*, so distances
+ * WITHIN the family are preserved to hex quantisation and the ΔE figures above
+ * stand `[verified: run 2026-08-23]`. The painted-ink sweep is likewise
+ * unchanged — the fills do not move, so 4.70 / 3.17 are the same twelve numbers.
+ * A figure that survives a revaluation is still worth re-checking, and this one
+ * was; it is recorded so nobody has to wonder whether it was.
  */
 export const KIND_ALPHA_PARTIAL = 0.62;
 
