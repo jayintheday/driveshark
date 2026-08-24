@@ -74,20 +74,27 @@ that gets committed:
 
 ```bash
 xcrun notarytool store-credentials driveshark \
-  --apple-id <apple-id> --team-id 29UYFH4USR
+  --key ~/.appstoreconnect/private_keys/AuthKey_XXXXXXXXXX.p8 \
+  --key-id XXXXXXXXXX --issuer <issuer-uuid>
 ```
 
-It prompts for an **app-specific password** (generated at appleid.apple.com),
-not the account password. Check it later without submitting anything:
+That is an **App Store Connect API key**, not an app-specific password. All three
+values come from App Store Connect → Users and Access → Integrations → App Store
+Connect API → **Team Keys** (Access: Developer or higher). The `.p8` downloads
+exactly once, at creation; the Issuer ID is the UUID at the top of that page.
 
-```bash
-xcrun notarytool history --keychain-profile driveshark
-```
+⚠️ **App-specific passwords are no longer used, and the switch was not
+optional.** Every one on this account was revoked on 2026-08-23, which broke
+notarization in six apps at once — silently in this one, because electron-builder
+logs `skipped macOS notarization` and still exits 0. An API key is a separate
+credential class that a password revocation does not touch, and it does not expire.
 
-⚠️ **The Apple ID that works is not the git-committer address.** That is the
-obvious guess and it returns `401 Invalid credentials`, because an app-specific
-password only ever authenticates against the account that generated it.
-BooksyBear lost time to this exact wrong guess.
+⚠️ **Do not use `xcrun notarytool history` as a health check.** It has returned
+`No Keychain password item found` for profiles that demonstrably work, on this
+machine, minutes after a successful notarization. A real submit is the only proof.
+
+The old warning that "the Apple ID that works is not the git-committer address" is
+now moot: an API key authenticates a team, not a person, so no Apple ID is involved.
 
 **The real app icon — DONE, 2026-08-21.** This was a release precondition and
 it is met. `packages/app/build/icon.icns` is the DriveShark mascot composited

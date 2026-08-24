@@ -167,12 +167,21 @@ mac:
   # Credentials come from the ENVIRONMENT, never from this file. Set ONE of, in
   # the order electron-builder checks them:
   #   1. APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID
+  #      ⚠ DEAD, and dangerous. Every app-specific password on this account was
+  #      revoked on 2026-08-23. Worse, electron-builder checks this FIRST and
+  #      getNotarizeOptions() THROWS if APPLE_ID is set without the password
+  #      (app-builder-lib/out/mac/MacTargetHelper.js) - it does not fall through
+  #      to the keychain profile. A stale APPLE_ID left in your shell will
+  #      therefore break a build whose credentials are otherwise perfect.
   #   2. APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER  (App Store Connect)
+  #      ⚠ APPLE_API_KEY is the PATH to the .p8 here. Tauri reverses it: there
+  #      APPLE_API_KEY is the key id and APPLE_API_KEY_PATH is the path.
   #   3. APPLE_KEYCHAIN_PROFILE (+ optional APPLE_KEYCHAIN) — a profile stored by
   #      `xcrun notarytool store-credentials`; the tidiest local option, and the
   #      one this repo uses. Profile name: driveshark. Create it with:
   #        xcrun notarytool store-credentials driveshark \
-  #          --apple-id <appleid> --team-id 29UYFH4USR
+  #          --key ~/.appstoreconnect/private_keys/AuthKey_XXXXXXXXXX.p8 \
+  #          --key-id XXXXXXXXXX --issuer <issuer-uuid>
   #      then build with:
   #        CSC_NAME="Intheday Ltd (29UYFH4USR)" \
   #          APPLE_KEYCHAIN_PROFILE=driveshark npm run dist:dmg
